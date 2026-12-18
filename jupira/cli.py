@@ -177,3 +177,33 @@ def register_cli(app):
         except ExportError as e:
             raise click.ClickException(str(e))
         click.echo(f"Wrote {s['pages']} pages and {s['media']} media files to {out}/. Bookings go to {s['api'] or '(nowhere)'}.")
+
+    @app.cli.command("check-config")
+    def check_config():
+        """List what is set up and what is still missing before going live."""
+        from .mailer import mail_configured
+        from .site import published_version
+        from .storage import get_storage
+        c = app.config
+        rows = []
+
+        def row(ok, name, hint):
+            rows.append(("OK  " if ok else "TODO", name, hint))
+
+        row(c["SECRET_KEY"] not in ("", "dev-only-change-me"), "SECRET_KEY", "long random string")
+        row(bool(c.get("ADMIN_URL_PREFIX")), "ADMIN_URL_PREFIX", "hidden admin address")
+        db_url = c["SQLALCHEMY_DATABASE_URI"]
+        row(True, "Database", "Postgres" if db_url.startswith("postgresql") else "SQLite file (fine for one server with a disk)")
+        row(AdminUser.query.count() > 0, "Admin account", "flask create-admin")
+        row(published_version() is not None, "Published site", "press Publish in the admin, or flask publish")
+        try:
+            store = get_storage()
+            row(True, "File storage", store.name + (f" bucket {c['S3_BUCKET']}" if store.name == "s3" else f" folder {c['UPLOAD_FOLDER']}"))
+        except Exception as e:  # noqa: BLE001
+            row(False, "File storage", str(e))
+        row(mail_configured(), "Email alerts", "MAIL_SERVER, MAIL_FROM, MAIL_USERNAME, MAIL_PASSWORD")
+        row(bool(c.get("SITE_URL")), "SITE_URL", "the public site address, e.g. https://jupirastudio.com")
+        row(bool(c.get("PUBLIC_API_URL")), "PUBLIC_API_URL", "this server's address, needed for the Netlify copy")
+        row(c.get("ENV_NAME") == "production", "APP_ENV=production", "on the live server only")
+        for status, name, hint in rows:
+            click.echo(f"[{status}] {name:<18} {hint}")

@@ -9,25 +9,33 @@ Built with Flask, SQLAlchemy, Alembic (Flask-Migrate) and Jinja. SQLite by defau
 
 ## Run it locally
 
-Needs Python 3.11 or newer.
+Needs Python 3.11 or newer. One command does everything (virtual environment, packages, `.env` with a random secret and hidden admin address, database, sample content, first admin with its authenticator QR code):
 
 ```bash
-python -m venv .venv
+python scripts/setup.py
+```
+
+Then start it:
+
+```bash
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
-pip install -r requirements-dev.txt
-
-cp .env.example .env
-# Edit .env: set SECRET_KEY (see the comment in the file) and choose your own ADMIN_URL_PREFIX.
-
-flask db upgrade                     # creates the database tables
-flask seed                           # optional: loads the sample content from the design
-flask create-admin                   # asks for a username + password, shows a QR code
 flask run                            # http://127.0.0.1:5000
 ```
 
-`flask create-admin` prints a QR code. Scan it with an authenticator app (Google Authenticator, 1Password, Authy, Microsoft Authenticator...). If the QR code doesn't show, type in the key it prints instead.
+Scan the QR code it printed with an authenticator app (Google Authenticator, 1Password, Authy, Microsoft Authenticator...), or type in the key. Sign in at `http://127.0.0.1:5000<ADMIN_URL_PREFIX>/login`; `flask admin-url` prints the path if you forget it. `flask check-config` lists what is set up and what is still missing for going live.
 
-Then open `http://127.0.0.1:5000<ADMIN_URL_PREFIX>/login`. Run `flask admin-url` if you forget the path.
+<details><summary>The same steps by hand</summary>
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env                 # set SECRET_KEY and your own ADMIN_URL_PREFIX
+flask db upgrade && flask seed && flask create-admin
+flask run
+```
+</details>
+
+**Going live:** see [docs/GO-LIVE.md](docs/GO-LIVE.md) for the short list of things only you can do (accounts, keys, host settings).
 
 ## Admin commands
 
@@ -43,6 +51,7 @@ Then open `http://127.0.0.1:5000<ADMIN_URL_PREFIX>/login`. Run `flask admin-url`
 | `flask make-image-sizes` | Remake the small WebP copies of every uploaded image. |
 | `flask export-static --out site` | Write the published site as plain files for Netlify (see below). |
 | `flask test-email [TO]` | Send a test email with the MAIL_* settings. |
+| `flask check-config` | Show what is set up and what is still missing before going live. |
 | `flask prune-stats` | Delete visitor stats older than `ANALYTICS_KEEP_DAYS` (run it from cron). |
 
 ## What admins can change
@@ -81,6 +90,8 @@ Then open `http://127.0.0.1:5000<ADMIN_URL_PREFIX>/login`. Run `flask admin-url`
 APP_ENV=production SECRET_KEY=... ADMIN_URL_PREFIX=... gunicorn wsgi:app
 ```
 
+`Procfile` (Railway, Render, Heroku-style hosts), `gunicorn.conf.py` (reads `PORT`, long timeout for big uploads) and a `Dockerfile` (runs `flask db upgrade` then gunicorn) are included.
+
 - With `APP_ENV=production` the app refuses to start without a real `SECRET_KEY`, and cookies are Secure-only.
 - Behind a proxy (Railway, Cloudflare), set `TRUSTED_PROXIES` so client IPs (used for rate limits) are read correctly.
 - With more than one worker, point `RATELIMIT_STORAGE_URI` at Redis so the limits are shared.
@@ -93,7 +104,10 @@ Set `DATABASE_URL=postgresql://...` (a `postgres://` URL also works; both use th
 
 ## Uploaded files
 
-Uploads are saved in `instance/uploads` (or `UPLOAD_FOLDER`) and served at `/media/...`. Back this folder up together with the database. When the site is hosted later, point `UPLOAD_FOLDER` at a persistent disk, or add a cloud backend in `jupira/storage.py`. Each backend only needs `save`, `delete` and `url`.
+Two places to keep uploads, chosen with `STORAGE_BACKEND`:
+
+- **`local`** (default): files are saved in `instance/uploads` (or `UPLOAD_FOLDER`) and served at `/media/...`. The server needs a persistent disk; back the folder up with the database.
+- **`s3`**: any S3-compatible bucket, such as Cloudflare R2, AWS S3, Backblaze B2 or Wasabi. Fill in the `S3_*` settings in `.env`. With `S3_PUBLIC_URL`, visitors load images and videos straight from the bucket's public address, so the app server does no media work. Files visitors attach to the booking form can go to a second, private bucket (`S3_PRIVATE_BUCKET`), and the admin downloads them through one-hour signed links. Image size copies, backups with files, and the Netlify export all work the same with either backend. Files already uploaded are not moved when you switch. Download a backup "with files" first, switch, then restore it.
 
 Only these types are accepted, and the server decides the type, not the browser: mp4, webm, mov, m4v, jpg, png, webp, gif, avif, pdf, doc, docx, txt, zip. SVG is refused because it can carry scripts. Admin uploads are limited by `MAX_UPLOAD_MB` (500 by default).
 

@@ -131,16 +131,15 @@ def build(write, api=None, require_published=True):
     # Uploaded files the published site uses, with their small image copies.
     store = get_storage()
     n_media = 0
-    for key in sorted(_media_keys(snap)):
+    # With a public bucket address the pages already point at the bucket, so nothing needs copying.
+    keys = [] if getattr(store, "public_url", "") else sorted(_media_keys(snap))
+    for key in keys:
         for k in [key] + [variant_key(key, w) for w in IMAGE_WIDTHS]:
-            try:
-                p = store.path(k)
-            except Exception:  # noqa: BLE001
+            if not store.exists(k):
                 continue
-            if os.path.isfile(p):
-                with open(p, "rb") as fh:
-                    write(f"media/{k}", fh.read())
-                n_media += 1
+            with store.open(k) as fh:
+                write(f"media/{k}", fh.read())
+            n_media += 1
 
     write("netlify.toml", netlify_toml(api).encode())
     write("_headers", headers_file(api).encode())

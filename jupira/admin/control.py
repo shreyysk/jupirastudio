@@ -167,7 +167,7 @@ def backup():
     files = MediaFile.query.all()
     total = sum((f.size_bytes or 0) for f in files)
     return render_template("admin/backup.html", n_files=len(files), total=total, n_requests=BookingRequest.query.count(),
-                           local=hasattr(store, "path"))
+                           local=True)
 
 
 @bp.get("/backup/download")
@@ -189,10 +189,15 @@ def backup_download():
         z.writestr("requests.json", json.dumps(reqs, ensure_ascii=False, indent=1))
         media = [_req_dict(m) for m in MediaFile.query.all()]
         z.writestr("files.json", json.dumps(media, ensure_ascii=False, indent=1))
-        if include_files and hasattr(store, "path"):
+        if include_files:
             for m in media + [a for r in reqs for a in r["attachments"]]:
                 try:
-                    z.write(store.path(m["key"]), "uploads/" + m["key"], compress_type=zipfile.ZIP_STORED)
+                    if store.exists(m["key"]):
+                        info = zipfile.ZipInfo("uploads/" + m["key"], datetime.now().timetuple()[:6])
+                        info.compress_type = zipfile.ZIP_STORED  # videos and images don't shrink
+                        with store.open(m["key"]) as fh, z.open(info, "w", force_zip64=True) as out:
+                            while chunk := fh.read(1024 * 1024):
+                                out.write(chunk)
                 except (OSError, UploadError):
                     pass
     buf.seek(0)
@@ -244,7 +249,7 @@ def backup_restore():
                         store.save(fh, key, m.get("content_type") or "application/octet-stream")
                 except UploadError:
                     continue
-            elif not (hasattr(store, "path") and _exists(store, key)):
+            elif not store.exists(key):
                 continue  # record without the file: skip, it would be a broken link
             if (m.get("kind") or "") == "image":
                 make_variants(key)
@@ -283,10 +288,10 @@ def backup_restore():
                 key = a.get("key") or ""
                 if not key.startswith("booking/") or BookingAttachment.query.filter_by(key=key).first():
                     continue
-                if "uploads/" + key in names and hasattr(store, "path"):
+                if "uploads/" + key in names:
                     with z.open("uploads/" + key) as fh:
                         store.save(fh, key, a.get("content_type") or "application/octet-stream")
-                elif not _exists(store, key):
+                elif not store.exists(key):
                     continue
                 req.attachments.append(BookingAttachment(key=key, original_name=(a.get("original_name") or "file")[:255],
                                                          content_type=a.get("content_type") or "application/octet-stream",
@@ -298,13 +303,6 @@ def backup_restore():
     flash("Restored: " + ", ".join(done) + ". Check the preview, then publish.", "ok")
     return redirect(url_for("admin.backup"))
 
-
-def _exists(store, key):
-    import os
-    try:
-        return os.path.isfile(store.path(key))
-    except UploadError:
-        return False
 
 
 # ---------- static copy for Netlify ----------
