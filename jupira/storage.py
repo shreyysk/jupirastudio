@@ -9,6 +9,7 @@ Models keep a *_key column (the file's key in storage) next to a *_url column
 (a pasted link). Templates call media_url(url, key): an uploaded file wins,
 otherwise the pasted link is used.
 """
+import io
 import os
 import uuid
 from datetime import datetime, timezone
@@ -92,3 +93,69 @@ def media_url(url=None, key=None):
     if key:
         return get_storage().url(key)
     return url or None
+
+
+# ---------- smaller copies of uploaded images, for fast loading ----------
+
+IMAGE_WIDTHS = (160, 480, 960, 1600)
+RESIZABLE = {".jpg", ".jpeg", ".png", ".webp", ".avif"}  # GIFs keep their animation, so they are left alone
+
+
+def variant_key(key, width):
+    return f"{key}.w{width}.webp"
+
+
+def make_variants(key):
+    """Write WebP copies of an uploaded image at a few widths. Returns how many were made."""
+    if os.path.splitext(key)[1].lower() not in RESIZABLE:
+        return 0
+    store = get_storage()
+    try:
+        from PIL import Image, ImageOps
+        with Image.open(store.path(key)) as im:
+            im = ImageOps.exif_transpose(im)
+            if im.mode not in ("RGB", "RGBA"):
+                im = im.convert("RGBA" if "A" in im.getbands() else "RGB")
+            made = 0
+            for w in IMAGE_WIDTHS:
+                copy = im.copy()
+                if copy.width > w:
+                    copy.thumbnail((w, 10000))
+                buf = io.BytesIO()
+                copy.save(buf, "WEBP", quality=80, method=4)
+                buf.seek(0)
+                store.save(buf, variant_key(key, w), "image/webp")
+                made += 1
+            return made
+    except Exception:  # a broken or unusual image: the original is still served
+        return 0
+
+
+def delete_variants(key):
+    store = get_storage()
+    for w in IMAGE_WIDTHS:
+        store.delete(variant_key(key, w))
+
+
+def _has_variant(key, width):
+    store = get_storage()
+    try:
+        return os.path.isfile(store.path(variant_key(key, width)))
+    except (AttributeError, UploadError):
+        return False
+
+
+def image_url(url=None, key=None, width=960):
+    """Best small copy of an uploaded image (or the pasted link as it is)."""
+    if key:
+        for w in IMAGE_WIDTHS:
+            if w >= width and _has_variant(key, w):
+                return get_storage().url(variant_key(key, w))
+    return media_url(url, key)
+
+
+def image_srcset(key):
+    if not key:
+        return ""
+    store = get_storage()
+    return ", ".join(f"{store.url(variant_key(key, w))} {w}w" for w in IMAGE_WIDTHS if _has_variant(key, w))

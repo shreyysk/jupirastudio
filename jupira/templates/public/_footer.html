@@ -1,0 +1,22 @@
+<!-- FOOTER -->
+<footer>
+  <div class="wrap">
+    <div class="fbig rv-up">
+      <h2>{{ s.footer_title|rich }}</h2>
+      <div style="display:flex;gap:14px;flex-wrap:wrap"><a href="{{ book_href }}" class="btn">Book Now</a><a href="{{ whatsapp_link or '#' }}" class="btn ghost"{% if whatsapp_link %} target="_blank" rel="noopener"{% endif %}>WhatsApp us</a></div>
+    </div>
+    <div class="fbot">
+      <a href="{{ home }}#top" class="logo"><span class="ring"></span><span class="wm" style="font-size:15px">JUPIRA<small>STUDIO</small></span></a>
+      <div class="l">
+        {%- if s.contact_email %}<a href="mailto:{{ s.contact_email }}">{{ s.contact_email }}</a>{% endif %}
+        {%- for label, url in [("YouTube", s.youtube_url), ("Instagram", s.instagram_url), ("LinkedIn", s.linkedin_url)] %}
+        <a href="{{ url or '#' }}"{% if url %} target="_blank" rel="noopener"{% endif %}>{{ label }}</a>
+        {%- endfor %}
+      </div>
+      <span style="color:var(--dim);font-size:13px">{{ s.footer_note }}</span>
+    </div>
+  </div>
+</footer>
+
+<a href="{{ whatsapp_link or '#' }}" class="wa" title="WhatsApp us"{% if whatsapp_link %} target="_blank" rel="noopener"{% endif %}><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12z"/></svg></a>
+

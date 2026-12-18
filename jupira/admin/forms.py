@@ -35,6 +35,18 @@ class WorkForm(FlaskForm):
     sort_order = IntegerField("Order", default=0, validators=[Optional(), NumberRange(min=-10000, max=10000)],
                               description="Lower numbers come first.")
     is_published = BooleanField("Show on the site", default=True)
+    year = StringField("Year", validators=[Optional(), Length(max=10)])
+    tags = StringField("Tags", validators=[Optional(), Length(max=300)], description="Comma separated, e.g. Music video, VFX")
+    has_case_study = BooleanField("Give it its own case-study page", default=False)
+    slug = StringField("Page address", validators=[Optional(), Length(max=140), Regexp(r"^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                       message="Lowercase letters, numbers and dashes only")],
+                       description="The end of /work/… . Leave empty to make one from the title.")
+    summary = TextAreaField("Short summary", validators=[Optional(), Length(max=600)],
+                            description="One or two lines under the title. Also used for search engines and share cards.")
+    challenge = TextAreaField("The brief", validators=[Optional(), Length(max=4000)])
+    approach = TextAreaField("What we did", validators=[Optional(), Length(max=4000)])
+    result = TextAreaField("The result", validators=[Optional(), Length(max=4000)])
+    credits = TextAreaField("Credits", validators=[Optional(), Length(max=2000)], description="One per line, e.g. Director: Asha Rao")
 
 
 class ClientForm(FlaskForm):

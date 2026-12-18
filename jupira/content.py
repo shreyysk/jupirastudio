@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from .extensions import db
 from .models import Client, ProcessStep, Review, SiteSetting, Work
+from .text import slugify
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,7 @@ class Setting:
     section: str = "General"
     help: str = ""
     group: str = "text"
+    options: tuple = ()  # for kind="select": (value, label) pairs
 
 
 SETTINGS = [
@@ -67,6 +69,19 @@ SETTINGS = [
     Setting("instagram_url", "Instagram link", "", kind="url", section="Footer & contact"),
     Setting("linkedin_url", "LinkedIn link", "", kind="url", section="Footer & contact"),
     Setting("footer_note", "Footer note", "© 2026 Jupira Studio · Bangalore", section="Footer & contact"),
+    # Look & pages
+    Setting("theme_mode", "Colour mode", "dark", kind="select", section="Look & pages",
+            options=(("dark", "Dark (the original design)"), ("light", "Light"),
+                     ("visitor", "Let visitors switch (starts from their device setting)")),
+            help="With 'Let visitors switch', a small sun/moon button appears in the menu."),
+    Setting("show_reels_in_menu", "Show 'Reels' in the menu", "no", kind="select", section="Look & pages",
+            options=(("no", "No"), ("yes", "Yes")),
+            help="The reels page (/reels) works either way; this only adds a menu link."),
+    Setting("reels_title", "Reels page title", "Watch our work", section="Look & pages"),
+    Setting("work_index_title", "All-work page title", "Selected work", section="Look & pages"),
+    Setting("case_cta", "Button at the end of a case study", "Start your project →", section="Look & pages"),
+    Setting("case_link_label", "Link shown while a video plays", "See the full story →", section="Look & pages",
+            help="Appears under the video grid when the playing work has a case-study page."),
     Setting("page_title", "Browser tab title", "Jupira Studio — If you can dream it, we can show it.", section="Footer & contact"),
     Setting("meta_description", "Search description",
             "Jupira Studio makes songs, micro dramas, ads, 3D and AI films. Tell us your idea. We'll make it.",
@@ -135,7 +150,8 @@ def seed_starter_content():
     added = []
     if not Work.query.first():
         for i, (title, cat, dur) in enumerate(STARTER_WORKS):
-            db.session.add(Work(title=title, client_name="Client name", category=cat, duration=dur, sort_order=i))
+            db.session.add(Work(title=title, client_name="Client name", category=cat, duration=dur, sort_order=i,
+                                slug=slugify(title)))
         added.append("works")
     if not Client.query.first():
         for i, name in enumerate(STARTER_CLIENTS):

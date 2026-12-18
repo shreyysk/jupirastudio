@@ -5,6 +5,7 @@ const DATA = JSON.parse(document.getElementById('page-data').textContent || '{}'
 const VIDEOS = DATA.videos || [];
 const PLACEHOLDER_SECONDS = DATA.placeholderSeconds || 7;   // how long a placeholder "plays"
 const DEFAULT_HINT = DATA.hint || '';
+const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- INTRO: logo first, then it flies to the top-left ---------- */
@@ -47,7 +48,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
     fly();
   });
   skip.addEventListener('click',()=>intro.click());
-  if(DATA.preview) intro.click();   // admin preview: skip the intro
+  if(DATA.preview || REDUCE) intro.click();   // admin preview / reduced motion: skip the intro
 })();
 
 /* ---------- JUPITER: 3D sphere you can spin, lit by a moon you can move ---------- */
@@ -198,7 +199,7 @@ const rowsEl=[document.getElementById('r0'),document.getElementById('r1')];
 rowsEl.forEach(el=>{ el.innerHTML=el.innerHTML+el.innerHTML; });
 
 /* ---------- marquee engine ---------- */
-const rows=rowsEl.map((el,r)=>({el,r,x:r?-400:0,dir:r?1:-1,speed:38,half:0,v:0}));   // v = extra speed from a throw
+const rows=rowsEl.map((el,r)=>({el,r,x:r?-400:0,dir:r?1:-1,speed:REDUCE?0:38,half:0,v:0}));   // v = extra speed from a throw
 function measure(){rows.forEach(R=>R.half=R.el.scrollWidth/2)}
 let mode='run', drag={on:false,moved:false}, last=performance.now(), seek=null, playing=null;
 
@@ -248,6 +249,7 @@ function startPlay(id){
   mode='play'; playing=tile; grid.classList.add('focus'); tile.classList.add('playing');
   const v=VIDEOS[id], bar=tile.querySelector('.bar i');
   setHint(`Now playing: ${v.title} · ${v.client}`,true);
+  if(caseLink){ if(v.page){caseLink.href=v.page;caseLink.textContent=DATA.caseLabel||'See the full story →';caseLink.hidden=false}else{caseLink.hidden=true} }
   if(v.src){
     const vid=document.createElement('video'); vid.src=v.src; vid.playsInline=true; vid.className='full';
     tile.prepend(vid); vid.play().catch(()=>{});
@@ -264,6 +266,7 @@ function stopPlay(silent){
   if(playing){ const f=playing.querySelector('video.full'); if(f)f.remove();
     playing.querySelector('.bar i').style.width='0'; playing.classList.remove('playing'); playing=null; }
   grid.classList.remove('focus'); seek=null; mode='run';
+  if(caseLink && !silent) caseLink.hidden=true;
   if(!silent){ setHint(DEFAULT_HINT,false); setActiveIcon(null); }
 }
 /* ---------- drag the grid (rows move opposite) ---------- */
@@ -324,10 +327,14 @@ document.querySelectorAll('#dock .ic').forEach(b=>b.addEventListener('click',()=
   goTo(list[catIdx[cat]]);
 }));
 function setActiveIcon(cat){document.querySelectorAll('#dock .ic').forEach(b=>b.classList.toggle('on',b.dataset.cat===cat))}
-const hint=document.getElementById('hint');
+const hint=document.getElementById('hint'), caseLink=document.getElementById('caseLink');
 function setHint(t,live){hint.textContent=t;hint.classList.toggle('live',!!live)}
 
 window.addEventListener('load',()=>{measure();requestAnimationFrame(t=>{last=t;tick(t)})});
+/* preview loops load only when their tile is near the screen, and pause when it leaves */
+const vio=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;
+  if(e.isIntersecting){ if(!v.src&&v.dataset.src)v.src=v.dataset.src; if(!REDUCE)v.play().catch(()=>{}); } else if(v.src){ v.pause(); } }),{rootMargin:'300px'});
+grid.querySelectorAll('video.loop').forEach(v=>vio.observe(v));
 window.addEventListener('resize',()=>{stopPlay();measure()});
 measure();
 }

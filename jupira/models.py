@@ -64,6 +64,17 @@ class Work(TimestampMixin, db.Model):
     poster_key = db.Column(db.String(300), nullable=True)
     sort_order = db.Column(db.Integer, nullable=False, default=0, index=True)
     is_published = db.Column(db.Boolean, nullable=False, default=True)
+    # Case-study page at /work/<slug>
+    slug = db.Column(db.String(140), nullable=True)
+    __table_args__ = (db.UniqueConstraint("slug", name="uq_works_slug"),)
+    has_case_study = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    year = db.Column(db.String(10), nullable=True)
+    summary = db.Column(db.Text, nullable=True)
+    challenge = db.Column(db.Text, nullable=True)
+    approach = db.Column(db.Text, nullable=True)
+    result = db.Column(db.Text, nullable=True)
+    credits = db.Column(db.Text, nullable=True)  # one "Role: Name" per line
+    tags = db.Column(db.String(300), nullable=True)  # comma separated
 
 
 class Client(TimestampMixin, db.Model):

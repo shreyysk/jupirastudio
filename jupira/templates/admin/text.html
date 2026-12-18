@@ -11,7 +11,9 @@
     {% for spec in specs %}
     <div class="fld{{ ' bad' if errors.get(spec.key) }}" id="f-{{ spec.key }}">
       <label for="{{ spec.key }}">{{ spec.label }}</label>
-      {% if spec.kind in ('textarea', 'lines') %}
+      {% if spec.kind == 'select' %}
+      <select id="{{ spec.key }}" name="{{ spec.key }}">{% for val, lab in spec.options %}<option value="{{ val }}"{% if values[spec.key] == val %} selected{% endif %}>{{ lab }}</option>{% endfor %}</select>
+      {% elif spec.kind in ('textarea', 'lines') %}
       <textarea id="{{ spec.key }}" name="{{ spec.key }}" rows="{{ 4 if spec.kind == 'lines' else 3 }}">{{ values[spec.key] }}</textarea>
       {% else %}
       <input id="{{ spec.key }}" name="{{ spec.key }}" value="{{ values[spec.key] }}" type="{{ 'email' if spec.kind == 'email' else 'url' if spec.kind == 'url' else 'text' }}"{% if spec.kind == 'number' %} inputmode="numeric"{% endif %}>

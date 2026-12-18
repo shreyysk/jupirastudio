@@ -287,3 +287,38 @@ footer{padding:110px 0 40px;border-top:1px solid var(--line)}
 .drop small{display:block;margin-top:6px;font-size:11.5px;color:var(--dim)}
 .wa.off{display:none}
 .empty-work{text-align:center;color:var(--dim);padding:60px 20px}
+
+/* ---------- Showpiece additions (the original look above is unchanged) ---------- */
+.case-link-wrap{position:relative;height:0;text-align:center}
+.case-link{position:absolute;left:50%;top:6px;transform:translateX(-50%);font-size:12.5px;color:var(--sand);border-bottom:1px solid rgba(200,169,126,.4);white-space:nowrap;animation:fin .4s ease}
+.case-link:hover{border-color:var(--sand)}
+.theme-btn{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;transition:border-color .25s}
+.theme-btn:hover{border-color:var(--sand)}
+.theme-btn svg{width:17px;height:17px;fill:none;stroke:var(--sand);stroke-width:1.8;stroke-linecap:round}
+@view-transition{navigation:auto}
+
+/* light mode */
+html[data-theme=light]{--bg:#F4EFE6;--s1:#ECE5D8;--s2:#E3DBCB;--s3:#D6CCB9;--line:#D2C8B5;--text:#1F1C18;--muted:#5C554A;--dim:#8B8375;--sand:#A8814D;--sage:#66755A;--clay:#9B5F42}
+html[data-theme=light] nav.scrolled{background:rgba(244,239,230,.88)}
+html[data-theme=light] #intro.fly{background:rgba(244,239,230,0)}
+html[data-theme=light] .dock{background:rgba(236,229,216,.92)}
+html[data-theme=light] .btn{color:#fffaf1}
+html[data-theme=light] .btn.ghost{color:var(--sand)}
+html[data-theme=light] .ic.on{color:#fffaf1}html[data-theme=light] .ic.on svg{stroke:#fffaf1}
+html[data-theme=light] .tile .ttl{color:#ECE6DA}
+html[data-theme=light] .tile .ttl span{color:#cfc6b6!important}
+html[data-theme=light] input:focus,html[data-theme=light] textarea:focus,html[data-theme=light] select:focus{background:#fffaf2}
+html[data-theme=light] input[type=date]{color-scheme:light}
+html[data-theme=light] .cur button.on,html[data-theme=light] .mini div:first-child b{color:#fffaf1}
+html[data-theme=light] .wa svg{stroke:#fffaf1}
+html[data-theme=light] .step.lit .c svg{stroke:#fffaf1}
+html[data-theme=light] .planet{box-shadow:0 0 120px rgba(168,129,77,.18)}
+html[data-theme=light] .moon{box-shadow:0 0 18px 5px rgba(168,129,77,.35)}
+html[data-theme=light] .star{background:var(--sand)}
+
+/* people who ask their device for less motion */
+@media (prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .hero h1 .w span{transform:none}.fade-in{opacity:1}.rv-up{opacity:1;transform:none}
+  @view-transition{navigation:none}
+}

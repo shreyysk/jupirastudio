@@ -128,6 +128,16 @@ def register_cli(app):
         v = publish(note)
         click.echo(f"Version {v.id} is live.")
 
+    @app.cli.command("make-image-sizes")
+    def make_image_sizes():
+        """(Re)make the small WebP copies of every uploaded image."""
+        from .models import MediaFile
+        from .storage import make_variants
+        n = 0
+        for mf in MediaFile.query.filter_by(kind="image").all():
+            n += 1 if make_variants(mf.key) else 0
+        click.echo(f"Made small copies for {n} images.")
+
     @app.cli.command("admin-url")
     def admin_url():
         """Print where the admin login lives."""

@@ -66,6 +66,8 @@ class Config:
     SESSION_REFRESH_EACH_REQUEST = True
     REMEMBER_COOKIE_DURATION = timedelta(seconds=0)
 
+    # Static files are linked with a version stamp (see asset()), so they can be cached for a year.
+    SEND_FILE_MAX_AGE_DEFAULT = 60 * 60 * 24 * 365
     WTF_CSRF_TIME_LIMIT = 60 * 60
     # Biggest admin upload (videos). Public requests get a much smaller limit.
     MAX_UPLOAD_MB = int(os.environ.get("MAX_UPLOAD_MB", "500"))
