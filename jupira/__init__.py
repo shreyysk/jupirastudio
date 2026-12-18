@@ -88,9 +88,13 @@ def create_app(config_object=None):
     app.jinja_env.globals["image_srcset"] = image_srcset
     app.jinja_env.globals["asset"] = _asset_url(app)
 
+    from .analytics import record_page_view
+
     @app.after_request
     def headers(response):
         is_admin = bool(prefix) and request.path.startswith(prefix)
+        if not is_admin:
+            response = record_page_view(response)
         return apply_security_headers(response, is_admin=is_admin)
 
     @app.errorhandler(404)

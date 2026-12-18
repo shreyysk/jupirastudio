@@ -1,16 +1,19 @@
+import json
 import os
 import re
 from datetime import date
 
 from email_validator import EmailNotValidError, validate_email
-from flask import abort, current_app, jsonify, render_template, request, send_file, url_for
+from flask import Response, abort, current_app, jsonify, render_template, request, send_file, url_for
 
+from .. import analytics
 from ..content import SETTINGS, lines
-from ..extensions import db, limiter
-from ..models import CATEGORIES, BookingRequest, MediaFile
-from ..site import NAV_LABELS, clean_layout, live_snapshot
-from ..storage import INLINE_KINDS, LocalStorage, UploadError, get_storage, media_url
-from ..text import headline_words
+from ..extensions import csrf, db, limiter
+from ..mailer import notify_new_request
+from ..models import CATEGORIES, BookingAttachment, BookingRequest, MediaFile
+from ..site import NAV_LABELS, clean_layout, live_snapshot, published_version
+from ..storage import INLINE_KINDS, LocalStorage, UploadError, classify, get_storage, image_url, media_url, new_key
+from ..text import headline_words, slugify
 from . import bp
 
 VIDEO_TYPES = ["Song", "Micro Drama", "Ad", "3D", "AI Film", "Other"]
@@ -38,7 +41,90 @@ def site_context(snap, home="", preview=False):
     else:
         book_href = whatsapp_link or (f"mailto:{s['contact_email']}" if s.get("contact_email") else f"{home}#top")
     return dict(s=s, lines=lines, layout=layout, nav_labels=NAV_LABELS, book_href=book_href, home=home,
-                whatsapp_link=whatsapp_link, preview=preview)
+                whatsapp_link=whatsapp_link, preview=preview, seo=seo_context(s, preview),
+                static_export=is_static_export(), api_base=api_base())
+
+
+def is_static_export():
+    """True while `flask export-static` renders pages. Only settable from inside the app, never over HTTP."""
+    return bool(request.environ.get("jupira.static_export"))
+
+
+def api_base():
+    """Where a static copy of the site sends bookings and stats (the Flask server)."""
+    if is_static_export():
+        return current_app.config.get("PUBLIC_API_URL", "")
+    return ""
+
+
+def allowed_origins():
+    cfg = current_app.config
+    out = set(cfg.get("BOOKING_ALLOWED_ORIGINS") or [])
+    for url in (cfg.get("SITE_URL"), live_snapshot()["settings"].get("site_url")):
+        if url:
+            parts = url.split("/")
+            if len(parts) >= 3:
+                out.add("/".join(parts[:3]))
+    return out
+
+
+def cross_origin_ok():
+    origin = request.headers.get("Origin")
+    return bool(origin) and origin != request.host_url.rstrip("/") and origin in allowed_origins()
+
+
+@bp.after_app_request
+def cors(response):
+    # Let the static copy of the site (e.g. on Netlify) send bookings and stats here.
+    if request.endpoint in {"public.book", "public.event"} and cross_origin_ok():
+        response.headers["Access-Control-Allow-Origin"] = request.headers["Origin"]
+        response.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        response.headers["Access-Control-Max-Age"] = "86400"
+        response.vary.add("Origin")
+    return response
+
+
+def site_base(s):
+    """The site's public address, without a trailing slash."""
+    return (s.get("site_url") or current_app.config.get("SITE_URL") or request.url_root).rstrip("/")
+
+
+def absolute(base, url):
+    if not url:
+        return None
+    if url.startswith(("https://", "http://")):
+        return url
+    return base + (url if url.startswith("/") else "/" + url)
+
+
+def seo_context(s, preview=False):
+    base = site_base(s)
+    socials = [u for u in (s.get("youtube_url"), s.get("instagram_url"), s.get("linkedin_url")) if u]
+    return {
+        "base": base,
+        "canonical": base + request.path,
+        "image": absolute(base, s.get("share_image")),
+        "noindex": preview or s.get("search_engines") == "no",
+        "socials": socials,
+    }
+
+
+def org_jsonld(s, seo):
+    data = {
+        "@context": "https://schema.org",
+        "@type": "ProfessionalService",
+        "name": "Jupira Studio",
+        "url": seo["base"] + "/",
+        "description": s.get("meta_description"),
+    }
+    if s.get("contact_email"):
+        data["email"] = s["contact_email"]
+    if seo["image"]:
+        data["image"] = seo["image"]
+    if seo["socials"]:
+        data["sameAs"] = seo["socials"]
+    return data
 
 
 def visible_works(snap):
@@ -75,6 +161,8 @@ def home_context(snap, preview=False):
         "caseLabel": s["case_link_label"],
         "budgets": {"inr": lines(s["budget_inr"]), "usd": lines(s["budget_usd"])},
         "preview": preview,
+        "maxFiles": current_app.config["BOOKING_MAX_FILES"],
+        "maxFileMb": current_app.config["BOOKING_MAX_FILE_MB"],
     }
     ctx.update(
         headline=headline_words(s["hero_line1"], s["hero_line2"]),
@@ -92,7 +180,9 @@ def home_context(snap, preview=False):
 
 @bp.get("/")
 def index():
-    return render_template("public/index.html", **home_context(live_snapshot()))
+    ctx = home_context(live_snapshot())
+    ctx["jsonld"] = org_jsonld(ctx["s"], ctx["seo"])
+    return render_template("public/index.html", **ctx)
 
 
 @bp.get("/work/")
@@ -120,23 +210,52 @@ def case_study(slug):
         role, _, name = line.partition(":")
         credits.append((role.strip(), name.strip()) if name else ("", role.strip()))
     tags = [t.strip() for t in (w.get("tags") or "").split(",") if t.strip()]
+    seo = ctx["seo"]
+    poster = image_url(w.get("poster_url"), w.get("poster_key"), 1600)
+    if poster:
+        seo["image"] = absolute(seo["base"], poster)
+    jsonld = {
+        "@context": "https://schema.org",
+        "@type": "CreativeWork",
+        "name": w["title"],
+        "url": seo["canonical"],
+        "genre": w.get("category"),
+        "creator": {"@type": "Organization", "name": "Jupira Studio", "url": seo["base"] + "/"},
+    }
+    if w.get("summary"):
+        jsonld["description"] = w["summary"]
+    if w.get("client_name"):
+        jsonld["sourceOrganization"] = {"@type": "Organization", "name": w["client_name"]}
+    if w.get("year"):
+        jsonld["dateCreated"] = str(w["year"])
+    if seo["image"]:
+        jsonld["image"] = seo["image"]
+    if tags:
+        jsonld["keywords"] = ", ".join(tags)
     return render_template("public/case_study.html", w=w, prev_w=prev_w, next_w=next_w, credits=credits, tags=tags,
-                           case_link=case_link, palette=PALETTES[idx % PALETTE_COUNT],
+                           case_link=case_link, palette=PALETTES[idx % PALETTE_COUNT], jsonld=jsonld, og_type="article",
                            page_title=f"{w['title']} · Jupira Studio", page_description=w.get("summary") or None,
                            extra_css=["css/pages.css"], **ctx)
 
 
+CATEGORY_SLUGS = {slugify(c): c for c in CATEGORIES}
+
+
 @bp.get("/reels")
-def reels():
+@bp.get("/reels/<cat_slug>")
+def reels(cat_slug=None):
     snap = live_snapshot()
     ctx = site_context(snap, home="/")
     works = visible_works(snap)
-    cat = request.args.get("cat")
+    cat = CATEGORY_SLUGS.get(cat_slug) if cat_slug else request.args.get("cat")
+    if cat_slug and cat is None:
+        abort(404)
     if cat in CATEGORIES:
         works = [w for w in works if w["category"] == cat]
     else:
         cat = None
     return render_template("public/reels.html", works=works, categories=CATEGORIES, cat=cat, case_link=case_link,
+                           cat_slug=slugify,
                            palettes=PALETTES, page_title=f"{ctx['s']['reels_title']} · Jupira Studio",
                            extra_css=["css/pages.css"], **ctx)
 
@@ -145,7 +264,12 @@ def reels():
 def small_public_requests():
     # Big uploads are only for the admin; everything public stays tiny.
     prefix = current_app.config.get("ADMIN_URL_PREFIX")
-    if not (prefix and request.path.startswith(prefix + "/")):
+    if prefix and request.path.startswith(prefix + "/"):
+        return
+    if request.path == "/book" and request.mimetype == "multipart/form-data":
+        cfg = current_app.config
+        request.max_content_length = cfg["BOOKING_MAX_FILES"] * cfg["BOOKING_MAX_FILE_MB"] * 1024 * 1024 + 1024 * 1024
+    else:
         request.max_content_length = current_app.config["PUBLIC_MAX_CONTENT_LENGTH"]
 
 
@@ -177,14 +301,89 @@ def healthz():
     return {"ok": True}
 
 
+@bp.get("/robots.txt")
+def robots():
+    s = {**{x.key: x.default for x in SETTINGS}, **live_snapshot()["settings"]}
+    if s.get("search_engines") == "no":
+        body = "User-agent: *\nDisallow: /\n"
+    else:
+        # The admin address is secret, so it is not listed here; its pages send "noindex" instead.
+        body = f"User-agent: *\nAllow: /\n\nSitemap: {site_base(s)}/sitemap.xml\n"
+    return Response(body, mimetype="text/plain")
+
+
+@bp.get("/sitemap.xml")
+def sitemap():
+    snap = live_snapshot()
+    s = {**{x.key: x.default for x in SETTINGS}, **snap["settings"]}
+    base = site_base(s)
+    v = published_version()
+    lastmod = v.created_at.date().isoformat() if v and v.created_at else None
+    urls = [base + "/"]
+    cases = [case_link(w) for w in visible_works(snap) if case_link(w)]
+    if cases:
+        urls.append(base + url_for("public.work_index"))
+        urls += [base + c for c in cases]
+    if visible_works(snap):
+        urls.append(base + url_for("public.reels"))
+    if s.get("search_engines") == "no":
+        urls = []
+    xml = render_template("public/sitemap.xml", urls=urls, lastmod=lastmod)
+    return Response(xml, mimetype="application/xml")
+
+
+@bp.post("/e")
+@csrf.exempt
+@limiter.limit("300 per hour")
+def event():
+    """Tiny beacon from site.js: a video was played, a case study was opened."""
+    try:
+        data = json.loads(request.get_data(cache=False, as_text=True)[:2000] or "{}")
+    except ValueError:
+        return "", 204
+    if not isinstance(data, dict):
+        return "", 204
+    kind, label = data.get("k"), data.get("l")
+    if kind == "pv":
+        if cross_origin_ok() and isinstance(label, str):
+            analytics.record_static_view(label, data.get("r"), data.get("u"))
+            db.session.commit()
+        return "", 204
+    if kind not in analytics.EVENT_KINDS or not isinstance(label, str):
+        return "", 204
+    known = {w["title"] for w in visible_works(live_snapshot())}
+    if kind in {"play", "case", "reel"} and label not in known:
+        return "", 204  # only count real works, so nobody can fill the stats with junk
+    analytics.record_event(kind, label)
+    db.session.commit()
+    return "", 204
+
+
 def _clean(value, max_len):
     return (value or "").strip()[:max_len]
 
 
-@bp.post("/book")
-@limiter.limit(lambda: current_app.config["BOOKING_RATE_LIMIT"])
+@bp.route("/book", methods=["POST", "OPTIONS"])
+@csrf.exempt
+@limiter.limit(lambda: current_app.config["BOOKING_RATE_LIMIT"], exempt_when=lambda: request.method == "OPTIONS")
 def book():
-    data = request.get_json(silent=True) or {}
+    if request.method == "OPTIONS":
+        return "", 204
+    # Same-site posts carry a CSRF token. The static copy of the site (another origin) cannot,
+    # so it is accepted only from the origins listed in BOOKING_ALLOWED_ORIGINS / the site address.
+    if current_app.config.get("WTF_CSRF_ENABLED", True) and not cross_origin_ok():
+        csrf.protect()
+    if request.mimetype == "multipart/form-data":
+        try:
+            data = json.loads(request.form.get("payload") or "{}")
+        except ValueError:
+            data = {}
+        uploads = [f for f in request.files.getlist("files") if f and f.filename]
+    else:
+        data = request.get_json(silent=True) or {}
+        uploads = []
+    if not isinstance(data, dict):
+        data = {}
     s = {**{x.key: x.default for x in SETTINGS}, **live_snapshot()["settings"]}
 
     # Honeypot: real people never fill this hidden field.
@@ -219,6 +418,16 @@ def book():
     if missing:
         return jsonify(ok=False, error="Please add: " + ", ".join(missing)), 400
 
+    cfg = current_app.config
+    if len(uploads) > cfg["BOOKING_MAX_FILES"]:
+        return jsonify(ok=False, error=f"Please send at most {cfg['BOOKING_MAX_FILES']} files."), 400
+    for f in uploads:
+        try:
+            classify(f.filename)
+        except UploadError:
+            return jsonify(ok=False, error=f"“{_clean(f.filename, 80)}” is not a file type we accept. "
+                                           "Please send images, videos, PDF, Word, text or zip files."), 400
+
     if email:
         try:
             email = validate_email(email, check_deliverability=False).normalized
@@ -247,7 +456,42 @@ def book():
         currency=currency,
         budget=budget,
         ip_address=request.remote_addr,
+        source=_clean(data.get("source"), 200) or None,
+        landing=_clean(data.get("landing"), 300) or None,
     )
     db.session.add(req)
-    db.session.commit()
+
+    saved = []
+    store = get_storage()
+    limit = cfg["BOOKING_MAX_FILE_MB"] * 1024 * 1024
+    try:
+        for f in uploads:
+            _kind, ext, ctype = classify(f.filename)
+            key = new_key("booking", ext)
+            size = store.save(f.stream, key, ctype)
+            saved.append(key)
+            if size > limit:
+                raise UploadError(f"Each file can be up to {cfg['BOOKING_MAX_FILE_MB']} MB.")
+            req.attachments.append(BookingAttachment(key=key, original_name=_clean(os.path.basename(f.filename), 255),
+                                                     content_type=ctype, size_bytes=size))
+        if req.attachments:
+            req.attachment_names = "\n".join(a.original_name for a in req.attachments)
+        analytics.record_event("booking", video_type, count_bots=True)
+        db.session.commit()
+    except UploadError as e:
+        db.session.rollback()
+        for key in saved:
+            store.delete(key)
+        return jsonify(ok=False, error=str(e)), 400
+    except Exception:
+        db.session.rollback()
+        for key in saved:
+            store.delete(key)
+        raise
+
+    try:
+        link = url_for("admin.request_view", item_id=req.id, _external=True) if "admin" in current_app.blueprints else None
+        notify_new_request(req, s, admin_link=link)
+    except Exception:  # noqa: BLE001 - the request is saved; email is a bonus
+        current_app.logger.exception("Could not send the new-request email")
     return jsonify(ok=True)

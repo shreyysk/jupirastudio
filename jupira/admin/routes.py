@@ -4,7 +4,9 @@ from functools import wraps
 from flask import abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
-from ..content import SETTINGS, SETTINGS_BY_KEY, load_settings, save_setting, seed_starter_content
+from email_validator import EmailNotValidError, validate_email
+
+from ..content import SETTINGS, SETTINGS_BY_KEY, lines, load_settings, save_setting, seed_starter_content
 from ..extensions import db, limiter
 from ..media import delete_media, save_upload, usage, usage_map
 from ..models import CATEGORIES, MEDIA_SLOTS, AdminUser, BookingRequest, Client, MediaFile, ProcessStep, Review, Work, utcnow
@@ -118,7 +120,12 @@ def dashboard():
         "files": MediaFile.query.count(),
     }
     latest = BookingRequest.query.order_by(BookingRequest.created_at.desc()).limit(5).all()
-    return render_template("admin/dashboard.html", counts=counts, latest=latest, confirm=ConfirmForm())
+    from .. import analytics
+    from .leads import follow_ups_due
+
+    week = analytics.report(7) if analytics.enabled() else None
+    return render_template("admin/dashboard.html", counts=counts, latest=latest, confirm=ConfirmForm(),
+                           week=week, follow_ups=follow_ups_due())
 
 
 @bp.post("/seed")
@@ -380,6 +387,12 @@ def page_text():
                 errors[spec.key] = "Whole number only."
             elif spec.kind == "select" and val not in {v for v, _l in spec.options}:
                 val = spec.default
+            elif spec.key == "share_image" and val and not val.startswith(("https://", "/media/")):
+                errors[spec.key] = "Use an https:// link or a /media/… link from Files."
+            elif spec.key == "alert_emails" and val:
+                bad = [e for e in lines(val) if not _valid_email(e)]
+                if bad:
+                    errors[spec.key] = "Not an email: " + ", ".join(bad[:3])
             values[spec.key] = val
         if not errors:
             for spec in SETTINGS:
@@ -405,43 +418,12 @@ def text_reset(key):
     return redirect(url_for("admin.page_text") + f"#f-{key}")
 
 
-# ---------- booking requests ----------
-
-@bp.get("/requests/")
-@admin_required
-def requests_list():
-    status = request.args.get("status")
-    q = BookingRequest.query
-    if status in BookingRequest.STATUSES:
-        q = q.filter_by(status=status)
-    items = q.order_by(BookingRequest.created_at.desc()).limit(500).all()
-    return render_template("admin/requests.html", items=items, status=status, statuses=BookingRequest.STATUSES)
-
-
-@bp.route("/requests/<int:item_id>", methods=["GET", "POST"])
-@admin_required
-def request_view(item_id):
-    item = db.session.get(BookingRequest, item_id) or abort(404)
-    form = RequestForm(obj=item)
-    if form.validate_on_submit():
-        item.status = form.status.data
-        item.notes = (form.notes.data or "").strip() or None
-        db.session.commit()
-        flash("Request updated.", "ok")
-        return redirect(url_for("admin.request_view", item_id=item.id))
-    return render_template("admin/request.html", item=item, form=form, confirm=ConfirmForm())
-
-
-@bp.post("/requests/<int:item_id>/delete")
-@admin_required
-def request_delete(item_id):
-    if not ConfirmForm().validate_on_submit():
-        abort(400)
-    item = db.session.get(BookingRequest, item_id) or abort(404)
-    db.session.delete(item)
-    db.session.commit()
-    flash("Request deleted.", "ok")
-    return redirect(url_for("admin.requests_list"))
+def _valid_email(value):
+    try:
+        validate_email(value, check_deliverability=False)
+        return True
+    except EmailNotValidError:
+        return False
 
 
 # ---------- files (uploaded media library) ----------

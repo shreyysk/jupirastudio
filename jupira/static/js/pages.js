@@ -29,7 +29,7 @@
     const vio = new IntersectionObserver(es => es.forEach(e => {
       const v = e.target;
       if (e.isIntersecting && e.intersectionRatio > .6) {
-        if (!v.src) { v.src = v.dataset.src; }
+        if (!v.src) { v.src = v.dataset.src; if (window.jtrack) jtrack('reel', v.dataset.title); }
         v.muted = !soundOn;
         if (!reduce || soundOn) v.play().catch(() => {});
       } else { v.pause(); }

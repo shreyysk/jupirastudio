@@ -249,6 +249,7 @@ function startPlay(id){
   mode='play'; playing=tile; grid.classList.add('focus'); tile.classList.add('playing');
   const v=VIDEOS[id], bar=tile.querySelector('.bar i');
   setHint(`Now playing: ${v.title} · ${v.client}`,true);
+  if(window.jtrack) jtrack('play', v.title);
   if(caseLink){ if(v.page){caseLink.href=v.page;caseLink.textContent=DATA.caseLabel||'See the full story →';caseLink.hidden=false}else{caseLink.hidden=true} }
   if(v.src){
     const vid=document.createElement('video'); vid.src=v.src; vid.playsInline=true; vid.className='full';
@@ -328,6 +329,7 @@ document.querySelectorAll('#dock .ic').forEach(b=>b.addEventListener('click',()=
 }));
 function setActiveIcon(cat){document.querySelectorAll('#dock .ic').forEach(b=>b.classList.toggle('on',b.dataset.cat===cat))}
 const hint=document.getElementById('hint'), caseLink=document.getElementById('caseLink');
+if(caseLink) caseLink.addEventListener('click',()=>{ if(window.jtrack&&playing) jtrack('case', VIDEOS[playing.dataset.id].title); });
 function setHint(t,live){hint.textContent=t;hint.classList.toggle('live',!!live)}
 
 window.addEventListener('load',()=>{measure();requestAnimationFrame(t=>{last=t;tick(t)})});
@@ -378,13 +380,19 @@ document.getElementById('cur').addEventListener('click',e=>{const b=e.target.clo
 document.getElementById('addref').onclick=()=>{const d=document.createElement('div');d.className='refrow';
   d.innerHTML='<input placeholder="https://…" maxlength="500">';document.getElementById('refs').appendChild(d);d.querySelector('input').focus()};
 const drop=document.getElementById('drop'), file=document.getElementById('file');
-let fileNames=[];
-const showFiles=()=>{drop.textContent=fileNames.length?`📎 ${fileNames.length} file(s) added`:'⇪ Drop files here or browse';};
+const MAXF=DATA.maxFiles||5, MAXMB=DATA.maxFileMb||25;
+let picked=[];
+const showFiles=()=>{drop.textContent=picked.length?`📎 ${picked.length} file(s) added`:'⇪ Drop files here or browse';};
+const addFiles=list=>{
+  const ok=[...list].filter(f=>f.size<=MAXMB*1024*1024);
+  picked=ok.slice(0,MAXF); showFiles();
+  err.textContent = ok.length<list.length ? `Each file can be up to ${MAXMB} MB.` : (list.length>MAXF ? `Up to ${MAXF} files.` : '');
+};
 drop.onclick=()=>file.click();
-file.onchange=()=>{fileNames=[...file.files].map(f=>f.name);showFiles()};
+file.onchange=()=>addFiles(file.files);
 drop.ondragover=e=>{e.preventDefault();drop.style.borderColor='var(--sand)'};
 drop.ondragleave=()=>drop.style.borderColor='';
-drop.ondrop=e=>{e.preventDefault();drop.style.borderColor='';fileNames=[...e.dataTransfer.files].map(f=>f.name);showFiles()};
+drop.ondrop=e=>{e.preventDefault();drop.style.borderColor='';addFiles(e.dataTransfer.files)};
 
 
 const form=document.getElementById('form'), err=document.getElementById('err'), sendBtn=document.getElementById('sendBtn');
@@ -402,12 +410,16 @@ form.addEventListener('submit',async e=>{
   const cur=document.querySelector('#cur button.on').dataset.c.toUpperCase();
   const payload={name,email:em,whatsapp:wa,contact_via:via,video_type:type.textContent,length:$('flen').value,
     deadline:$('fdate').value,plan,references:[...document.querySelectorAll('#refs input')].map(i=>i.value.trim()).filter(Boolean),
-    attachments:fileNames,currency:cur,budget:bud.textContent,company_site:$('fsite').value};
+    currency:cur,budget:bud.textContent,company_site:$('fsite').value,
+    ...(window.jsource?jsource():{})};
   if(DATA.preview){ err.textContent='Preview: requests are not sent from here.'; return; }
   sendBtn.disabled=true;
   try{
-    const r=await fetch(form.getAttribute('action'),{method:'POST',credentials:'same-origin',
-      headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:JSON.stringify(payload)});
+    const body=new FormData(); body.append('payload',JSON.stringify(payload)); picked.forEach(f=>body.append('files',f,f.name));
+    if(picked.length) sendBtn.textContent='Sending files…';
+    // On the static copy (Netlify) the form posts to the Flask server: no cookies, no CSRF header (CORS-simple request).
+    const r=await fetch(form.getAttribute('action'),csrf?{method:'POST',credentials:'same-origin',headers:{'X-CSRFToken':csrf},body}
+      :{method:'POST',credentials:'omit',mode:'cors',body});
     let j={}; try{j=await r.json()}catch(_){}
     if(!r.ok||!j.ok){
       err.textContent = r.status===429 ? 'Too many requests. Please try again in a while.' :
@@ -415,7 +427,7 @@ form.addEventListener('submit',async e=>{
       return;
     }
   }catch(_){ err.textContent='Could not send. Please check your connection and try again.'; return; }
-  finally{ sendBtn.disabled=false; }
+  finally{ sendBtn.disabled=false; sendBtn.textContent='Send request →'; }
   $('thxText').innerHTML=`Thanks, ${esc(name.split(' ')[0])}. We're going through your plan now.<br>We'll message you on <b style="color:var(--text)">${esc(via)}</b> soon.`;
   $('formBody').style.display='none';
   $('thanks').style.display='block';

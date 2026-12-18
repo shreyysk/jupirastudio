@@ -1,5 +1,5 @@
 from flask_wtf import FlaskForm
-from wtforms import BooleanField, IntegerField, PasswordField, SelectField, StringField, TextAreaField
+from wtforms import BooleanField, DateField, IntegerField, PasswordField, SelectField, StringField, TextAreaField
 from wtforms.validators import URL, DataRequired, Length, NumberRange, Optional, Regexp, ValidationError
 
 from ..models import CATEGORIES, PROCESS_ICONS, BookingRequest
@@ -77,6 +77,7 @@ class ProcessStepForm(FlaskForm):
 class RequestForm(FlaskForm):
     status = SelectField("Status", choices=list(BookingRequest.STATUSES))
     notes = TextAreaField("Internal notes", validators=[Optional(), Length(max=5000)])
+    follow_up_on = DateField("Follow up on", validators=[Optional()])
 
 
 class PasswordChangeForm(FlaskForm):

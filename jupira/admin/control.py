@@ -8,7 +8,7 @@ from flask import abort, current_app, flash, redirect, render_template, request,
 from flask_login import current_user
 
 from ..extensions import db
-from ..models import BookingRequest, MediaFile, SiteVersion
+from ..models import BookingAttachment, BookingRequest, MediaFile, SiteVersion
 from ..public.routes import home_context
 from ..security import CSP
 from ..site import (SECTIONS, build_snapshot, has_unpublished_changes, load_layout, publish, publish_existing,
@@ -181,11 +181,16 @@ def backup_download():
                 "made_by": current_user.username, "with_files": include_files}
         z.writestr("backup.json", json.dumps(meta, indent=2))
         z.writestr("content.json", json.dumps(build_snapshot(), ensure_ascii=False, indent=1))
-        z.writestr("requests.json", json.dumps([_req_dict(r) for r in BookingRequest.query.all()], ensure_ascii=False, indent=1))
+        reqs = []
+        for r in BookingRequest.query.all():
+            d = _req_dict(r)
+            d["attachments"] = [_req_dict(a) for a in r.attachments]
+            reqs.append(d)
+        z.writestr("requests.json", json.dumps(reqs, ensure_ascii=False, indent=1))
         media = [_req_dict(m) for m in MediaFile.query.all()]
         z.writestr("files.json", json.dumps(media, ensure_ascii=False, indent=1))
         if include_files and hasattr(store, "path"):
-            for m in media:
+            for m in media + [a for r in reqs for a in r["attachments"]]:
                 try:
                     z.write(store.path(m["key"]), "uploads/" + m["key"], compress_type=zipfile.ZIP_STORED)
                 except (OSError, UploadError):
@@ -253,6 +258,7 @@ def backup_restore():
         restore_into_draft(content)
         done.append("site content (into the draft)")
     if "requests" in parts and "requests.json" in names:
+        store = get_storage()
         cols = {c.key for c in BookingRequest.__table__.columns} - {"id"}
         added = 0
         for r in json.loads(z.read("requests.json")):
@@ -272,7 +278,20 @@ def backup_restore():
                         values[k] = None
             if created:
                 values["created_at"] = created
-            db.session.add(BookingRequest(**values))
+            req = BookingRequest(**values)
+            for a in r.get("attachments") or []:
+                key = a.get("key") or ""
+                if not key.startswith("booking/") or BookingAttachment.query.filter_by(key=key).first():
+                    continue
+                if "uploads/" + key in names and hasattr(store, "path"):
+                    with z.open("uploads/" + key) as fh:
+                        store.save(fh, key, a.get("content_type") or "application/octet-stream")
+                elif not _exists(store, key):
+                    continue
+                req.attachments.append(BookingAttachment(key=key, original_name=(a.get("original_name") or "file")[:255],
+                                                         content_type=a.get("content_type") or "application/octet-stream",
+                                                         size_bytes=a.get("size_bytes")))
+            db.session.add(req)
             added += 1
         db.session.commit()
         done.append(f"{added} requests")
@@ -286,3 +305,18 @@ def _exists(store, key):
         return os.path.isfile(store.path(key))
     except UploadError:
         return False
+
+
+# ---------- static copy for Netlify ----------
+
+@bp.get("/backup/static-site")
+@admin_required
+def static_site_download():
+    from ..static_export import ExportError, export_zip
+    try:
+        buf, _summary = export_zip()
+    except ExportError as e:
+        flash(str(e), "error")
+        return redirect(url_for("admin.backup"))
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M")
+    return send_file(buf, mimetype="application/zip", as_attachment=True, download_name=f"jupira-static-site-{stamp}.zip")

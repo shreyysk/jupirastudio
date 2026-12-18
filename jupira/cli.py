@@ -142,3 +142,38 @@ def register_cli(app):
     def admin_url():
         """Print where the admin login lives."""
         click.echo(_admin_login_url())
+
+    @app.cli.command("prune-stats")
+    @click.option("--keep-days", type=int, default=None, help="Defaults to ANALYTICS_KEEP_DAYS (400).")
+    def prune_stats(keep_days):
+        """Delete visitor stats older than the keep period (run it daily or weekly from cron)."""
+        from .analytics import prune
+        click.echo(f"Removed {prune(keep_days)} old stat rows.")
+
+    @app.cli.command("test-email")
+    @click.argument("to", required=False)
+    def test_email(to):
+        """Send a test email (to the alert list, or to TO)."""
+        from .content import load_settings
+        from .mailer import alert_recipients, mail_configured, send_mail
+        if not mail_configured():
+            raise click.ClickException("MAIL_SERVER / MAIL_FROM are not set.")
+        people = [to] if to else alert_recipients(load_settings())
+        send_mail(people, "Test email from your Jupira Studio website", "It works.", wait=True)
+        click.echo("Sent to " + ", ".join(people))
+
+    @app.cli.command("export-static")
+    @click.option("--out", default="site", show_default=True, help="Folder to write. It is replaced each time.")
+    @click.option("--api", default=None, help="The Flask server's public address (defaults to PUBLIC_API_URL).")
+    def export_static(out, api):
+        """Write the published site as static files for Netlify (see README: Hosting on Netlify)."""
+        from .static_export import ExportError, export_to_folder
+        if api is not None:
+            app.config["PUBLIC_API_URL"] = api.rstrip("/")
+        if not app.config.get("PUBLIC_API_URL"):
+            click.echo("Warning: PUBLIC_API_URL is not set, so the booking form on the static site will not work.", err=True)
+        try:
+            s = export_to_folder(out)
+        except ExportError as e:
+            raise click.ClickException(str(e))
+        click.echo(f"Wrote {s['pages']} pages and {s['media']} media files to {out}/. Bookings go to {s['api'] or '(nowhere)'}.")
