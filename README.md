@@ -1,5 +1,7 @@
 # Jupira Studio
 
+> **New here? Read [docs/START-HERE.md](docs/START-HERE.md).** On Windows, double-click `start.bat` (Mac: `start.command`) to run the site on your computer. No accounts are needed.
+
 The Jupira Studio portfolio site: songs, micro dramas, ads, 3D and AI films.
 
 - **Visitors** see the portfolio and can send a booking request. There is no public sign-in.
