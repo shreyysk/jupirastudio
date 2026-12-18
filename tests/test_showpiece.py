@@ -1,0 +1,75 @@
+import io
+
+from PIL import Image
+
+from jupira.content import save_setting
+from jupira.extensions import db
+from jupira.models import MediaFile, Work
+
+from .conftest import PREFIX
+
+
+def _png(w=2000, h=1200):
+    buf = io.BytesIO()
+    Image.new("RGB", (w, h), (120, 90, 60)).save(buf, "PNG")
+    return buf.getvalue()
+
+
+def test_case_study_page(app, logged_in):
+    resp = logged_in.post(f"{PREFIX}/works/1/edit", data={
+        "title": "Monsoon Letters", "category": "Micro Dramas", "sort_order": "0", "is_published": "y",
+        "has_case_study": "y", "slug": "", "summary": "Letters in the rain.", "challenge": "A *hard* brief",
+        "credits": "Director: Asha\nEdit: Jupira", "tags": "Drama, Rain"})
+    assert resp.status_code == 302
+    with app.app_context():
+        slug = db.session.get(Work, 1).slug
+    assert slug == "monsoon-letters"
+    page = logged_in.get(f"/work/{slug}")
+    html = page.get_data(as_text=True)
+    assert page.status_code == 200
+    assert "Letters in the rain." in html and '<em class="hl">hard</em>' in html and "Asha" in html
+    assert "Monsoon Letters" in logged_in.get("/work/").get_data(as_text=True)
+    # Works without a case study have no page.
+    with app.app_context():
+        other = db.session.get(Work, 2).slug
+    assert logged_in.get(f"/work/{other}").status_code == 404
+    # The homepage tells the grid where the case study lives.
+    assert f"/work/{slug}" in logged_in.get("/").get_data(as_text=True)
+
+
+def test_duplicate_slugs_get_a_number(app, logged_in):
+    for _ in range(2):
+        logged_in.post(f"{PREFIX}/works/new", data={"title": "Same Name", "category": "Ads", "sort_order": "0"})
+    with app.app_context():
+        slugs = sorted(w.slug for w in Work.query.filter_by(title="Same Name"))
+    assert slugs == ["same-name", "same-name-2"]
+
+
+def test_reels_page(client):
+    resp = client.get("/reels?cat=Songs")
+    html = resp.get_data(as_text=True)
+    assert resp.status_code == 200 and "Neon Raga" in html and "Monsoon Letters" not in html
+
+
+def test_image_upload_makes_small_copies(app, logged_in):
+    logged_in.post(f"{PREFIX}/files/", data={"files": (io.BytesIO(_png()), "big.png")}, content_type="multipart/form-data")
+    with app.app_context():
+        key = MediaFile.query.one().key
+    resp = logged_in.get(f"/media/{key}.w480.webp")
+    assert resp.status_code == 200 and resp.headers["Content-Type"] == "image/webp"
+    assert Image.open(io.BytesIO(resp.data)).width == 480
+    assert logged_in.get(f"/media/{key}.w999.webp").status_code == 404
+
+
+def test_theme_modes(app, client):
+    assert 'data-theme="dark"' in client.get("/").get_data(as_text=True)
+    with app.app_context():
+        save_setting("theme_mode", "visitor")
+        db.session.commit()
+    html = client.get("/").get_data(as_text=True)
+    assert 'data-theme-mode="visitor"' in html and 'id="themeBtn"' in html
+
+
+def test_static_files_are_versioned(client):
+    html = client.get("/").get_data(as_text=True)
+    assert "/static/css/site.css?v=" in html and "/static/js/site.js?v=" in html

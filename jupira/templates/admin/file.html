@@ -1,0 +1,41 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import field %}
+{% block title %}{{ mf.label }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ url_for('admin.files') }}">← Files</a></p>
+<h1 class="break">{{ mf.label }}</h1>
+<div class="two-col">
+<section class="card">
+  <div class="big-pv">{% if mf.kind == 'image' %}<img src="{{ url }}" alt="">{% elif mf.kind == 'video' %}<video src="{{ url }}" controls preload="metadata"></video>{% else %}<a class="btn ghost" href="{{ url }}">Download {{ mf.original_name }}</a>{% endif %}</div>
+  <dl class="facts">
+    <dt>File</dt><dd class="break">{{ mf.original_name }}</dd>
+    <dt>Type</dt><dd>{{ mf.kind }} ({{ mf.content_type }})</dd>
+    <dt>Size</dt><dd>{{ (mf.size_bytes or 0)|filesizeformat }}</dd>
+    <dt>Uploaded</dt><dd>{{ mf.created_at.strftime('%d %b %Y, %H:%M') }} UTC</dd>
+    <dt>Link</dt><dd><input class="copy" readonly value="{{ url }}"> <button type="button" class="link" data-copy>Copy</button></dd>
+  </dl>
+  <h2>Used by</h2>
+  {% if used %}<ul>{% for section, item_id, label in used %}<li><a href="{{ url_for('admin.item_edit', section=section, item_id=item_id) }}">{{ label }}</a></li>{% endfor %}</ul>
+  {% else %}<p class="muted">Not used anywhere on the site.</p>{% endif %}
+</section>
+<div>
+  <form method="post" class="card">
+    {{ form.csrf_token }}
+    {{ field(form.title) }}
+    <button class="btn">Save name</button>
+  </form>
+  <form method="post" class="card" enctype="multipart/form-data" action="{{ url_for('admin.file_replace', file_id=mf.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2>Replace with a new version</h2>
+    <p class="muted small">Everything that uses this file switches to the new one.</p>
+    <div class="fld"><input type="file" name="file" required></div>
+    <button class="btn ghost">Replace</button>
+  </form>
+  <form method="post" class="card" action="{{ url_for('admin.file_delete', file_id=mf.id) }}" data-confirm="Delete this file{{ ' and remove it from ' ~ used|length ~ ' place(s) on the site' if used }}? This cannot be undone.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if used %}<input type="hidden" name="force" value="1">{% endif %}
+    <button class="btn danger">{{ 'Delete anyway' if used else 'Delete file' }}</button>
+  </form>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "admin/base.html" %}
+{% block title %}History{% endblock %}
+{% block content %}
+<h1>History</h1>
+<p class="muted">Every publish is saved here. <b>Preview</b> shows a version, <b>Make live</b> puts it back on the site right away (your draft stays as it is), and <b>Copy to draft</b> loads it into the editor so you can change it before publishing.</p>
+<section class="card flush">
+{% if items %}
+<table>
+  <thead><tr><th>Version</th><th>When</th><th>By</th><th>Note</th><th></th></tr></thead>
+  <tbody>
+  {% for v in items %}
+  <tr>
+    <td>{{ v.id }} {% if v.is_published %}<span class="tag s-won">live</span>{% endif %}</td>
+    <td>{{ v.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+    <td>{{ v.created_by or '–' }}</td>
+    <td>{{ v.note or '' }}</td>
+    <td class="actions">
+      <a class="btn ghost sm" href="{{ url_for('admin.preview', version=v.id) }}">Preview</a>
+      {% if not v.is_published %}
+      <form method="post" class="inline" action="{{ url_for('admin.version_publish', vid=v.id) }}" data-confirm="Put version {{ v.id }} live now?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost sm">Make live</button></form>
+      {% endif %}
+      <form method="post" class="inline" action="{{ url_for('admin.version_restore', vid=v.id) }}" data-confirm="Replace your current draft with version {{ v.id }}?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost sm">Copy to draft</button></form>
+      {% if not v.is_published %}
+      <form method="post" class="inline del" action="{{ url_for('admin.version_delete', vid=v.id) }}" data-confirm="Delete version {{ v.id }} from history?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger sm">Delete</button></form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted pad">Nothing published yet. Until you publish, visitors see the draft.</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "admin/base.html" %}
+{% block title %}Page text{% endblock %}
+{% block content %}
+<h1>Page text</h1>
+<p class="muted">Write <code>*words*</code> to show them in the accent colour. A new line in a box becomes a line break. For lists, put one item per line.</p>
+<form method="post" id="textform">
+  {{ form.csrf_token }}
+  {% for section, specs in groups.items() %}
+  <section class="card">
+    <h2>{{ section }}</h2>
+    {% for spec in specs %}
+    <div class="fld{{ ' bad' if errors.get(spec.key) }}" id="f-{{ spec.key }}">
+      <label for="{{ spec.key }}">{{ spec.label }}</label>
+      {% if spec.kind == 'select' %}
+      <select id="{{ spec.key }}" name="{{ spec.key }}">{% for val, lab in spec.options %}<option value="{{ val }}"{% if values[spec.key] == val %} selected{% endif %}>{{ lab }}</option>{% endfor %}</select>
+      {% elif spec.kind in ('textarea', 'lines') %}
+      <textarea id="{{ spec.key }}" name="{{ spec.key }}" rows="{{ 4 if spec.kind == 'lines' else 3 }}">{{ values[spec.key] }}</textarea>
+      {% else %}
+      <input id="{{ spec.key }}" name="{{ spec.key }}" value="{{ values[spec.key] }}" type="{{ 'email' if spec.kind == 'email' else 'url' if spec.kind == 'url' else 'text' }}"{% if spec.kind == 'number' %} inputmode="numeric"{% endif %}>
+      {% endif %}
+      {% if spec.help %}<small>{{ spec.help }}</small>{% endif %}
+      {% if values[spec.key] != spec.default %}<small><button class="link" form="reset-{{ spec.key }}">Restore original</button></small>{% endif %}
+      {% if errors.get(spec.key) %}<small class="e">{{ errors[spec.key] }}</small>{% endif %}
+    </div>
+    {% endfor %}
+  </section>
+  {% endfor %}
+  <div class="savebar"><button class="btn">Save page text</button></div>
+</form>
+{% for section, specs in groups.items() %}{% for spec in specs %}{% if values[spec.key] != spec.default %}
+<form method="post" id="reset-{{ spec.key }}" action="{{ url_for('admin.text_reset', key=spec.key) }}" hidden><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"></form>
+{% endif %}{% endfor %}{% endfor %}
+{% endblock %}

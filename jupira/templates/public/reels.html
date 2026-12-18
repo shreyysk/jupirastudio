@@ -1,0 +1,36 @@
+{% include "public/_head.html" %}
+<body class="sub reels-page ready">
+{% include "public/_nav.html" %}
+<main class="reels" id="reels">
+  <div class="reel-bar">
+    <h1>{{ s.reels_title }}</h1>
+    <div class="chips filter">
+      <a class="chip {{ 'on' if not cat }}" href="{{ url_for('public.reels') }}">All</a>
+      {% for c in categories %}<a class="chip {{ 'on' if cat == c }}" href="{{ url_for('public.reels', cat_slug=cat_slug(c)) }}">{{ c }}</a>{% endfor %}
+    </div>
+  </div>
+  {% for w in works %}{% set p = palettes[loop.index0 % palettes|length] %}
+  {%- set src = media_url(w.video_url, w.video_key) or media_url(w.preview_url, w.preview_key) %}
+  {%- set poster = image_url(w.poster_url, w.poster_key, 960) %}
+  <section class="reel" style="background-image:linear-gradient(160deg,{{ p[0] }},{{ p[1] }} 65%)">
+    {% if src %}<video data-src="{{ src }}" data-title="{{ w.title }}" muted loop playsinline preload="none"{% if poster %} poster="{{ poster }}"{% endif %}></video>
+    {% elif poster %}<img src="{{ poster }}" alt="" loading="lazy" decoding="async">
+    {% else %}<span class="shape" style="background:{{ p[2] }}"></span>{% endif %}
+    <div class="reel-info">
+      <div class="cat">{{ w.category }}{% if w.duration %} · {{ w.duration }}{% endif %}</div>
+      <h2>{{ w.title }}</h2>
+      {% if w.client_name %}<p>{{ w.client_name }}</p>{% endif %}
+      <div class="reel-actions">
+        {% if src %}<button type="button" class="btn ghost sm sound">Sound on</button>{% endif %}
+        {% if case_link(w) %}<a class="btn sm" href="{{ case_link(w) }}">Case study →</a>{% endif %}
+      </div>
+    </div>
+  </section>
+  {% else %}
+  <p class="empty-work">Nothing here yet.</p>
+  {% endfor %}
+  <section class="reel end"><div><h2>{{ s.footer_title|rich }}</h2><a href="{{ book_href }}" class="btn">Book Now</a></div></section>
+</main>
+<script src="{{ asset('js/pages.js') }}"></script>
+</body>
+</html>

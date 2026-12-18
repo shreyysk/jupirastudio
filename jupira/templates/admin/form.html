@@ -1,0 +1,50 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import field, delete_button %}
+{% block title %}{{ 'Edit' if obj else 'Add' }} {{ sec.singular }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ url_for('admin.item_list', section=sec.name) }}">← {{ sec.title }}</a></p>
+<h1>{{ 'Edit' if obj else 'Add' }} {{ sec.singular }}</h1>
+<form method="post" class="card" enctype="multipart/form-data">
+  {{ form.csrf_token }}
+  {% set case_fields = ['has_case_study', 'slug', 'summary', 'challenge', 'approach', 'result', 'credits', 'year', 'tags'] %}
+  {% for f in form if f.name != 'csrf_token' and f.name not in sec.media_fields and f.name != 'sort_order' and f.name not in case_fields %}{{ field(f) }}{% endfor %}
+  {% if not obj and form.sort_order is defined %}
+  <div class="fld"><label>Place it</label>
+    <label class="radio"><input type="radio" name="place" value="bottom" checked> At the end</label>
+    <label class="radio"><input type="radio" name="place" value="top"> At the start</label>
+    <small>You can drag it anywhere later.</small></div>
+  {% endif %}
+  {% if form.sort_order is defined %}{{ form.sort_order(type="hidden") }}{% endif %}
+
+  {% for slot, kind, label in sec.media %}
+  {% set cur = current.get(slot) %}
+  <fieldset class="media-slot">
+    <legend>{{ label }}</legend>
+    {% if cur and cur.url %}
+    <div class="current">
+      {% if kind == 'video' %}<video src="{{ cur.url }}" muted controls preload="metadata"></video>{% else %}<img src="{{ cur.url }}" alt="">{% endif %}
+      <div><small class="muted">Now using</small><br>{% if cur.file %}<a href="{{ url_for('admin.file_view', file_id=cur.file.id) }}">{{ cur.file.label }}</a>{% else %}<span class="break">{{ cur.url }}</span>{% endif %}</div>
+    </div>
+    {% endif %}
+    <div class="fld"><label for="{{ slot }}_file">Upload {{ "an image" if kind == "image" else "a video" }}</label>
+      <input type="file" id="{{ slot }}_file" name="{{ slot }}_file" accept="{{ 'video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v' if kind == 'video' else 'image/jpeg,image/png,image/webp,image/gif,image/avif' }}"></div>
+    <div class="fld"><label for="{{ slot }}_pick">…or choose from Files</label>
+      <select id="{{ slot }}_pick" name="{{ slot }}_pick">
+        <option value="">{{ 'Keep as it is' if cur and cur.url else 'Nothing chosen' }}</option>
+        {% if cur and cur.url %}<option value="__none__">Remove it</option>{% endif %}
+        {% for mf in library.get(kind, []) %}<option value="{{ mf.id }}"{% if cur and cur.file and cur.file.id == mf.id %} disabled{% endif %}>{{ mf.label }}</option>{% endfor %}
+      </select></div>
+    {{ field(form[slot ~ '_url']) }}
+  </fieldset>
+  {% endfor %}
+  {% if form.has_case_study is defined %}
+  <fieldset class="media-slot">
+    <legend>Case-study page</legend>
+    {% for name in case_fields %}{{ field(form[name]) }}{% endfor %}
+    {% if obj and obj.slug %}<p class="small muted">Address: <code>/work/{{ obj.slug }}</code>{% if obj.has_case_study %} · <a href="{{ url_for('public.case_study', slug=obj.slug) }}" target="_blank" rel="noopener">open the live page ↗</a>{% endif %}</p>{% endif %}
+  </fieldset>
+  {% endif %}
+  <div class="btns"><button class="btn">{{ 'Save' if obj else 'Add' }}</button><a class="btn ghost" href="{{ url_for('admin.item_list', section=sec.name) }}">Cancel</a></div>
+</form>
+{% if obj %}<div class="danger-zone">{{ delete_button(url_for('admin.item_delete', section=sec.name, item_id=obj.id), 'this ' ~ sec.singular) }}</div>{% endif %}
+{% endblock %}

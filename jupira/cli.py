@@ -1,0 +1,209 @@
+"""Command line tools: `flask create-admin`, `flask seed`, `flask reset-2fa`, ..."""
+import getpass
+import io
+import sys
+
+import click
+import qrcode
+from flask import current_app
+
+from .content import seed_starter_content
+from .extensions import db
+from .models import AdminUser
+from .security import MIN_PASSWORD_LENGTH, hash_password, new_totp_secret, totp_uri
+
+
+def _ask_password():
+    while True:
+        pw = getpass.getpass("Password: ")
+        if len(pw) < MIN_PASSWORD_LENGTH:
+            click.echo(f"Use at least {MIN_PASSWORD_LENGTH} characters.")
+            continue
+        if getpass.getpass("Repeat password: ") != pw:
+            click.echo("Passwords do not match.")
+            continue
+        return pw
+
+
+def _show_totp(user):
+    uri = totp_uri(user.totp_secret, user.username, current_app.config["TOTP_ISSUER"])
+    click.echo("\nScan this QR code with an authenticator app (Google Authenticator, 1Password, Authy...):\n")
+    qr = qrcode.QRCode(border=1)
+    qr.add_data(uri)
+    buf = io.StringIO()
+    try:
+        qr.print_ascii(out=buf, invert=True)
+        click.echo(buf.getvalue())
+    except UnicodeEncodeError:  # very old terminals
+        pass
+    click.echo(f"Or enter this key by hand: {user.totp_secret}")
+    click.echo(f"Setup link: {uri}\n")
+    click.echo("Keep the key private. Anyone with it and the password can sign in.")
+
+
+def _admin_login_url():
+    prefix = current_app.config.get("ADMIN_URL_PREFIX")
+    if not prefix:
+        return "(set ADMIN_URL_PREFIX in .env first; the admin is off without it)"
+    return f"{prefix}/login"
+
+
+def register_cli(app):
+    @app.cli.command("create-admin")
+    @click.option("--username", prompt=True, help="Login name for the admin.")
+    @click.option("--password-stdin", is_flag=True, help="Read the password from standard input (for scripts).")
+    def create_admin(username, password_stdin):
+        """Create an admin user with a password and an authenticator (TOTP) key."""
+        username = username.strip().lower()
+        if not username:
+            raise click.UsageError("Username cannot be empty.")
+        if AdminUser.query.filter_by(username=username).first():
+            raise click.ClickException(f"An admin called {username!r} already exists.")
+        if password_stdin:
+            password = sys.stdin.readline().rstrip("\n")
+            if len(password) < MIN_PASSWORD_LENGTH:
+                raise click.ClickException(f"Password must be at least {MIN_PASSWORD_LENGTH} characters.")
+        else:
+            password = _ask_password()
+        user = AdminUser(username=username, password_hash=hash_password(password), totp_secret=new_totp_secret())
+        db.session.add(user)
+        db.session.commit()
+        click.echo(f"\nAdmin {username!r} created.")
+        _show_totp(user)
+        click.echo(f"\nSign in at: {_admin_login_url()}")
+
+    @app.cli.command("set-password")
+    @click.argument("username")
+    def set_password(username):
+        """Change an admin's password (also signs them out everywhere)."""
+        user = AdminUser.query.filter_by(username=username.strip().lower()).first()
+        if not user:
+            raise click.ClickException("No such admin.")
+        user.password_hash = hash_password(_ask_password())
+        user.session_version += 1
+        db.session.commit()
+        click.echo("Password changed.")
+
+    @app.cli.command("reset-2fa")
+    @click.argument("username")
+    def reset_2fa(username):
+        """Give an admin a new authenticator key (e.g. lost phone)."""
+        user = AdminUser.query.filter_by(username=username.strip().lower()).first()
+        if not user:
+            raise click.ClickException("No such admin.")
+        user.totp_secret = new_totp_secret()
+        user.last_totp_step = None
+        user.session_version += 1
+        db.session.commit()
+        _show_totp(user)
+
+    @app.cli.command("set-active")
+    @click.argument("username")
+    @click.argument("active", type=bool)
+    def set_active(username, active):
+        """Turn an admin account on or off: `flask set-active name false`."""
+        user = AdminUser.query.filter_by(username=username.strip().lower()).first()
+        if not user:
+            raise click.ClickException("No such admin.")
+        user.is_active_flag = active
+        user.session_version += 1
+        db.session.commit()
+        click.echo(f"{user.username} is now {'active' if active else 'turned off'}.")
+
+    @app.cli.command("seed")
+    def seed():
+        """Fill empty tables with the sample content from the design."""
+        added = seed_starter_content()
+        if added:
+            from .site import publish, published_version
+            if published_version() is None:
+                publish("Starter content")
+        click.echo("Added: " + ", ".join(added) if added else "Nothing to add; content already exists.")
+
+    @app.cli.command("publish")
+    @click.option("--note", default="Published from the command line")
+    def publish_cmd(note):
+        """Publish the current draft."""
+        from .site import publish
+        v = publish(note)
+        click.echo(f"Version {v.id} is live.")
+
+    @app.cli.command("make-image-sizes")
+    def make_image_sizes():
+        """(Re)make the small WebP copies of every uploaded image."""
+        from .models import MediaFile
+        from .storage import make_variants
+        n = 0
+        for mf in MediaFile.query.filter_by(kind="image").all():
+            n += 1 if make_variants(mf.key) else 0
+        click.echo(f"Made small copies for {n} images.")
+
+    @app.cli.command("admin-url")
+    def admin_url():
+        """Print where the admin login lives."""
+        click.echo(_admin_login_url())
+
+    @app.cli.command("prune-stats")
+    @click.option("--keep-days", type=int, default=None, help="Defaults to ANALYTICS_KEEP_DAYS (400).")
+    def prune_stats(keep_days):
+        """Delete visitor stats older than the keep period (run it daily or weekly from cron)."""
+        from .analytics import prune
+        click.echo(f"Removed {prune(keep_days)} old stat rows.")
+
+    @app.cli.command("test-email")
+    @click.argument("to", required=False)
+    def test_email(to):
+        """Send a test email (to the alert list, or to TO)."""
+        from .content import load_settings
+        from .mailer import alert_recipients, mail_configured, send_mail
+        if not mail_configured():
+            raise click.ClickException("MAIL_SERVER / MAIL_FROM are not set.")
+        people = [to] if to else alert_recipients(load_settings())
+        send_mail(people, "Test email from your Jupira Studio website", "It works.", wait=True)
+        click.echo("Sent to " + ", ".join(people))
+
+    @app.cli.command("export-static")
+    @click.option("--out", default="site", show_default=True, help="Folder to write. It is replaced each time.")
+    @click.option("--api", default=None, help="The Flask server's public address (defaults to PUBLIC_API_URL).")
+    def export_static(out, api):
+        """Write the published site as static files for Netlify (see README: Hosting on Netlify)."""
+        from .static_export import ExportError, export_to_folder
+        if api is not None:
+            app.config["PUBLIC_API_URL"] = api.rstrip("/")
+        if not app.config.get("PUBLIC_API_URL"):
+            click.echo("Warning: PUBLIC_API_URL is not set, so the booking form on the static site will not work.", err=True)
+        try:
+            s = export_to_folder(out)
+        except ExportError as e:
+            raise click.ClickException(str(e))
+        click.echo(f"Wrote {s['pages']} pages and {s['media']} media files to {out}/. Bookings go to {s['api'] or '(nowhere)'}.")
+
+    @app.cli.command("check-config")
+    def check_config():
+        """List what is set up and what is still missing before going live."""
+        from .mailer import mail_configured
+        from .site import published_version
+        from .storage import get_storage
+        c = app.config
+        rows = []
+
+        def row(ok, name, hint):
+            rows.append(("OK  " if ok else "TODO", name, hint))
+
+        row(c["SECRET_KEY"] not in ("", "dev-only-change-me"), "SECRET_KEY", "long random string")
+        row(bool(c.get("ADMIN_URL_PREFIX")), "ADMIN_URL_PREFIX", "hidden admin address")
+        db_url = c["SQLALCHEMY_DATABASE_URI"]
+        row(True, "Database", "Postgres" if db_url.startswith("postgresql") else "SQLite file (fine for one server with a disk)")
+        row(AdminUser.query.count() > 0, "Admin account", "flask create-admin")
+        row(published_version() is not None, "Published site", "press Publish in the admin, or flask publish")
+        try:
+            store = get_storage()
+            row(True, "File storage", store.name + (f" bucket {c['S3_BUCKET']}" if store.name == "s3" else f" folder {c['UPLOAD_FOLDER']}"))
+        except Exception as e:  # noqa: BLE001
+            row(False, "File storage", str(e))
+        row(mail_configured(), "Email alerts", "MAIL_SERVER, MAIL_FROM, MAIL_USERNAME, MAIL_PASSWORD")
+        row(bool(c.get("SITE_URL")), "SITE_URL", "the public site address, e.g. https://jupirastudio.com")
+        row(bool(c.get("PUBLIC_API_URL")), "PUBLIC_API_URL", "this server's address, needed for the Netlify copy")
+        row(c.get("ENV_NAME") == "production", "APP_ENV=production", "on the live server only")
+        for status, name, hint in rows:
+            click.echo(f"[{status}] {name:<18} {hint}")
