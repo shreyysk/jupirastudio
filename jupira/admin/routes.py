@@ -126,6 +126,9 @@ def seed():
     if not ConfirmForm().validate_on_submit():
         abort(400)
     added = seed_starter_content()
+    if added:
+        from ..site import publish
+        publish("Starter content", user=current_user)
     flash("Added sample " + ", ".join(added) + "." if added else "Nothing added: content already exists.", "ok")
     return redirect(url_for("admin.dashboard"))
 

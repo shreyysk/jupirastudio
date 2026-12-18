@@ -19,7 +19,7 @@
     let dragging = null, before = '';
     const order = () => [...body.rows].map(r => +r.dataset.id).join(',');
     async function save() {
-      if (order() === before) return;
+      if (!table.dataset.reorder || order() === before) return;  // plain forms save on submit
       try {
         const r = await fetch(table.dataset.reorder, {
           method: 'POST', credentials: 'same-origin',
@@ -106,4 +106,22 @@
     xhr.onerror = () => { label.textContent = 'Upload failed. Check your connection.'; form.querySelectorAll('button').forEach(b => b.disabled = false); };
     xhr.send(new FormData(form));
   }));
+
+  // ---------- layout: show / hide switches ----------
+  document.querySelectorAll('.show-toggle').forEach(cb => cb.addEventListener('change', () => {
+    const hidden = cb.closest('td').querySelector('input[name=hidden]');
+    hidden.disabled = cb.checked;
+  }));
+
+  // ---------- preview: screen sizes and refresh ----------
+  const frame = document.getElementById('previewFrame');
+  if (frame) {
+    document.querySelectorAll('.devices button[data-w]').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('.devices button[data-w]').forEach(x => x.classList.toggle('on', x === b));
+      frame.style.width = b.dataset.w;
+    }));
+    const reload = () => { try { frame.contentWindow.location.reload(); } catch (_) { frame.src = frame.src; } };
+    document.getElementById('reloadPreview').addEventListener('click', reload);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reload(); });
+  }
 })();

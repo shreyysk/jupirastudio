@@ -114,7 +114,19 @@ def register_cli(app):
     def seed():
         """Fill empty tables with the sample content from the design."""
         added = seed_starter_content()
+        if added:
+            from .site import publish, published_version
+            if published_version() is None:
+                publish("Starter content")
         click.echo("Added: " + ", ".join(added) if added else "Nothing to add; content already exists.")
+
+    @app.cli.command("publish")
+    @click.option("--note", default="Published from the command line")
+    def publish_cmd(note):
+        """Publish the current draft."""
+        from .site import publish
+        v = publish(note)
+        click.echo(f"Version {v.id} is live.")
 
     @app.cli.command("admin-url")
     def admin_url():

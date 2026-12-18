@@ -112,3 +112,22 @@ button.tag.toggle:hover{border-color:var(--sand);color:var(--sand)}
 .doc{font-family:Inter;font-weight:700;letter-spacing:.1em;color:var(--sand)}
 .big-pv{margin-bottom:20px}.big-pv img,.big-pv video{max-width:100%;max-height:420px;border-radius:10px;display:block}
 input.copy{width:calc(100% - 60px);background:var(--s2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--muted);font:inherit;font-size:12.5px}
+/* control pack */
+.statusbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:9px 28px;border-bottom:1px solid var(--line);font-size:13.5px;background:#191817;position:sticky;top:63px;z-index:4}
+.statusbar .dot{width:9px;height:9px;border-radius:50%;background:var(--sage)}
+.statusbar.dirty .dot{background:var(--sand);box-shadow:0 0 0 4px rgba(200,169,126,.18)}
+.statusbar.dirty{color:var(--text)}.statusbar.clean{color:var(--muted)}
+.statusbar a{color:var(--muted)}.statusbar a.on,.statusbar a:hover{color:var(--sand)}
+.statusbar .spacer{flex:1}
+.pubform{display:inline-flex;gap:8px;align-items:center}
+.pubform input{background:var(--s2);border:1px solid var(--line);border-radius:20px;padding:6px 12px;color:var(--text);font:inherit;font-size:13px;width:220px}
+.link.dim{color:var(--dim);font-size:13px}.link.dim:hover{color:var(--clay)}
+.page.wide{max-width:1500px}
+.devices{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.devices button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:20px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer}
+.devices button.on{border-color:var(--sand);color:var(--sand)}
+.devices a{margin-left:8px;font-size:13px}
+.frame-wrap{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;justify-content:center}
+.frame-wrap iframe{width:100%;height:78vh;border:0;border-radius:8px;background:#141413;transition:width .35s}
+.switch{display:inline-flex;gap:8px;align-items:center;color:var(--muted)}
+.switch input{accent-color:var(--sand);width:17px;height:17px}
