@@ -1,0 +1,29 @@
+{% extends "admin/base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<h1>Overview</h1>
+<div class="stats">
+  <a class="stat" href="{{ url_for('admin.requests_list', status='new') }}"><b>{{ counts.new_requests }}</b>new requests</a>
+  <a class="stat" href="{{ url_for('admin.item_list', section='works') }}"><b>{{ counts.works }}</b>works</a>
+  <a class="stat" href="{{ url_for('admin.item_list', section='clients') }}"><b>{{ counts.clients }}</b>clients</a>
+  <a class="stat" href="{{ url_for('admin.item_list', section='reviews') }}"><b>{{ counts.reviews }}</b>reviews</a>
+  <a class="stat" href="{{ url_for('admin.item_list', section='steps') }}"><b>{{ counts.steps }}</b>process steps</a>
+</div>
+<section class="card">
+  <div class="row-head"><h2>Latest requests</h2><a href="{{ url_for('admin.requests_list') }}">All requests →</a></div>
+  {% if latest %}
+  <table><thead><tr><th>When</th><th>Name</th><th>Type</th><th>Budget</th><th>Status</th></tr></thead><tbody>
+  {% for r in latest %}
+  <tr><td>{{ r.created_at.strftime('%d %b %Y, %H:%M') }}</td><td><a href="{{ url_for('admin.request_view', item_id=r.id) }}">{{ r.name }}</a></td><td>{{ r.video_type }}</td><td>{{ r.budget }}</td><td><span class="tag s-{{ r.status|replace(' ','-') }}">{{ r.status }}</span></td></tr>
+  {% endfor %}
+  </tbody></table>
+  {% else %}<p class="muted">No requests yet. They show up here when someone sends the booking form.</p>{% endif %}
+</section>
+{% if not counts.works and not counts.clients and not counts.steps %}
+<section class="card">
+  <h2>Start with the sample content</h2>
+  <p class="muted">Loads the works, clients, reviews and process steps from the original design. You can edit or delete them after.</p>
+  <form method="post" action="{{ url_for('admin.seed') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn">Load sample content</button></form>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,122 @@
+"""Command line tools: `flask create-admin`, `flask seed`, `flask reset-2fa`, ..."""
+import getpass
+import io
+import sys
+
+import click
+import qrcode
+from flask import current_app
+
+from .content import seed_starter_content
+from .extensions import db
+from .models import AdminUser
+from .security import MIN_PASSWORD_LENGTH, hash_password, new_totp_secret, totp_uri
+
+
+def _ask_password():
+    while True:
+        pw = getpass.getpass("Password: ")
+        if len(pw) < MIN_PASSWORD_LENGTH:
+            click.echo(f"Use at least {MIN_PASSWORD_LENGTH} characters.")
+            continue
+        if getpass.getpass("Repeat password: ") != pw:
+            click.echo("Passwords do not match.")
+            continue
+        return pw
+
+
+def _show_totp(user):
+    uri = totp_uri(user.totp_secret, user.username, current_app.config["TOTP_ISSUER"])
+    click.echo("\nScan this QR code with an authenticator app (Google Authenticator, 1Password, Authy...):\n")
+    qr = qrcode.QRCode(border=1)
+    qr.add_data(uri)
+    buf = io.StringIO()
+    try:
+        qr.print_ascii(out=buf, invert=True)
+        click.echo(buf.getvalue())
+    except UnicodeEncodeError:  # very old terminals
+        pass
+    click.echo(f"Or enter this key by hand: {user.totp_secret}")
+    click.echo(f"Setup link: {uri}\n")
+    click.echo("Keep the key private. Anyone with it and the password can sign in.")
+
+
+def _admin_login_url():
+    prefix = current_app.config.get("ADMIN_URL_PREFIX")
+    if not prefix:
+        return "(set ADMIN_URL_PREFIX in .env first; the admin is off without it)"
+    return f"{prefix}/login"
+
+
+def register_cli(app):
+    @app.cli.command("create-admin")
+    @click.option("--username", prompt=True, help="Login name for the admin.")
+    @click.option("--password-stdin", is_flag=True, help="Read the password from standard input (for scripts).")
+    def create_admin(username, password_stdin):
+        """Create an admin user with a password and an authenticator (TOTP) key."""
+        username = username.strip().lower()
+        if not username:
+            raise click.UsageError("Username cannot be empty.")
+        if AdminUser.query.filter_by(username=username).first():
+            raise click.ClickException(f"An admin called {username!r} already exists.")
+        if password_stdin:
+            password = sys.stdin.readline().rstrip("\n")
+            if len(password) < MIN_PASSWORD_LENGTH:
+                raise click.ClickException(f"Password must be at least {MIN_PASSWORD_LENGTH} characters.")
+        else:
+            password = _ask_password()
+        user = AdminUser(username=username, password_hash=hash_password(password), totp_secret=new_totp_secret())
+        db.session.add(user)
+        db.session.commit()
+        click.echo(f"\nAdmin {username!r} created.")
+        _show_totp(user)
+        click.echo(f"\nSign in at: {_admin_login_url()}")
+
+    @app.cli.command("set-password")
+    @click.argument("username")
+    def set_password(username):
+        """Change an admin's password (also signs them out everywhere)."""
+        user = AdminUser.query.filter_by(username=username.strip().lower()).first()
+        if not user:
+            raise click.ClickException("No such admin.")
+        user.password_hash = hash_password(_ask_password())
+        user.session_version += 1
+        db.session.commit()
+        click.echo("Password changed.")
+
+    @app.cli.command("reset-2fa")
+    @click.argument("username")
+    def reset_2fa(username):
+        """Give an admin a new authenticator key (e.g. lost phone)."""
+        user = AdminUser.query.filter_by(username=username.strip().lower()).first()
+        if not user:
+            raise click.ClickException("No such admin.")
+        user.totp_secret = new_totp_secret()
+        user.last_totp_step = None
+        user.session_version += 1
+        db.session.commit()
+        _show_totp(user)
+
+    @app.cli.command("set-active")
+    @click.argument("username")
+    @click.argument("active", type=bool)
+    def set_active(username, active):
+        """Turn an admin account on or off: `flask set-active name false`."""
+        user = AdminUser.query.filter_by(username=username.strip().lower()).first()
+        if not user:
+            raise click.ClickException("No such admin.")
+        user.is_active_flag = active
+        user.session_version += 1
+        db.session.commit()
+        click.echo(f"{user.username} is now {'active' if active else 'turned off'}.")
+
+    @app.cli.command("seed")
+    def seed():
+        """Fill empty tables with the sample content from the design."""
+        added = seed_starter_content()
+        click.echo("Added: " + ", ".join(added) if added else "Nothing to add; content already exists.")
+
+    @app.cli.command("admin-url")
+    def admin_url():
+        """Print where the admin login lives."""
+        click.echo(_admin_login_url())

@@ -1,0 +1,58 @@
+from jupira.content import save_setting
+from jupira.extensions import db
+from jupira.models import BookingRequest
+
+
+def test_homepage_shows_design_content(client):
+    resp = client.get("/")
+    assert resp.status_code == 200
+    html = resp.get_data(as_text=True)
+    for text in ["Monsoon Letters", "Surili Didi", "Named after the", "From your idea to", "Storyboard",
+                 "Book your project", "hello@jupirastudio.com", "Micro Dramas"]:
+        assert text in html
+    assert 'class="accent"' in html  # "show it." highlighted
+    assert "Content-Security-Policy" in resp.headers
+    assert resp.headers["X-Frame-Options"] == "DENY"
+
+
+def test_page_text_is_escaped(app, client):
+    with app.app_context():
+        save_setting("about_text", "Hi <script>alert(1)</script> *bold*")
+        db.session.commit()
+    html = client.get("/").get_data(as_text=True)
+    assert "<script>alert(1)</script>" not in html
+    assert "&lt;script&gt;" in html
+    assert '<em class="hl">bold</em>' in html
+
+
+def _booking(**over):
+    data = {"name": "Rohan Mehta", "email": "rohan@example.com", "whatsapp": "", "contact_via": "Email",
+            "video_type": "Ad", "length": "30–60 seconds", "deadline": "2027-01-15", "plan": "An ad",
+            "references": ["https://example.com/v", "javascript:alert(1)"], "attachments": ["script.pdf"],
+            "currency": "INR", "budget": "₹25k – 50k"}
+    data.update(over)
+    return data
+
+
+def test_booking_is_saved(app, client):
+    resp = client.post("/book", json=_booking())
+    assert resp.status_code == 200 and resp.get_json()["ok"]
+    with app.app_context():
+        req = BookingRequest.query.one()
+        assert req.name == "Rohan Mehta"
+        assert req.reference_links == "https://example.com/v"  # non-http links dropped
+        assert req.attachment_names == "script.pdf"
+        assert req.status == "new"
+
+
+def test_booking_validation(client):
+    resp = client.post("/book", json=_booking(name="", budget="free"))
+    assert resp.status_code == 400
+    assert "name" in resp.get_json()["error"] and "budget" in resp.get_json()["error"]
+
+
+def test_booking_honeypot_is_silently_dropped(app, client):
+    resp = client.post("/book", json=_booking(company_site="spam.example"))
+    assert resp.status_code == 200
+    with app.app_context():
+        assert BookingRequest.query.count() == 0

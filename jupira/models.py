@@ -1,0 +1,146 @@
+"""Database models.
+
+Kept portable: only types that work the same on SQLite and Postgres, so the
+database can be swapped by changing DATABASE_URL and running `flask db upgrade`.
+"""
+from datetime import datetime, timezone
+
+from flask_login import UserMixin
+from sqlalchemy import func
+
+from .extensions import db
+
+# The dock on the homepage has one button per category, so the list is fixed in code.
+CATEGORIES = ["Songs", "Micro Dramas", "Ads", "3D", "AI Films", "Others"]
+
+
+def utcnow():
+    return datetime.now(timezone.utc)
+
+
+class TimestampMixin:
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+    updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow, server_default=func.now())
+
+
+class AdminUser(UserMixin, TimestampMixin, db.Model):
+    __tablename__ = "admin_users"
+
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(64), unique=True, nullable=False, index=True)
+    password_hash = db.Column(db.String(255), nullable=False)
+    totp_secret = db.Column(db.String(64), nullable=False)
+    is_active_flag = db.Column("is_active", db.Boolean, nullable=False, default=True)
+    # Bumped on password change / logout-everywhere; part of the session id so old sessions die.
+    session_version = db.Column(db.Integer, nullable=False, default=1)
+    # Last TOTP time-step used, so one code cannot be replayed.
+    last_totp_step = db.Column(db.BigInteger, nullable=True)
+    last_login_at = db.Column(db.DateTime(timezone=True), nullable=True)
+
+    @property
+    def is_active(self):
+        return bool(self.is_active_flag)
+
+    def get_id(self):
+        return f"{self.id}:{self.session_version}"
+
+
+class Work(TimestampMixin, db.Model):
+    """A video in the moving grid on the homepage."""
+
+    __tablename__ = "works"
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(120), nullable=False)
+    client_name = db.Column(db.String(120), nullable=False, default="")
+    category = db.Column(db.String(32), nullable=False, index=True)
+    duration = db.Column(db.String(16), nullable=False, default="")  # shown as text, e.g. "1:30"
+    # Media. Today these are plain links; with R2 the *_key columns hold the
+    # object key and the URL is built from it.
+    preview_url = db.Column(db.String(500), nullable=True)  # short silent loop in the grid
+    video_url = db.Column(db.String(500), nullable=True)  # full video when a tile plays
+    poster_url = db.Column(db.String(500), nullable=True)
+    preview_key = db.Column(db.String(300), nullable=True)
+    video_key = db.Column(db.String(300), nullable=True)
+    poster_key = db.Column(db.String(300), nullable=True)
+    sort_order = db.Column(db.Integer, nullable=False, default=0, index=True)
+    is_published = db.Column(db.Boolean, nullable=False, default=True)
+
+
+class Client(TimestampMixin, db.Model):
+    """A name in the 'People we've worked with' strip."""
+
+    __tablename__ = "clients"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    logo_url = db.Column(db.String(500), nullable=True)
+    logo_key = db.Column(db.String(300), nullable=True)
+    website_url = db.Column(db.String(500), nullable=True)
+    sort_order = db.Column(db.Integer, nullable=False, default=0, index=True)
+    is_visible = db.Column(db.Boolean, nullable=False, default=True)
+
+
+class Review(TimestampMixin, db.Model):
+    __tablename__ = "reviews"
+
+    id = db.Column(db.Integer, primary_key=True)
+    quote = db.Column(db.Text, nullable=False)
+    author = db.Column(db.String(120), nullable=False)
+    role = db.Column(db.String(120), nullable=False, default="")
+    avatar_url = db.Column(db.String(500), nullable=True)
+    avatar_key = db.Column(db.String(300), nullable=True)
+    sort_order = db.Column(db.Integer, nullable=False, default=0, index=True)
+    is_visible = db.Column(db.Boolean, nullable=False, default=True)
+
+
+PROCESS_ICONS = ["idea", "board", "draft", "fix", "final"]
+
+
+class ProcessStep(TimestampMixin, db.Model):
+    __tablename__ = "process_steps"
+
+    id = db.Column(db.Integer, primary_key=True)
+    icon = db.Column(db.String(32), nullable=False, default="idea")
+    title = db.Column(db.String(80), nullable=False)
+    body = db.Column(db.Text, nullable=False, default="")
+    more = db.Column(db.Text, nullable=False, default="")  # shown on hover
+    sort_order = db.Column(db.Integer, nullable=False, default=0, index=True)
+
+
+class SiteSetting(TimestampMixin, db.Model):
+    """Editable page text (and, later, theme/UI options) as key/value rows.
+
+    `setting_group` lets future rounds add e.g. a "theme" group without a schema change.
+    """
+
+    __tablename__ = "site_settings"
+
+    key = db.Column(db.String(64), primary_key=True)
+    setting_group = db.Column(db.String(32), nullable=False, default="text", index=True)
+    value = db.Column(db.Text, nullable=False, default="")
+
+
+class BookingRequest(TimestampMixin, db.Model):
+    """A request sent from the 'Book your project' form."""
+
+    __tablename__ = "booking_requests"
+
+    STATUSES = ["new", "contacted", "meeting set", "won", "closed"]
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    email = db.Column(db.String(254), nullable=True)
+    whatsapp = db.Column(db.String(40), nullable=True)
+    contact_via = db.Column(db.String(20), nullable=False, default="WhatsApp")
+    video_type = db.Column(db.String(40), nullable=False)
+    length = db.Column(db.String(40), nullable=True)
+    deadline = db.Column(db.Date, nullable=True)
+    plan = db.Column(db.Text, nullable=False)
+    reference_links = db.Column(db.Text, nullable=True)  # one link per line
+    attachment_names = db.Column(db.Text, nullable=True)  # file names only until R2 uploads exist
+    currency = db.Column(db.String(3), nullable=False, default="INR")
+    budget = db.Column(db.String(40), nullable=False)
+    status = db.Column(db.String(20), nullable=False, default="new", index=True)
+    notes = db.Column(db.Text, nullable=True)  # internal notes, admin only
+    ip_address = db.Column(db.String(64), nullable=True)

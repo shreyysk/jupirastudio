@@ -1,0 +1,33 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import field, delete_button %}
+{% block title %}Request from {{ item.name }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ url_for('admin.requests_list') }}">← Requests</a></p>
+<h1>{{ item.name }}</h1>
+<div class="two-col">
+<section class="card">
+  <dl class="facts">
+    <dt>Sent</dt><dd>{{ item.created_at.strftime('%d %b %Y, %H:%M') }} UTC</dd>
+    <dt>Contact on</dt><dd>{{ item.contact_via }}</dd>
+    <dt>Email</dt><dd>{% if item.email %}<a href="mailto:{{ item.email }}">{{ item.email }}</a>{% else %}–{% endif %}</dd>
+    <dt>WhatsApp</dt><dd>{% set digits = (item.whatsapp or '')|select('in', '0123456789')|join %}{% if digits %}<a href="https://wa.me/{{ digits }}" target="_blank" rel="noopener">{{ item.whatsapp }}</a>{% else %}{{ item.whatsapp or '–' }}{% endif %}</dd>
+    <dt>Type</dt><dd>{{ item.video_type }}</dd>
+    <dt>Length</dt><dd>{{ item.length or '–' }}</dd>
+    <dt>Deadline</dt><dd>{{ item.deadline.strftime('%d %b %Y') if item.deadline else '–' }}</dd>
+    <dt>Budget</dt><dd>{{ item.budget }} ({{ item.currency }})</dd>
+  </dl>
+  <h2>Plan</h2>
+  <p class="pre">{{ item.plan }}</p>
+  {% if item.reference_links %}<h2>References</h2><ul>{% for r in item.reference_links.splitlines() %}<li><a href="{{ r }}" target="_blank" rel="noopener noreferrer">{{ r }}</a></li>{% endfor %}</ul>{% endif %}
+  {% if item.attachment_names %}<h2>Files they picked</h2><p class="muted">File uploads are not stored yet (coming with Cloudflare R2). Ask them to send these:</p><ul>{% for f in item.attachment_names.splitlines() %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}
+</section>
+<form method="post" class="card">
+  {{ form.csrf_token }}
+  {{ field(form.status) }}
+  {{ field(form.notes) }}
+  <button class="btn">Save</button>
+</form>
+</div>
+<div class="danger-zone">{{ delete_button(url_for('admin.request_delete', item_id=item.id), 'this request') }}</div>
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}
