@@ -163,7 +163,6 @@ def _req_dict(r):
 @bp.get("/backup")
 @admin_required
 def backup():
-    store = get_storage()
     files = MediaFile.query.all()
     total = sum((f.size_bytes or 0) for f in files)
     return render_template("admin/backup.html", n_files=len(files), total=total, n_requests=BookingRequest.query.count(),

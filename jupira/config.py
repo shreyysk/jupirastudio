@@ -6,7 +6,8 @@ from datetime import timedelta
 from dotenv import load_dotenv
 
 # Read .env before the Config class below reads os.environ.
-load_dotenv()
+# JUPIRA_ENV_FILE=.env.production points the commands at the live database and bucket instead.
+load_dotenv(os.environ.get("JUPIRA_ENV_FILE") or None)
 
 
 def _bool(name, default=False):

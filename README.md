@@ -35,7 +35,7 @@ flask run
 ```
 </details>
 
-**Going live:** see [docs/GO-LIVE.md](docs/GO-LIVE.md) for the short list of things only you can do (accounts, keys, host settings).
+**Going live:** follow [docs/GO-LIVE.md](docs/GO-LIVE.md). `python scripts/golive.py` asks for each value (database, R2, Gmail, addresses), tests it and saves `.env.production`; `python scripts/golive.py export` sends the published site to Netlify.
 
 ## Admin commands
 
@@ -90,7 +90,7 @@ flask run
 APP_ENV=production SECRET_KEY=... ADMIN_URL_PREFIX=... gunicorn wsgi:app
 ```
 
-`Procfile` (Railway, Render, Heroku-style hosts), `gunicorn.conf.py` (reads `PORT`, long timeout for big uploads) and a `Dockerfile` (runs `flask db upgrade` then gunicorn) are included.
+`railway.json` (start command, database updates before each deploy, health check), `Procfile` (Render, Heroku-style hosts), `gunicorn.conf.py` (reads `PORT`, long timeout for big uploads) and a `Dockerfile` (runs `flask db upgrade` then gunicorn) are included.
 
 - With `APP_ENV=production` the app refuses to start without a real `SECRET_KEY`, and cookies are Secure-only.
 - Behind a proxy (Railway, Cloudflare), set `TRUSTED_PROXIES` so client IPs (used for rate limits) are read correctly.

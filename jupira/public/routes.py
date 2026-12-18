@@ -4,7 +4,7 @@ import re
 from datetime import date
 
 from email_validator import EmailNotValidError, validate_email
-from flask import Response, abort, current_app, jsonify, render_template, request, send_file, url_for
+from flask import Response, abort, current_app, jsonify, render_template, request, url_for
 
 from .. import analytics
 from ..content import SETTINGS, lines
