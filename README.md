@@ -89,7 +89,7 @@ APP_ENV=production SECRET_KEY=... ADMIN_URL_PREFIX=... gunicorn wsgi:app
 
 ### Moving to Postgres
 
-Set `DATABASE_URL=postgresql://...` (a `postgres://` URL also works) and run `flask db upgrade`. To add the driver, run `pip install "psycopg[binary]"`. The models only use types that behave the same on SQLite and Postgres.
+Set `DATABASE_URL=postgresql://...` (a `postgres://` URL also works; both use the psycopg 3 driver from requirements.txt) and run `flask db upgrade`. The models only use types that behave the same on SQLite and Postgres.
 
 ## Uploaded files
 
