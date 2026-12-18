@@ -76,6 +76,8 @@ def main():
         run("flask", "create-admin")
 
     step("Done")
+    if os.environ.get("JUPIRA_FROM_START"):
+        return
     activate = r".venv\Scripts\activate" if os.name == "nt" else "source .venv/bin/activate"
     print(f"Start the site with:\n    {activate}\n    flask run\nThen open http://127.0.0.1:5000/ "
           "(and the admin address printed above).\nCheck what is still missing for going live with:  flask check-config")
