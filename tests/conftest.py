@@ -22,8 +22,8 @@ def make_app(**overrides):
 
 
 @pytest.fixture
-def app():
-    app = make_app()
+def app(tmp_path):
+    app = make_app(UPLOAD_FOLDER=str(tmp_path / "uploads"))
     yield app
     with app.app_context():
         db.drop_all()

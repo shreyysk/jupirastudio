@@ -67,7 +67,10 @@ class Config:
     REMEMBER_COOKIE_DURATION = timedelta(seconds=0)
 
     WTF_CSRF_TIME_LIMIT = 60 * 60
-    MAX_CONTENT_LENGTH = 2 * 1024 * 1024  # no file uploads yet; R2 comes later
+    # Biggest admin upload (videos). Public requests get a much smaller limit.
+    MAX_UPLOAD_MB = int(os.environ.get("MAX_UPLOAD_MB", "500"))
+    MAX_CONTENT_LENGTH = MAX_UPLOAD_MB * 1024 * 1024
+    PUBLIC_MAX_CONTENT_LENGTH = 64 * 1024
 
     # Rate limits. Use a shared store (e.g. redis://...) when running more than one worker.
     RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
@@ -79,9 +82,16 @@ class Config:
     # client IPs and https are detected correctly.
     TRUSTED_PROXIES = int(os.environ.get("TRUSTED_PROXIES", "0"))
 
-    # Storage backend for media. Only "url" exists today (paste links);
-    # "r2" is planned (Cloudflare R2).
-    STORAGE_BACKEND = os.environ.get("STORAGE_BACKEND", "url")
+    # Uploaded files: "local" (instance/uploads, served at /media/...) or "r2" (Cloudflare R2).
+    STORAGE_BACKEND = os.environ.get("STORAGE_BACKEND", "local").strip().lower()
+    UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER") or os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", "instance", "uploads"))
+    R2_ACCOUNT_ID = os.environ.get("R2_ACCOUNT_ID", "")
+    R2_ACCESS_KEY_ID = os.environ.get("R2_ACCESS_KEY_ID", "")
+    R2_SECRET_ACCESS_KEY = os.environ.get("R2_SECRET_ACCESS_KEY", "")
+    R2_BUCKET = os.environ.get("R2_BUCKET", "")
+    # Public address of the bucket, e.g. https://pub-xxxx.r2.dev or https://media.jupirastudio.com
+    R2_PUBLIC_URL = os.environ.get("R2_PUBLIC_URL", "")
 
 
 class TestConfig(Config):
@@ -92,3 +102,4 @@ class TestConfig(Config):
     WTF_CSRF_ENABLED = False
     RATELIMIT_ENABLED = False
     SESSION_COOKIE_SECURE = False
+    STORAGE_BACKEND = "local"

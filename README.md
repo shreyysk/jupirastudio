@@ -42,9 +42,12 @@ Then open `http://127.0.0.1:5000<ADMIN_URL_PREFIX>/login`. Run `flask admin-url`
 
 ## What admins can change
 
-- **Works**: the videos in the moving grid. Title, client, category (one of the six dock buttons), length label, and links to a short silent preview loop, the full video and a poster. A work without video links shows the animated placeholder, like the design. Untick "Show on the site" to hide one without deleting it.
-- **Clients**: names (and optional logo) in the strip. The number of empty "Your name here" slots is a page-text setting.
-- **Reviews** and **Process steps**.
+- **Works**: the videos in the moving grid. Title, client, category (one of the six dock buttons), length label, and three media slots: a short silent preview loop, the full video and a poster. For each slot you can upload a file, pick one already in Files, paste a link, or remove it. A work without videos shows the animated placeholder, like the design.
+- **Order**: drag rows by ⠿ (or use ↑ ↓) in Works, Clients, Reviews and Process. The order saves by itself and the site follows it. Works can be filtered by category and reordered inside that category without moving the others. New items can go at the start or the end.
+- **Show / hide**: click "shown" / "hidden" in a list to switch a work, client or review on or off without deleting it.
+- **Files**: upload many videos, images and documents at once (drag them in; a progress bar shows big uploads), rename them, see where each one is used, copy its link, replace it with a new version everywhere at once, or delete it.
+- **Clients**: names and optional logo in the strip. The number of empty "Your name here" slots is a page-text setting.
+- **Reviews** (with optional photo) and **Process steps**.
 - **Page text**: every heading, paragraph, list, budget option, contact link and the page title. Write `*words*` to show them in the sand accent colour; a new line becomes a line break.
 - **Requests**: everything sent through the booking form, with a status (new, contacted, meeting set, won, closed) and private notes.
 
@@ -74,9 +77,21 @@ APP_ENV=production SECRET_KEY=... ADMIN_URL_PREFIX=... gunicorn wsgi:app
 
 Set `DATABASE_URL=postgresql://...` (a `postgres://` URL also works) and run `flask db upgrade`. To add the driver, run `pip install "psycopg[binary]"`. The models only use types that behave the same on SQLite and Postgres.
 
+## Uploaded files and Cloudflare R2
+
+`STORAGE_BACKEND=local` (the default) keeps uploads in `instance/uploads` and serves them at `/media/...`. That is fine on your computer, but most hosts (Railway included) wipe the disk on each deploy, so use R2 when the site is live:
+
+1. In Cloudflare, create an R2 bucket and turn on public access (its r2.dev address) or connect a custom domain.
+2. Create an R2 API token with Object Read & Write on that bucket.
+3. Set `STORAGE_BACKEND=r2`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` and `R2_PUBLIC_URL`.
+
+Only these types are accepted, and the type is decided by the server, not the browser: mp4, webm, mov, m4v, jpg, png, webp, gif, avif, pdf, doc, docx, txt, zip. SVG is refused because it can carry scripts. The size limit is `MAX_UPLOAD_MB` (500 by default); public requests are capped at 64 KB. Uploads go through the app server, so if you run behind a proxy with its own body limit, raise it too.
+
+Files are not moved when you switch backends. Upload them again (or copy `instance/uploads` into the bucket with the same paths) after switching.
+
 ## Planned next rounds (not built yet)
 
-- **Cloudflare R2 uploads.** Every media field already has a `*_key` column next to its `*_url`, and templates go through `media_url()` in `jupira/storage.py`. An R2 backend plugs in there. Files picked in the booking form are only listed by name for now.
+- **Visitor file uploads** in the booking form. Picked files are only listed by name for now.
 - **Theme and UI controls.** `site_settings` has a `setting_group` column, so theme options can live beside the page text without a schema change.
 - **Railway deploy.**
 
@@ -89,6 +104,8 @@ jupira/
   models.py          database tables
   content.py         editable page text: keys, defaults, sample content
   security.py        argon2, TOTP, security headers
+  storage.py         local / Cloudflare R2 file storage
+  media.py           uploading, finding and deleting files
   public/            the portfolio page and booking endpoint
   admin/             the hidden dashboard
   templates/         Jinja templates (public/index.html is the design)

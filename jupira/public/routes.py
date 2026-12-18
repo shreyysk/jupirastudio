@@ -1,12 +1,13 @@
+import os
 from datetime import date
 
 from email_validator import EmailNotValidError, validate_email
-from flask import current_app, jsonify, render_template, request
+from flask import abort, current_app, jsonify, render_template, request, send_file
 
 from ..content import lines, load_settings
 from ..extensions import db, limiter
-from ..models import CATEGORIES, BookingRequest, Client, ProcessStep, Review, Work
-from ..storage import media_url
+from ..models import CATEGORIES, BookingRequest, Client, MediaFile, ProcessStep, Review, Work
+from ..storage import INLINE_KINDS, LocalStorage, UploadError, get_storage, media_url
 from ..text import headline_words
 from . import bp
 
@@ -64,6 +65,34 @@ def index():
         page_data=page_data,
         whatsapp_link=f"https://wa.me/{wa}" if wa else None,
     )
+
+
+@bp.before_app_request
+def small_public_requests():
+    # Big uploads are only for the admin; everything public stays tiny.
+    prefix = current_app.config.get("ADMIN_URL_PREFIX")
+    if not (prefix and request.path.startswith(prefix + "/")):
+        request.max_content_length = current_app.config["PUBLIC_MAX_CONTENT_LENGTH"]
+
+
+@bp.get("/media/<path:key>")
+def media(key):
+    """Serve uploaded files when they are stored on this server (STORAGE_BACKEND=local)."""
+    store = get_storage()
+    if not isinstance(store, LocalStorage):
+        abort(404)
+    mf = MediaFile.query.filter_by(key=key).first()
+    if mf is None:
+        abort(404)
+    try:
+        path = store.path(key)
+    except UploadError:
+        abort(404)
+    if not os.path.isfile(path):
+        abort(404)
+    resp = send_file(path, mimetype=mf.content_type, conditional=True, max_age=60 * 60 * 24 * 365,
+                     as_attachment=mf.kind not in INLINE_KINDS, download_name=mf.original_name)
+    return resp
 
 
 @bp.get("/healthz")

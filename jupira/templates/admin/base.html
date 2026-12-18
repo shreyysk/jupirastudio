@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="csrf-token" content="{{ csrf_token() }}">
 <title>{% block title %}Admin{% endblock %} · Jupira Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -19,6 +20,7 @@
     {% for key, label in [('works','Works'),('clients','Clients'),('reviews','Reviews'),('steps','Process')] %}
     <a href="{{ url_for('admin.item_list', section=key) }}" class="{{ 'on' if request.view_args and request.view_args.get('section') == key }}">{{ label }}</a>
     {% endfor %}
+    <a href="{{ url_for('admin.files') }}" class="{{ 'on' if ep and ep.startswith('admin.file') }}">Files</a>
     <a href="{{ url_for('admin.page_text') }}" class="{{ 'on' if ep == 'admin.page_text' }}">Page text</a>
     <a href="{{ url_for('admin.requests_list') }}" class="{{ 'on' if ep and ep.startswith('admin.request') }}">Requests</a>
   </nav>
@@ -35,5 +37,6 @@
   {% endif %}{% endwith %}
   {% block content %}{% endblock %}
 </main>
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
 </body>
 </html>

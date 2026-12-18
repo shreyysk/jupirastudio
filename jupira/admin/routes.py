@@ -1,15 +1,18 @@
 """Hidden admin dashboard. Mounted under ADMIN_URL_PREFIX; nothing links here."""
 from functools import wraps
 
-from flask import abort, current_app, flash, redirect, render_template, request, session, url_for
+from flask import abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
 from ..content import SETTINGS, SETTINGS_BY_KEY, load_settings, save_setting, seed_starter_content
 from ..extensions import db, limiter
-from ..models import AdminUser, BookingRequest, Client, ProcessStep, Review, Work, utcnow
+from ..media import delete_media, save_upload, usage, usage_map
+from ..models import CATEGORIES, MEDIA_SLOTS, AdminUser, BookingRequest, Client, MediaFile, ProcessStep, Review, Work, utcnow
+from ..storage import UploadError, get_storage
 from ..security import check_totp, hash_password, password_needs_rehash, verify_password
 from . import bp
-from .forms import ClientForm, ConfirmForm, LoginForm, PasswordChangeForm, ProcessStepForm, RequestForm, ReviewForm, WorkForm
+from .forms import (ClientForm, ConfirmForm, LoginForm, MediaEditForm, MediaUploadForm, PasswordChangeForm, ProcessStepForm,
+                    RequestForm, ReviewForm, WorkForm)
 
 
 @bp.before_request
@@ -111,6 +114,7 @@ def dashboard():
         "reviews": Review.query.count(),
         "steps": ProcessStep.query.count(),
         "new_requests": BookingRequest.query.filter_by(status="new").count(),
+        "files": MediaFile.query.count(),
     }
     latest = BookingRequest.query.order_by(BookingRequest.created_at.desc()).limit(5).all()
     return render_template("admin/dashboard.html", counts=counts, latest=latest, confirm=ConfirmForm())
@@ -129,24 +133,27 @@ def seed():
 # ---------- generic list / add / edit / delete ----------
 
 class Section:
-    def __init__(self, name, model, form_cls, title, singular, columns, order):
+    def __init__(self, name, model, form_cls, title, singular, columns, order, visible_field=None):
         self.name, self.model, self.form_cls = name, model, form_cls
         self.title, self.singular, self.columns, self.order = title, singular, columns, order
+        self.visible_field = visible_field
+        self.media = MEDIA_SLOTS.get(name, [])
+        self.media_fields = {f"{slot}_url" for slot, _k, _l in self.media}
 
 
 SECTIONS = {
     "works": Section("works", Work, WorkForm, "Works", "work",
                      [("title", "Title"), ("category", "Category"), ("client_name", "Client"), ("duration", "Length"),
-                      ("sort_order", "Order"), ("is_published", "Shown")],
-                     (Work.sort_order, Work.id)),
+                      ("is_published", "Shown")],
+                     (Work.sort_order, Work.id), "is_published"),
     "clients": Section("clients", Client, ClientForm, "Clients", "client",
-                       [("name", "Name"), ("sort_order", "Order"), ("is_visible", "Shown")],
-                       (Client.sort_order, Client.id)),
+                       [("name", "Name"), ("is_visible", "Shown")],
+                       (Client.sort_order, Client.id), "is_visible"),
     "reviews": Section("reviews", Review, ReviewForm, "Reviews", "review",
-                       [("author", "Name"), ("role", "Role"), ("quote", "Review"), ("sort_order", "Order"), ("is_visible", "Shown")],
-                       (Review.sort_order, Review.id)),
+                       [("author", "Name"), ("role", "Role"), ("quote", "Review"), ("is_visible", "Shown")],
+                       (Review.sort_order, Review.id), "is_visible"),
     "steps": Section("steps", ProcessStep, ProcessStepForm, "Process steps", "step",
-                     [("title", "Title"), ("icon", "Icon"), ("body", "Text"), ("sort_order", "Order")],
+                     [("title", "Title"), ("icon", "Icon"), ("body", "Text")],
                      (ProcessStep.sort_order, ProcessStep.id)),
 }
 
@@ -162,8 +169,65 @@ def _section(name):
 @admin_required
 def item_list(section):
     sec = _section(section)
+    q = sec.model.query
+    category = request.args.get("category")
+    if sec.model is Work and category in CATEGORIES:
+        q = q.filter_by(category=category)
+    else:
+        category = None
+    items = q.order_by(*sec.order).all()
+    thumbs = {it.id: _thumb(sec, it) for it in items} if sec.media else {}
+    return render_template("admin/list.html", sec=sec, items=items, category=category, categories=CATEGORIES,
+                           thumbs=thumbs)
+
+
+def _thumb(sec, obj):
+    """A small picture for list rows: the first image slot that has something."""
+    from ..storage import media_url
+    for slot, kind, _label in sec.media:
+        if kind == "image":
+            url = media_url(getattr(obj, f"{slot}_url"), getattr(obj, f"{slot}_key"))
+            if url:
+                return url
+    return None
+
+
+@bp.post("/<section>/reorder")
+@admin_required
+def item_reorder(section):
+    """Save a new order from drag and drop. Body: {"ids": [3, 1, 2]} (may be a filtered subset)."""
+    sec = _section(section)
+    ids = (request.get_json(silent=True) or {}).get("ids")
+    if not isinstance(ids, list) or not all(isinstance(i, int) for i in ids) or len(set(ids)) != len(ids):
+        return jsonify(ok=False, error="Bad order"), 400
     items = sec.model.query.order_by(*sec.order).all()
-    return render_template("admin/list.html", sec=sec, items=items, confirm=ConfirmForm(), sections=SECTIONS)
+    by_id = {it.id: it for it in items}
+    if any(i not in by_id for i in ids):
+        return jsonify(ok=False, error="Unknown item"), 400
+    # Put the moved items back into the same slots they occupied, in the new order,
+    # so reordering a filtered list leaves everything else where it was.
+    wanted = set(ids)
+    slots = [n for n, it in enumerate(items) if it.id in wanted]
+    for n, item_id in zip(slots, ids):
+        items[n] = by_id[item_id]
+    for n, it in enumerate(items):
+        it.sort_order = n
+    db.session.commit()
+    return jsonify(ok=True)
+
+
+@bp.post("/<section>/<int:item_id>/toggle")
+@admin_required
+def item_toggle(section, item_id):
+    sec = _section(section)
+    if not sec.visible_field:
+        abort(404)
+    obj = db.session.get(sec.model, item_id) or abort(404)
+    setattr(obj, sec.visible_field, not getattr(obj, sec.visible_field))
+    db.session.commit()
+    if request.is_json or request.accept_mimetypes.best == "application/json":
+        return jsonify(ok=True, visible=getattr(obj, sec.visible_field))
+    return redirect(request.referrer or url_for("admin.item_list", section=section))
 
 
 @bp.route("/<section>/new", methods=["GET", "POST"])
@@ -178,11 +242,20 @@ def item_new(section):
         obj = sec.model()
         form.populate_obj(obj)
         _clean_obj(obj)
-        db.session.add(obj)
-        db.session.commit()
-        flash(f"{sec.singular.title()} added.", "ok")
-        return redirect(url_for("admin.item_list", section=section))
-    return render_template("admin/form.html", sec=sec, form=form, obj=None)
+        if hasattr(obj, "sort_order") and request.form.get("place") == "top":
+            first = db.session.query(db.func.min(sec.model.sort_order)).scalar()
+            obj.sort_order = (first or 0) - 1
+        try:
+            _apply_media(sec, obj)
+        except UploadError as e:
+            db.session.rollback()
+            flash(str(e), "error")
+        else:
+            db.session.add(obj)
+            db.session.commit()
+            flash(f"{sec.singular.title()} added.", "ok")
+            return redirect(url_for("admin.item_list", section=section))
+    return _render_form(sec, form, None)
 
 
 @bp.route("/<section>/<int:item_id>/edit", methods=["GET", "POST"])
@@ -194,10 +267,55 @@ def item_edit(section, item_id):
     if form.validate_on_submit():
         form.populate_obj(obj)
         _clean_obj(obj)
-        db.session.commit()
-        flash(f"{sec.singular.title()} saved.", "ok")
-        return redirect(url_for("admin.item_list", section=section))
-    return render_template("admin/form.html", sec=sec, form=form, obj=obj, confirm=ConfirmForm())
+        try:
+            _apply_media(sec, obj)
+        except UploadError as e:
+            db.session.rollback()
+            obj = db.session.get(sec.model, item_id)
+            flash(str(e), "error")
+        else:
+            db.session.commit()
+            flash(f"{sec.singular.title()} saved.", "ok")
+            return redirect(url_for("admin.item_list", section=section))
+    return _render_form(sec, form, obj)
+
+
+def _render_form(sec, form, obj):
+    from ..storage import media_url
+    library = {}
+    current = {}
+    for slot, kind, _label in sec.media:
+        if kind not in library:
+            library[kind] = MediaFile.query.filter_by(kind=kind).order_by(MediaFile.created_at.desc()).all()
+        if obj is not None:
+            key = getattr(obj, f"{slot}_key")
+            mf = MediaFile.query.filter_by(key=key).first() if key else None
+            current[slot] = {"url": media_url(getattr(obj, f"{slot}_url"), key), "file": mf}
+    return render_template("admin/form.html", sec=sec, form=form, obj=obj, library=library, current=current)
+
+
+def _apply_media(sec, obj):
+    """Handle each media slot: a new upload, a pick from Files, removal, or a pasted link."""
+    for slot, kind, _label in sec.media:
+        key_attr, url_attr = f"{slot}_key", f"{slot}_url"
+        upload = request.files.get(f"{slot}_file")
+        pick = request.form.get(f"{slot}_pick", "")
+        if upload and upload.filename:
+            mf = save_upload(upload, expect_kind=kind)
+            setattr(obj, key_attr, mf.key)
+            setattr(obj, url_attr, None)
+        elif pick == "__none__":
+            setattr(obj, key_attr, None)
+            setattr(obj, url_attr, None)
+        elif pick.isdigit():
+            mf = db.session.get(MediaFile, int(pick))
+            if mf is None or mf.kind != kind:
+                raise UploadError("That file is not available any more.")
+            setattr(obj, key_attr, mf.key)
+            setattr(obj, url_attr, None)
+        elif getattr(obj, url_attr):
+            # A pasted link replaces an uploaded file in this slot.
+            setattr(obj, key_attr, None)
 
 
 @bp.post("/<section>/<int:item_id>/delete")
@@ -305,3 +423,100 @@ def request_delete(item_id):
     db.session.commit()
     flash("Request deleted.", "ok")
     return redirect(url_for("admin.requests_list"))
+
+
+# ---------- files (uploaded media library) ----------
+
+@bp.route("/files/", methods=["GET", "POST"])
+@admin_required
+def files():
+    form = MediaUploadForm()
+    if form.validate_on_submit():
+        uploads = [f for f in request.files.getlist("files") if f and f.filename]
+        if not uploads:
+            flash("Choose at least one file.", "error")
+        else:
+            done, failed = 0, []
+            for f in uploads:
+                try:
+                    save_upload(f, title=form.title.data.strip() if len(uploads) == 1 and form.title.data else None)
+                    db.session.commit()
+                    done += 1
+                except UploadError as e:
+                    db.session.rollback()
+                    failed.append(str(e))
+            if done:
+                flash(f"Uploaded {done} file{'s' if done != 1 else ''}.", "ok")
+            for msg in failed:
+                flash(msg, "error")
+            return redirect(url_for("admin.files", kind=request.args.get("kind")))
+    kind = request.args.get("kind")
+    q = MediaFile.query
+    if kind in {"video", "image", "document"}:
+        q = q.filter_by(kind=kind)
+    else:
+        kind = None
+    items = q.order_by(MediaFile.created_at.desc()).all()
+    store = get_storage()
+    return render_template("admin/files.html", items=items, kind=kind, used=usage_map(), store=store, form=form,
+                           max_mb=current_app.config["MAX_UPLOAD_MB"])
+
+
+@bp.route("/files/<int:file_id>", methods=["GET", "POST"])
+@admin_required
+def file_view(file_id):
+    mf = db.session.get(MediaFile, file_id) or abort(404)
+    form = MediaEditForm(obj=mf)
+    if form.validate_on_submit():
+        mf.title = (form.title.data or "").strip() or None
+        db.session.commit()
+        flash("File saved.", "ok")
+        return redirect(url_for("admin.file_view", file_id=mf.id))
+    return render_template("admin/file.html", mf=mf, form=form, used=usage(mf.key), url=get_storage().url(mf.key))
+
+
+@bp.post("/files/<int:file_id>/replace")
+@admin_required
+def file_replace(file_id):
+    """Upload a new version: everything that used the old file now uses the new one."""
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    mf = db.session.get(MediaFile, file_id) or abort(404)
+    try:
+        new = save_upload(request.files.get("file"), expect_kind=mf.kind, title=mf.title)
+    except UploadError as e:
+        db.session.rollback()
+        flash(str(e), "error")
+        return redirect(url_for("admin.file_view", file_id=mf.id))
+    old_key = mf.key
+    for section, item_id, _label in usage(old_key):
+        obj = db.session.get(SECTIONS[section].model, item_id)
+        for slot, _kind, _l in SECTIONS[section].media:
+            if getattr(obj, f"{slot}_key") == old_key:
+                setattr(obj, f"{slot}_key", new.key)
+    delete_media(mf)
+    db.session.commit()
+    flash("File replaced everywhere it was used.", "ok")
+    return redirect(url_for("admin.file_view", file_id=new.id))
+
+
+@bp.post("/files/<int:file_id>/delete")
+@admin_required
+def file_delete(file_id):
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    mf = db.session.get(MediaFile, file_id) or abort(404)
+    used = usage(mf.key)
+    if used and request.form.get("force") != "1":
+        flash("This file is still used by: " + ", ".join(label for _s, _i, label in used)
+              + ". Remove it there first, or use “Delete anyway”.", "error")
+        return redirect(url_for("admin.file_view", file_id=mf.id))
+    for section, item_id, _label in used:
+        obj = db.session.get(SECTIONS[section].model, item_id)
+        for slot, _kind, _l in SECTIONS[section].media:
+            if getattr(obj, f"{slot}_key") == mf.key:
+                setattr(obj, f"{slot}_key", None)
+    delete_media(mf)
+    db.session.commit()
+    flash("File deleted.", "ok")
+    return redirect(url_for("admin.files"))
