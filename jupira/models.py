@@ -55,8 +55,7 @@ class Work(TimestampMixin, db.Model):
     client_name = db.Column(db.String(120), nullable=False, default="")
     category = db.Column(db.String(32), nullable=False, index=True)
     duration = db.Column(db.String(16), nullable=False, default="")  # shown as text, e.g. "1:30"
-    # Media. Today these are plain links; with R2 the *_key columns hold the
-    # object key and the URL is built from it.
+    # Media: either an uploaded file (*_key, its path in storage) or a pasted link (*_url).
     preview_url = db.Column(db.String(500), nullable=True)  # short silent loop in the grid
     video_url = db.Column(db.String(500), nullable=True)  # full video when a tile plays
     poster_url = db.Column(db.String(500), nullable=True)

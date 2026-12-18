@@ -2,7 +2,6 @@ import io
 
 from jupira.extensions import db
 from jupira.models import Client, MediaFile, Work
-from jupira.storage import R2Storage
 
 from .conftest import PREFIX
 
@@ -102,34 +101,3 @@ def test_reorder_and_toggle(app, logged_in):
 def test_public_requests_are_small(client):
     resp = client.post("/book", data=b"x" * (128 * 1024), content_type="application/json")
     assert resp.status_code == 413
-
-
-class FakeS3:
-    def __init__(self):
-        self.objects = {}
-
-    def upload_fileobj(self, fileobj, bucket, key, ExtraArgs=None):
-        self.objects[key] = (fileobj.read(), ExtraArgs)
-
-    def head_object(self, Bucket, Key):
-        return {"ContentLength": len(self.objects[Key][0])}
-
-    def delete_object(self, Bucket, Key):
-        self.objects.pop(Key, None)
-
-    def generate_presigned_url(self, op, Params, ExpiresIn):
-        return f"https://signed.example/{Params['Key']}"
-
-
-def test_r2_backend():
-    fake = FakeS3()
-    store = R2Storage({"R2_BUCKET": "b", "R2_PUBLIC_URL": "https://media.example.com/"}, client=fake)
-    assert store.save(io.BytesIO(PNG), "image/2026/01/a.png", "image/png") == len(PNG)
-    assert fake.objects["image/2026/01/a.png"][1]["ContentType"] == "image/png"
-    assert store.url("image/2026/01/a.png") == "https://media.example.com/image/2026/01/a.png"
-    store.save(io.BytesIO(b"%PDF"), "document/2026/01/a.pdf", "application/pdf")
-    assert fake.objects["document/2026/01/a.pdf"][1]["ContentDisposition"] == "attachment"
-    store.delete("image/2026/01/a.png")
-    assert "image/2026/01/a.png" not in fake.objects
-    private = R2Storage({"R2_BUCKET": "b"}, client=fake)
-    assert private.url("x.png").startswith("https://signed.example/")

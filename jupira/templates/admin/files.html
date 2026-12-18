@@ -14,7 +14,6 @@
   {{ field(form.title) }}
   <div class="progress" id="upProgress" hidden><i></i><span></span></div>
   <button class="btn">Upload</button>
-  <small class="muted">Stored {{ 'on this server' if store.name == 'local' else 'in Cloudflare R2' }}.</small>
 </form>
 <div class="filters">
   <a href="{{ url_for('admin.files') }}" class="{{ 'on' if not kind }}">All</a>

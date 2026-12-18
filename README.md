@@ -77,17 +77,11 @@ APP_ENV=production SECRET_KEY=... ADMIN_URL_PREFIX=... gunicorn wsgi:app
 
 Set `DATABASE_URL=postgresql://...` (a `postgres://` URL also works) and run `flask db upgrade`. To add the driver, run `pip install "psycopg[binary]"`. The models only use types that behave the same on SQLite and Postgres.
 
-## Uploaded files and Cloudflare R2
+## Uploaded files
 
-`STORAGE_BACKEND=local` (the default) keeps uploads in `instance/uploads` and serves them at `/media/...`. That is fine on your computer, but most hosts (Railway included) wipe the disk on each deploy, so use R2 when the site is live:
+Uploads are saved in `instance/uploads` (or `UPLOAD_FOLDER`) and served at `/media/...`. Back this folder up together with the database. When the site is hosted later, point `UPLOAD_FOLDER` at a persistent disk, or add a cloud backend in `jupira/storage.py`. Each backend only needs `save`, `delete` and `url`.
 
-1. In Cloudflare, create an R2 bucket and turn on public access (its r2.dev address) or connect a custom domain.
-2. Create an R2 API token with Object Read & Write on that bucket.
-3. Set `STORAGE_BACKEND=r2`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` and `R2_PUBLIC_URL`.
-
-Only these types are accepted, and the type is decided by the server, not the browser: mp4, webm, mov, m4v, jpg, png, webp, gif, avif, pdf, doc, docx, txt, zip. SVG is refused because it can carry scripts. The size limit is `MAX_UPLOAD_MB` (500 by default); public requests are capped at 64 KB. Uploads go through the app server, so if you run behind a proxy with its own body limit, raise it too.
-
-Files are not moved when you switch backends. Upload them again (or copy `instance/uploads` into the bucket with the same paths) after switching.
+Only these types are accepted, and the server decides the type, not the browser: mp4, webm, mov, m4v, jpg, png, webp, gif, avif, pdf, doc, docx, txt, zip. SVG is refused because it can carry scripts. Admin uploads are limited by `MAX_UPLOAD_MB` (500 by default).
 
 ## Planned next rounds (not built yet)
 
@@ -104,7 +98,7 @@ jupira/
   models.py          database tables
   content.py         editable page text: keys, defaults, sample content
   security.py        argon2, TOTP, security headers
-  storage.py         local / Cloudflare R2 file storage
+  storage.py         file storage (local folder)
   media.py           uploading, finding and deleting files
   public/            the portfolio page and booking endpoint
   admin/             the hidden dashboard

@@ -1,10 +1,9 @@
 """Where uploaded files live.
 
-Two backends, picked with STORAGE_BACKEND:
-  local - files go to instance/uploads and are served by the app at /media/...
-          (good for running on your computer)
-  r2    - files go to a Cloudflare R2 bucket (S3-compatible) and are served
-          from R2_PUBLIC_URL (an r2.dev address or your own domain)
+Today there is one backend: files go to UPLOAD_FOLDER (instance/uploads by
+default) and the app serves them at /media/... . Every backend has the same
+three methods (save, delete, url), so a cloud bucket can be added later in
+get_storage() without touching the rest of the app.
 
 Models keep a *_key column (the file's key in storage) next to a *_url column
 (a pasted link). Templates call media_url(url, key): an uploaded file wins,
@@ -80,61 +79,11 @@ class LocalStorage:
         return url_for("public.media", key=key)
 
 
-class R2Storage:
-    name = "r2"
-
-    def __init__(self, cfg, client=None):
-        self.bucket = cfg["R2_BUCKET"]
-        self.public_url = (cfg.get("R2_PUBLIC_URL") or "").rstrip("/")
-        if client is None:
-            import boto3
-            from botocore.config import Config as BotoConfig
-
-            client = boto3.client(
-                "s3",
-                endpoint_url=f"https://{cfg['R2_ACCOUNT_ID']}.r2.cloudflarestorage.com",
-                aws_access_key_id=cfg["R2_ACCESS_KEY_ID"],
-                aws_secret_access_key=cfg["R2_SECRET_ACCESS_KEY"],
-                region_name="auto",
-                config=BotoConfig(signature_version="s3v4", retries={"max_attempts": 3}),
-            )
-        self.client = client
-
-    def save(self, fileobj, key, content_type):
-        kind = EXT_INFO.get(os.path.splitext(key)[1].lower(), ("document", ""))[0]
-        extra = {"ContentType": content_type, "CacheControl": "public, max-age=31536000, immutable"}
-        if kind not in INLINE_KINDS:
-            extra["ContentDisposition"] = "attachment"
-        self.client.upload_fileobj(fileobj, self.bucket, key, ExtraArgs=extra)
-        try:
-            return self.client.head_object(Bucket=self.bucket, Key=key).get("ContentLength")
-        except Exception:  # size is only informational
-            return None
-
-    def delete(self, key):
-        self.client.delete_object(Bucket=self.bucket, Key=key)
-
-    def url(self, key):
-        if self.public_url:
-            return f"{self.public_url}/{key}"
-        # No public address set: hand out a link that works for an hour.
-        return self.client.generate_presigned_url("get_object", Params={"Bucket": self.bucket, "Key": key}, ExpiresIn=3600)
-
-
-R2_SETTINGS = ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET")
-
-
 def get_storage():
     app = current_app
     store = app.extensions.get("jupira_storage")
     if store is None:
-        if app.config.get("STORAGE_BACKEND", "local") == "r2":
-            missing = [k for k in R2_SETTINGS if not app.config.get(k)]
-            if missing:
-                raise RuntimeError("STORAGE_BACKEND=r2 needs " + ", ".join(missing))
-            store = R2Storage(app.config)
-        else:
-            store = LocalStorage(app.config["UPLOAD_FOLDER"])
+        store = LocalStorage(app.config["UPLOAD_FOLDER"])
         app.extensions["jupira_storage"] = store
     return store
 
