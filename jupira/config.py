@@ -23,8 +23,11 @@ def _database_url():
         os.makedirs(base, exist_ok=True)
         return "sqlite:///" + os.path.join(base, "jupira.db")
     # Railway / Heroku style URLs use the old "postgres://" scheme.
-    if url.startswith("postgres://"):
-        url = "postgresql://" + url[len("postgres://"):]
+    # Hosts (Railway, Render, Neon, Supabase) hand out "postgres://" or "postgresql://" URLs;
+    # point both at the psycopg 3 driver that requirements.txt installs.
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            url = "postgresql+psycopg://" + url[len(prefix):]
     return url
 
 
