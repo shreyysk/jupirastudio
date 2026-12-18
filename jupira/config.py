@@ -88,7 +88,15 @@ class Config:
     TRUSTED_PROXIES = int(os.environ.get("TRUSTED_PROXIES", "0"))
 
     # Uploaded files are stored here and served at /media/...
-    STORAGE_BACKEND = "local"
+    STORAGE_BACKEND = os.environ.get("STORAGE_BACKEND", "local").strip().lower() or "local"
+    # Only for STORAGE_BACKEND=s3 (Cloudflare R2, AWS S3, Backblaze B2, Wasabi, MinIO...).
+    S3_BUCKET = os.environ.get("S3_BUCKET", "").strip()
+    S3_ENDPOINT_URL = os.environ.get("S3_ENDPOINT_URL", "").strip()  # R2: https://<account id>.r2.cloudflarestorage.com
+    S3_REGION = os.environ.get("S3_REGION", "auto").strip()
+    S3_ACCESS_KEY_ID = os.environ.get("S3_ACCESS_KEY_ID", "").strip()
+    S3_SECRET_ACCESS_KEY = os.environ.get("S3_SECRET_ACCESS_KEY", "").strip()
+    S3_PUBLIC_URL = os.environ.get("S3_PUBLIC_URL", "").strip().rstrip("/")  # e.g. https://media.jupirastudio.com
+    S3_PRIVATE_BUCKET = os.environ.get("S3_PRIVATE_BUCKET", "").strip()  # optional: booking files go here
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER") or os.path.abspath(
         os.path.join(os.path.dirname(__file__), "..", "instance", "uploads"))
 
@@ -131,5 +139,6 @@ class TestConfig(Config):
     RATELIMIT_ENABLED = False
     SESSION_COOKIE_SECURE = False
     MAIL_SEND_ASYNC = False
+    STORAGE_BACKEND = "local"
     MAIL_SERVER = ""
     MAIL_ALERT_TO = []

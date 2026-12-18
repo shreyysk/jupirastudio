@@ -1,11 +1,10 @@
 """Booking requests inbox, visitor stats and the email test button."""
 import csv
 import io
-import os
 from datetime import date
 from urllib.parse import quote
 
-from flask import Response, abort, current_app, flash, redirect, render_template, request, send_file, url_for
+from flask import Response, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 from sqlalchemy import or_
 
@@ -157,15 +156,12 @@ def request_file(item_id, file_id):
     att = db.session.get(BookingAttachment, file_id)
     if att is None or att.request_id != item_id:
         abort(404)
+    # Always a download: these came from strangers, never show them inside the admin.
     try:
-        path = get_storage().path(att.key)
+        return get_storage().send(att.key, att.content_type, download_name=att.original_name, as_attachment=True,
+                                  max_age=0)
     except UploadError:
         abort(404)
-    if not os.path.isfile(path):
-        abort(404)
-    # Always a download: these came from strangers, never show them inside the admin.
-    return send_file(path, mimetype=att.content_type, as_attachment=True, download_name=att.original_name,
-                     max_age=0)
 
 
 def delete_request(item):

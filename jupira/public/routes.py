@@ -12,7 +12,7 @@ from ..extensions import csrf, db, limiter
 from ..mailer import notify_new_request
 from ..models import CATEGORIES, BookingAttachment, BookingRequest, MediaFile
 from ..site import NAV_LABELS, clean_layout, live_snapshot, published_version
-from ..storage import INLINE_KINDS, LocalStorage, UploadError, classify, get_storage, image_url, media_url, new_key
+from ..storage import INLINE_KINDS, UploadError, classify, get_storage, image_url, media_url, new_key
 from ..text import headline_words, slugify
 from . import bp
 
@@ -275,25 +275,19 @@ def small_public_requests():
 
 @bp.get("/media/<path:key>")
 def media(key):
-    """Serve uploaded files when they are stored on this server (STORAGE_BACKEND=local)."""
+    """Serve an uploaded file (from disk, or a signed link to the bucket when it has no public address)."""
     store = get_storage()
-    if not isinstance(store, LocalStorage):
-        abort(404)
     variant = re.fullmatch(r"(.+)\.w(\d+)\.webp", key)
     base_key = variant.group(1) if variant else key
     mf = MediaFile.query.filter_by(key=base_key).first()
     if mf is None or (variant and mf.kind != "image"):
         abort(404)
     try:
-        path = store.path(key)
+        if variant:
+            return store.send(key, "image/webp")
+        return store.send(key, mf.content_type, download_name=mf.original_name, as_attachment=mf.kind not in INLINE_KINDS)
     except UploadError:
         abort(404)
-    if not os.path.isfile(path):
-        abort(404)
-    if variant:
-        return send_file(path, mimetype="image/webp", conditional=True, max_age=60 * 60 * 24 * 365)
-    return send_file(path, mimetype=mf.content_type, conditional=True, max_age=60 * 60 * 24 * 365,
-                     as_attachment=mf.kind not in INLINE_KINDS, download_name=mf.original_name)
 
 
 @bp.get("/healthz")

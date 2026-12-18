@@ -1,17 +1,27 @@
 """Where uploaded files live.
 
-Today there is one backend: files go to UPLOAD_FOLDER (instance/uploads by
-default) and the app serves them at /media/... . Every backend has the same
-three methods (save, delete, url), so a cloud bucket can be added later in
-get_storage() without touching the rest of the app.
+Two backends, picked with STORAGE_BACKEND:
+
+- "local" (default): files go to UPLOAD_FOLDER (instance/uploads) and the app
+  serves them at /media/... .
+- "s3": any S3-compatible bucket (Cloudflare R2, AWS S3, Backblaze B2, Wasabi,
+  MinIO...). Set the S3_* variables in .env. With S3_PUBLIC_URL set, visitors
+  load files straight from the bucket's public address; without it, /media/...
+  hands out short-lived signed links.
+
+Both have the same methods (save, delete, url, exists, open, send), so the
+rest of the app does not care which one is used.
 
 Models keep a *_key column (the file's key in storage) next to a *_url column
 (a pasted link). Templates call media_url(url, key): an uploaded file wins,
 otherwise the pasted link is used.
 """
+import contextlib
 import io
 import os
+import time
 import uuid
+from urllib.parse import quote
 from datetime import datetime, timezone
 
 from flask import current_app, url_for
@@ -79,12 +89,125 @@ class LocalStorage:
     def url(self, key):
         return url_for("public.media", key=key)
 
+    def exists(self, key):
+        try:
+            return os.path.isfile(self.path(key))
+        except UploadError:
+            return False
+
+    def open(self, key):
+        return open(self.path(key), "rb")
+
+    def send(self, key, mimetype, download_name=None, as_attachment=False, max_age=60 * 60 * 24 * 365):
+        from flask import abort, send_file
+        if not self.exists(key):
+            abort(404)
+        return send_file(self.path(key), mimetype=mimetype, conditional=True, max_age=max_age,
+                         as_attachment=as_attachment, download_name=download_name)
+
+
+class S3Storage:
+    """Any S3-compatible bucket (Cloudflare R2, AWS S3, B2, Wasabi, MinIO)."""
+
+    name = "s3"
+    SIGNED_SECONDS = 60 * 60
+
+    def __init__(self, bucket, endpoint_url=None, region=None, access_key=None, secret_key=None, public_url=None,
+                 private_bucket=None, client=None):
+        if not bucket:
+            raise RuntimeError("STORAGE_BACKEND=s3 needs S3_BUCKET (and the other S3_* settings).")
+        self.bucket = bucket
+        self.private_bucket = private_bucket or bucket
+        self.public_url = (public_url or "").rstrip("/")
+        if client is None:
+            import boto3
+            from botocore.config import Config as BotoConfig
+            client = boto3.client("s3", endpoint_url=endpoint_url or None, region_name=region or None,
+                                  aws_access_key_id=access_key or None, aws_secret_access_key=secret_key or None,
+                                  config=BotoConfig(signature_version="s3v4", retries={"max_attempts": 4}))
+        self.client = client
+        self._seen = {}  # key -> (exists, checked_at); avoids asking the bucket on every page view
+
+    def _bucket_for(self, key):
+        # Files visitors send with the booking form can live in a separate, private bucket.
+        return self.private_bucket if key.startswith("booking/") else self.bucket
+
+    @staticmethod
+    def _check(key):
+        if not key or key.startswith("/") or ".." in key.split("/"):
+            raise UploadError("Bad file key")
+        return key
+
+    def save(self, fileobj, key, content_type):
+        self._check(key)
+        cache = "private, no-store" if key.startswith("booking/") else "public, max-age=31536000, immutable"
+        self.client.upload_fileobj(fileobj, self._bucket_for(key), key,
+                                   ExtraArgs={"ContentType": content_type, "CacheControl": cache})
+        self._seen[key] = (True, time.time())
+        head = self.client.head_object(Bucket=self._bucket_for(key), Key=key)
+        return head.get("ContentLength")
+
+    def delete(self, key):
+        self._check(key)
+        self.client.delete_object(Bucket=self._bucket_for(key), Key=key)
+        self._seen[key] = (False, time.time())
+
+    def url(self, key):
+        if self.public_url and not key.startswith("booking/"):
+            return f"{self.public_url}/{quote(key)}"
+        return url_for("public.media", key=key)
+
+    def exists(self, key):
+        hit = self._seen.get(key)
+        if hit and (hit[0] or time.time() - hit[1] < 300):
+            return hit[0]
+        try:
+            self.client.head_object(Bucket=self._bucket_for(key), Key=self._check(key))
+            found = True
+        except Exception:  # noqa: BLE001 - 404 or no access: treat as missing
+            found = False
+        if len(self._seen) > 20000:
+            self._seen.clear()
+        self._seen[key] = (found, time.time())
+        return found
+
+    def open(self, key):
+        obj = self.client.get_object(Bucket=self._bucket_for(key), Key=self._check(key))
+        return contextlib.closing(obj["Body"])
+
+    def signed_url(self, key, download_name=None, as_attachment=False, mimetype=None):
+        params = {"Bucket": self._bucket_for(key), "Key": self._check(key)}
+        if download_name:
+            kind = "attachment" if as_attachment else "inline"
+            params["ResponseContentDisposition"] = f"{kind}; filename*=UTF-8''{quote(download_name)}"
+        if mimetype:
+            params["ResponseContentType"] = mimetype
+        return self.client.generate_presigned_url("get_object", Params=params, ExpiresIn=self.SIGNED_SECONDS)
+
+    def send(self, key, mimetype, download_name=None, as_attachment=False, max_age=None):
+        from flask import redirect
+        resp = redirect(self.signed_url(key, download_name, as_attachment, mimetype), code=302)
+        resp.headers["Cache-Control"] = "private, max-age=600"
+        return resp
+
+
+def build_storage(app):
+    backend = (app.config.get("STORAGE_BACKEND") or "local").lower()
+    if backend == "s3":
+        c = app.config
+        return S3Storage(c.get("S3_BUCKET"), endpoint_url=c.get("S3_ENDPOINT_URL"), region=c.get("S3_REGION"),
+                         access_key=c.get("S3_ACCESS_KEY_ID"), secret_key=c.get("S3_SECRET_ACCESS_KEY"),
+                         public_url=c.get("S3_PUBLIC_URL"), private_bucket=c.get("S3_PRIVATE_BUCKET"))
+    if backend != "local":
+        raise RuntimeError(f"Unknown STORAGE_BACKEND {backend!r}: use local or s3.")
+    return LocalStorage(app.config["UPLOAD_FOLDER"])
+
 
 def get_storage():
     app = current_app
     store = app.extensions.get("jupira_storage")
     if store is None:
-        store = LocalStorage(app.config["UPLOAD_FOLDER"])
+        store = build_storage(app)
         app.extensions["jupira_storage"] = store
     return store
 
@@ -112,7 +235,7 @@ def make_variants(key):
     store = get_storage()
     try:
         from PIL import Image, ImageOps
-        with Image.open(store.path(key)) as im:
+        with store.open(key) as fh, Image.open(io.BytesIO(fh.read())) as im:
             im = ImageOps.exif_transpose(im)
             if im.mode not in ("RGB", "RGBA"):
                 im = im.convert("RGBA" if "A" in im.getbands() else "RGB")
@@ -138,11 +261,7 @@ def delete_variants(key):
 
 
 def _has_variant(key, width):
-    store = get_storage()
-    try:
-        return os.path.isfile(store.path(variant_key(key, width)))
-    except (AttributeError, UploadError):
-        return False
+    return get_storage().exists(variant_key(key, width))
 
 
 def image_url(url=None, key=None, width=960):
