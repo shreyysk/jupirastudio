@@ -1,5 +1,6 @@
 """Jupira Studio portfolio: Flask app factory."""
 import logging
+import os
 
 from flask import Flask, render_template, request
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -35,8 +36,13 @@ def create_app(config_object=None):
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config_object or Config)
 
-    if app.config.get("ENV_NAME") == "production" and app.config["SECRET_KEY"] == "dev-only-change-me":
-        raise RuntimeError("Set SECRET_KEY before running in production.")
+    if app.config["SECRET_KEY"] == "dev-only-change-me":
+        # A known key lets anyone forge an admin session. Allow it only for a local SQLite try-out.
+        looks_live = (app.config.get("ENV_NAME") == "production" or os.environ.get("PORT")
+                      or not app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite"))
+        if looks_live and not app.config.get("TESTING"):
+            raise RuntimeError("Set SECRET_KEY (a long random string) before running on a server.")
+        log.warning("SECRET_KEY is not set: fine on your own computer, never on a server.")
 
     proxies = app.config.get("TRUSTED_PROXIES", 0)
     if proxies:
