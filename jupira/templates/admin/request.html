@@ -2,8 +2,14 @@
 {% from "admin/_macros.html" import field, delete_button %}
 {% block title %}Request from {{ item.name }}{% endblock %}
 {% block content %}
-<p class="crumb"><a href="{{ url_for('admin.requests_list') }}">← Requests</a></p>
-<h1>{{ item.name }}</h1>
+<p class="crumb"><a href="{{ url_for('admin.requests_list') }}">← Requests</a>
+  {% if newer %} · <a href="{{ url_for('admin.request_view', item_id=newer.id) }}">Newer</a>{% endif %}
+  {% if older %} · <a href="{{ url_for('admin.request_view', item_id=older.id) }}">Older</a>{% endif %}</p>
+<div class="row-head"><h1>{{ item.name }}</h1>
+  <div class="actions">
+    {% if links.whatsapp %}<a class="btn sm" href="{{ links.whatsapp }}" target="_blank" rel="noopener">Reply on WhatsApp</a>{% endif %}
+    {% if links.email %}<a class="btn sm {{ 'ghost' if links.whatsapp and item.contact_via == 'WhatsApp' }}" href="{{ links.email }}">Reply by email</a>{% endif %}
+  </div></div>
 <div class="two-col">
 <section class="card">
   <dl class="facts">
@@ -15,18 +21,27 @@
     <dt>Length</dt><dd>{{ item.length or '–' }}</dd>
     <dt>Deadline</dt><dd>{{ item.deadline.strftime('%d %b %Y') if item.deadline else '–' }}</dd>
     <dt>Budget</dt><dd>{{ item.budget }} ({{ item.currency }})</dd>
+    {% if item.source %}<dt>Came from</dt><dd>{{ item.source }}{% if item.landing %} <span class="muted">(first page {{ item.landing }})</span>{% endif %}</dd>{% endif %}
   </dl>
   <h2>Plan</h2>
   <p class="pre">{{ item.plan }}</p>
   {% if item.reference_links %}<h2>References</h2><ul>{% for r in item.reference_links.splitlines() %}<li><a href="{{ r }}" target="_blank" rel="noopener noreferrer">{{ r }}</a></li>{% endfor %}</ul>{% endif %}
-  {% if item.attachment_names %}<h2>Files they picked</h2><p class="muted">File uploads are not stored yet (coming with Cloudflare R2). Ask them to send these:</p><ul>{% for f in item.attachment_names.splitlines() %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}
+  {% if item.attachments %}
+  <h2>Files they sent</h2>
+  <p class="muted">These come from a visitor. They always download; open them only if you expected them.</p>
+  <ul class="files-list">{% for a in item.attachments %}<li><a href="{{ url_for('admin.request_file', item_id=item.id, file_id=a.id) }}">{{ a.original_name }}</a> <span class="muted">· {{ (a.size_bytes or 0)|filesizeformat }}</span></li>{% endfor %}</ul>
+  {% elif item.attachment_names %}<h2>Files they picked</h2><p class="muted">These were picked before file uploads were turned on. Ask them to send:</p><ul>{% for f in item.attachment_names.splitlines() %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}
 </section>
+<div>
 <form method="post" class="card">
   {{ form.csrf_token }}
   {{ field(form.status) }}
+  {{ field(form.follow_up_on) }}
   {{ field(form.notes) }}
   <button class="btn">Save</button>
 </form>
+<form method="post" action="{{ url_for('admin.request_unread', item_id=item.id) }}" class="pad-s"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="linklike">Mark as unread</button></form>
 </div>
-<div class="danger-zone">{{ delete_button(url_for('admin.request_delete', item_id=item.id), 'this request') }}</div>
+</div>
+<div class="danger-zone">{{ delete_button(url_for('admin.request_delete', item_id=item.id), 'this request and its files') }}</div>
 {% endblock %}

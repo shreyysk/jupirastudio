@@ -39,6 +39,11 @@ Then open `http://127.0.0.1:5000<ADMIN_URL_PREFIX>/login`. Run `flask admin-url`
 | `flask set-active NAME false` | Turn an admin account off (`true` turns it back on). |
 | `flask seed` | Fill empty tables with the sample content from the design. |
 | `flask admin-url` | Print the admin login path. |
+| `flask publish` | Publish the current draft (what the admin's Publish button does). |
+| `flask make-image-sizes` | Remake the small WebP copies of every uploaded image. |
+| `flask export-static --out site` | Write the published site as plain files for Netlify (see below). |
+| `flask test-email [TO]` | Send a test email with the MAIL_* settings. |
+| `flask prune-stats` | Delete visitor stats older than `ANALYTICS_KEEP_DAYS` (run it from cron). |
 
 ## What admins can change
 
@@ -49,14 +54,23 @@ Then open `http://127.0.0.1:5000<ADMIN_URL_PREFIX>/login`. Run `flask admin-url`
 - **Clients**: names and optional logo in the strip. The number of empty "Your name here" slots is a page-text setting.
 - **Reviews** (with optional photo) and **Process steps**.
 - **Page text**: every heading, paragraph, list, budget option, contact link and the page title. Write `*words*` to show them in the sand accent colour; a new line becomes a line break.
-- **Requests**: everything sent through the booking form, with a status (new, contacted, meeting set, won, closed) and private notes.
+- **Requests** (the leads inbox): everything sent through the booking form, with the files the visitor attached. Unread count in the menu, search, filters (unread, follow-up due, status), change status straight from the list, a follow-up date, private notes, one-click reply on WhatsApp or email with a greeting filled in, and a CSV download for spreadsheets. Where the visitor came from (Instagram, Google, a `?ref=` link) is saved with each request.
+- **Layout**: drag the homepage sections (Work, About, Process, Clients, Book) into any order, or hide one. The menu follows.
+- **Draft and publish**: every change is a draft. "Preview" shows the draft site (desktop, tablet, phone sizes); "Publish" makes it live. Visitors only ever see the last published version.
+- **History**: every publish is saved. Look at an old version, publish it again, or copy it back into the draft.
+- **Backup**: download everything (content, requests, files) as one zip, and restore from one.
+- **Case studies**: tick "has a case study" on a work to give it its own page (`/work/<slug>`) with summary, challenge, approach, result, credits and tags. While that work plays in the grid, a "See the full story" link appears. `/work/` lists all of them; `/reels` is a full-screen vertical reel of every work.
+- **Look**: dark (the original), light, or let visitors switch with a sun/moon button. Motion respects the visitor's "reduce motion" setting.
+- **Search & sharing**: the page title, description, site address, share-card picture, whether Google may list the site, and who gets the new-request emails.
+- **Stats**: visitors per day, pages, where visitors came from, devices, most-played videos and how many visitors sent a request.
 
 ## Security
 
 - The admin only exists under `ADMIN_URL_PREFIX`. Nothing on the site links to it, `/admin` returns 404, and admin pages return 404 (not a redirect to sign in) until you are signed in. If the variable is empty or too easy to guess (`/admin`, `/login`...), the admin is turned off.
 - Passwords are hashed with argon2id. Sign-in needs the password **and** a TOTP code, and a code can't be used twice.
 - Sign-in attempts are rate limited (`LOGIN_RATE_LIMIT`, default 5 a minute and 20 an hour per IP), and so is the booking form (`BOOKING_RATE_LIMIT`).
-- Every form, including the booking form, is CSRF protected.
+- Every form, including the booking form, is CSRF protected. The one exception: the static copy of the site (Netlify) can't carry a CSRF token, so the booking form is also accepted from the origins in `SITE_URL` / `BOOKING_ALLOWED_ORIGINS`, and only from them.
+- Files visitors attach are checked against the same type list as admin uploads, size limited (`BOOKING_MAX_FILES`, `BOOKING_MAX_FILE_MB`), never served publicly, and always download (never open) in the admin.
 - Admin sessions expire after `ADMIN_SESSION_MINUTES` (default 30) without activity. Cookies are HttpOnly and SameSite=Lax, and Secure in production. Changing the password or "Sign out everywhere" ends all other sessions.
 - Security headers on every response: a Content-Security-Policy (no inline scripts), X-Frame-Options, nosniff, Referrer-Policy. Admin pages are also `no-store` and `noindex`.
 - Everything admins type is escaped before it is shown on the site.
@@ -83,11 +97,31 @@ Uploads are saved in `instance/uploads` (or `UPLOAD_FOLDER`) and served at `/med
 
 Only these types are accepted, and the server decides the type, not the browser: mp4, webm, mov, m4v, jpg, png, webp, gif, avif, pdf, doc, docx, txt, zip. SVG is refused because it can carry scripts. Admin uploads are limited by `MAX_UPLOAD_MB` (500 by default).
 
-## Planned next rounds (not built yet)
+## Email alerts
 
-- **Visitor file uploads** in the booking form. Picked files are only listed by name for now.
-- **Theme and UI controls.** `site_settings` has a `setting_group` column, so theme options can live beside the page text without a schema change.
-- **Railway deploy.**
+Set `MAIL_SERVER`, `MAIL_PORT`, `MAIL_SECURITY`, `MAIL_USERNAME`, `MAIL_PASSWORD` and `MAIL_FROM` (any SMTP provider). Every new booking request is then emailed to the people listed in the admin (Page text › Search & sharing), or `MAIL_ALERT_TO`, or the contact email. Mail goes out in the background, so visitors never wait, and a mail failure never loses a request. Use "Send a test email" on the account page (or `flask test-email`) to check the settings. With `MAIL_SERVER` empty, email is off and requests still arrive in the admin.
+
+## Visitor stats
+
+Built in, so there is no Google Analytics and no cookie banner. Each public page view is counted on the server; video plays and case-study clicks come from a tiny beacon. No cookies and no IP addresses are stored: a visitor is a hash of the IP and browser with a secret that changes every day, so nobody can be followed across days. Bots, link previews and browsers that send Do Not Track / Global Privacy Control are skipped. Switch off with `ANALYTICS=off`; run `flask prune-stats` now and then to drop rows older than `ANALYTICS_KEEP_DAYS`.
+
+## Search engines and sharing
+
+Every page has a canonical link, Open Graph and Twitter share cards, and JSON-LD (the studio on the homepage, each case study as a creative work). `/sitemap.xml` and `/robots.txt` are generated from the published site and never mention the admin path. Set the site address under Page text › Search & sharing (or `SITE_URL`) so share cards and the sitemap use the real domain.
+
+## Hosting the public site on Netlify
+
+The public site can be served as plain files from Netlify, while this Flask app (admin, database, uploads, booking form, stats) runs on any small server. Nothing is deployed by this repo; this is how it fits together:
+
+1. Host the Flask app somewhere with a disk (for SQLite and uploads), e.g. `https://studio-api.example.com`. Set `SITE_URL=https://your-netlify-domain` and `PUBLIC_API_URL=https://studio-api.example.com` there.
+2. Edit in the admin and press **Publish**.
+3. Export the published site: run `flask export-static --out site` on the server (or download "Static site (.zip)" from Backup in the admin and unzip it into `site/`).
+4. Commit the `site/` folder and push to GitHub.
+5. In Netlify, connect the GitHub repo with **Base directory** `site`, no build command. `site/netlify.toml` sets the publish folder and security headers. Netlify rebuilds on every push.
+
+On the static site the booking form posts to `PUBLIC_API_URL/book` (with CORS for your Netlify domain), visitor files go to the Flask server, and page views and video plays are sent there too, so Requests and Stats in the admin keep working. Videos and images are copied into `site/media/`; GitHub refuses files over 100 MB, so keep full videos under that or link them from a video host.
+
+You can also drag the zip onto Netlify's "Deploy manually" page; it then uses the `_headers` file in the zip.
 
 ## Project layout
 
@@ -100,8 +134,12 @@ jupira/
   security.py        argon2, TOTP, security headers
   storage.py         file storage (local folder)
   media.py           uploading, finding and deleting files
+  site.py            layout, draft/publish snapshots, version history
+  mailer.py          email alerts (SMTP)
+  analytics.py       cookie-free visitor stats
+  static_export.py   the static copy of the site for Netlify
   public/            the portfolio page and booking endpoint
-  admin/             the hidden dashboard
+  admin/             the hidden dashboard (routes, control = layout/publish/backup, leads = requests/stats)
   templates/         Jinja templates (public/index.html is the design)
   static/            site.css and site.js from the design, admin styles
 migrations/          Alembic migrations

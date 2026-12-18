@@ -17,5 +17,14 @@
   <p class="muted">Ends every session of this account, on all devices.</p>
   <form method="post" action="{{ url_for('admin.sign_out_everywhere') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost">Sign out everywhere</button></form>
 </section>
+<section class="card narrow-left">
+  <h2>Email alerts</h2>
+  {% if config.MAIL_SERVER %}
+  <p class="muted">New booking requests are emailed to the people listed under Page text › Search &amp; sharing.</p>
+  {% else %}
+  <p class="muted">Email is off. Set <code>MAIL_SERVER</code>, <code>MAIL_FROM</code> and friends on the server to get an email for every new request (see the README). Requests always show up under Requests either way.</p>
+  {% endif %}
+  <form method="post" action="{{ url_for('admin.email_test') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost">Send a test email</button></form>
+</section>
 <p class="muted">New admins, lost phones and turning accounts off are handled from the server command line (see the README).</p>
 {% endblock %}

@@ -154,6 +154,55 @@ class BookingRequest(TimestampMixin, db.Model):
     status = db.Column(db.String(20), nullable=False, default="new", index=True)
     notes = db.Column(db.Text, nullable=True)  # internal notes, admin only
     ip_address = db.Column(db.String(64), nullable=True)
+    read_at = db.Column(db.DateTime(timezone=True), nullable=True)  # first opened by an admin
+    follow_up_on = db.Column(db.Date, nullable=True, index=True)
+    source = db.Column(db.String(200), nullable=True)  # where the visitor came from (referrer / utm)
+    landing = db.Column(db.String(300), nullable=True)  # first page they saw
+
+    attachments = db.relationship("BookingAttachment", backref="request", cascade="all, delete-orphan",
+                                  order_by="BookingAttachment.id")
+
+
+class BookingAttachment(db.Model):
+    """A file a visitor sent with the booking form. Private: only admins can download it."""
+
+    __tablename__ = "booking_attachments"
+
+    id = db.Column(db.Integer, primary_key=True)
+    request_id = db.Column(db.Integer, db.ForeignKey("booking_requests.id", ondelete="CASCADE"), nullable=False, index=True)
+    key = db.Column(db.String(300), nullable=False, unique=True)
+    original_name = db.Column(db.String(255), nullable=False)
+    content_type = db.Column(db.String(120), nullable=False)
+    size_bytes = db.Column(db.BigInteger, nullable=True)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+
+
+class PageView(db.Model):
+    """One page view. No cookies and no IP addresses are stored; `visitor` is a hash that changes every day."""
+
+    __tablename__ = "page_views"
+
+    id = db.Column(db.Integer, primary_key=True)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, index=True)
+    day = db.Column(db.Date, nullable=False, index=True)
+    path = db.Column(db.String(300), nullable=False)
+    referrer = db.Column(db.String(200), nullable=True)  # host only, e.g. instagram.com
+    utm_source = db.Column(db.String(100), nullable=True)
+    device = db.Column(db.String(10), nullable=True)  # mobile | tablet | desktop
+    visitor = db.Column(db.String(32), nullable=False, index=True)
+
+
+class SiteEvent(db.Model):
+    """Things visitors do: play a video, open a case study, send the booking form."""
+
+    __tablename__ = "site_events"
+
+    id = db.Column(db.Integer, primary_key=True)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, index=True)
+    day = db.Column(db.Date, nullable=False, index=True)
+    kind = db.Column(db.String(30), nullable=False, index=True)
+    label = db.Column(db.String(200), nullable=True)
+    visitor = db.Column(db.String(32), nullable=True)
 
 
 class MediaFile(TimestampMixin, db.Model):

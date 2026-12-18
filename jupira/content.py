@@ -82,10 +82,21 @@ SETTINGS = [
     Setting("case_cta", "Button at the end of a case study", "Start your project →", section="Look & pages"),
     Setting("case_link_label", "Link shown while a video plays", "See the full story →", section="Look & pages",
             help="Appears under the video grid when the playing work has a case-study page."),
-    Setting("page_title", "Browser tab title", "Jupira Studio — If you can dream it, we can show it.", section="Footer & contact"),
+    # Search & sharing
+    Setting("page_title", "Browser tab title", "Jupira Studio — If you can dream it, we can show it.", section="Search & sharing"),
     Setting("meta_description", "Search description",
             "Jupira Studio makes songs, micro dramas, ads, 3D and AI films. Tell us your idea. We'll make it.",
-            kind="textarea", section="Footer & contact"),
+            kind="textarea", section="Search & sharing",
+            help="Shown under your name in Google, and on share cards in WhatsApp, Instagram, LinkedIn and X."),
+    Setting("site_url", "Site address", "", kind="url", section="Search & sharing",
+            help="e.g. https://jupirastudio.com. Used for share cards and the sitemap. Empty = the address the visitor used."),
+    Setting("share_image", "Share card picture", "", section="Search & sharing",
+            help="A link to a wide picture (1200×630 works best). Copy a link from Files, or paste an https:// link. "
+                 "Case studies use their own poster."),
+    Setting("search_engines", "Let search engines list the site", "yes", kind="select", section="Search & sharing",
+            options=(("yes", "Yes"), ("no", "No (hide from Google while you get ready)"))),
+    Setting("alert_emails", "Send new-request emails to", "", kind="lines", section="Search & sharing",
+            help="One email per line. Empty = the address set on the server (MAIL_ALERT_TO), or the contact email above."),
 ]
 SETTINGS_BY_KEY = {s.key: s for s in SETTINGS}
 

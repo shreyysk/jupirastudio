@@ -10,6 +10,23 @@
   <a class="stat" href="{{ url_for('admin.item_list', section='steps') }}"><b>{{ counts.steps }}</b>process steps</a>
   <a class="stat" href="{{ url_for('admin.files') }}"><b>{{ counts.files }}</b>files</a>
 </div>
+{% if follow_ups %}
+<section class="card">
+  <div class="row-head"><h2>Follow up today</h2><a href="{{ url_for('admin.requests_list', view='follow') }}">All due →</a></div>
+  <ul class="plain">{% for r in follow_ups %}<li><a href="{{ url_for('admin.request_view', item_id=r.id) }}">{{ r.name }}</a> <span class="muted">· {{ r.video_type }} · due {{ r.follow_up_on.strftime('%d %b') }}</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% if week %}
+<section class="card">
+  <div class="row-head"><h2>Last 7 days</h2><a href="{{ url_for('admin.stats') }}">Visitor stats →</a></div>
+  <div class="stats compact">
+    <span class="stat"><b>{{ week.visitors }}</b>visitors</span>
+    <span class="stat"><b>{{ week.views }}</b>page views</span>
+    <span class="stat"><b>{{ week.plays }}</b>video plays</span>
+    <span class="stat"><b>{{ week.bookings }}</b>requests</span>
+  </div>
+</section>
+{% endif %}
 <section class="card">
   <div class="row-head"><h2>Latest requests</h2><a href="{{ url_for('admin.requests_list') }}">All requests →</a></div>
   {% if latest %}

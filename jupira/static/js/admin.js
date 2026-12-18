@@ -7,6 +7,9 @@
     if (!confirm(f.dataset.confirm)) e.preventDefault();
   }));
 
+  // Change a request's status straight from the list.
+  document.querySelectorAll('select[data-autosubmit]').forEach(sel => sel.addEventListener('change', () => sel.form.submit()));
+
   // ---------- drag and drop ordering ----------
   const note = document.getElementById('savedNote');
   function flashNote(text, bad) {

@@ -89,6 +89,35 @@ class Config:
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER") or os.path.abspath(
         os.path.join(os.path.dirname(__file__), "..", "instance", "uploads"))
 
+    # Files visitors attach to the booking form. They are private: only admins can download them.
+    BOOKING_MAX_FILES = int(os.environ.get("BOOKING_MAX_FILES", "5"))
+    BOOKING_MAX_FILE_MB = int(os.environ.get("BOOKING_MAX_FILE_MB", "25"))
+
+    # Email alerts for new booking requests. Leave MAIL_SERVER empty to switch email off.
+    MAIL_SERVER = os.environ.get("MAIL_SERVER", "").strip()
+    MAIL_PORT = int(os.environ.get("MAIL_PORT", "587"))
+    MAIL_USERNAME = os.environ.get("MAIL_USERNAME", "")
+    MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD", "")
+    MAIL_SECURITY = os.environ.get("MAIL_SECURITY", "starttls").lower()  # starttls | ssl | none
+    MAIL_FROM = os.environ.get("MAIL_FROM", "")
+    MAIL_ALERT_TO = [x.strip() for x in os.environ.get("MAIL_ALERT_TO", "").split(",") if x.strip()]
+    MAIL_SEND_ASYNC = True
+
+    # Built-in visitor stats. No cookies, no IP addresses stored. Set ANALYTICS=off to switch off.
+    ANALYTICS_ENABLED = _bool("ANALYTICS", True)
+    ANALYTICS_KEEP_DAYS = int(os.environ.get("ANALYTICS_KEEP_DAYS", "400"))
+
+    # The public address of the site, used in share cards, the sitemap and emails.
+    # It can also be set in the admin under Page text > Search & sharing.
+    SITE_URL = os.environ.get("SITE_URL", "").strip().rstrip("/")
+
+    # Static copy of the public site (e.g. on Netlify), made with `flask export-static`.
+    # PUBLIC_API_URL is this Flask server's public address; the static booking form posts there.
+    PUBLIC_API_URL = os.environ.get("PUBLIC_API_URL", "").strip().rstrip("/")
+    # Other sites allowed to send bookings here, comma separated (SITE_URL is always allowed).
+    BOOKING_ALLOWED_ORIGINS = [x.strip().rstrip("/") for x in os.environ.get("BOOKING_ALLOWED_ORIGINS", "").split(",")
+                               if x.strip()]
+
 
 class TestConfig(Config):
     TESTING = True
@@ -98,3 +127,6 @@ class TestConfig(Config):
     WTF_CSRF_ENABLED = False
     RATELIMIT_ENABLED = False
     SESSION_COOKIE_SECURE = False
+    MAIL_SEND_ASYNC = False
+    MAIL_SERVER = ""
+    MAIL_ALERT_TO = []
