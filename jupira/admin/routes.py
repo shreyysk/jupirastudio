@@ -15,7 +15,7 @@ from ..text import slugify
 from ..security import check_totp, hash_password, password_needs_rehash, verify_password
 from . import bp
 from .forms import (ClientForm, ConfirmForm, LoginForm, MediaEditForm, MediaUploadForm, PasswordChangeForm, ProcessStepForm,
-                    RequestForm, ReviewForm, WorkForm)
+                    ReviewForm, WorkForm)
 
 
 @bp.before_request
