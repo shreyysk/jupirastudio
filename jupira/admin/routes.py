@@ -9,6 +9,7 @@ from ..extensions import db, limiter
 from ..media import delete_media, save_upload, usage, usage_map
 from ..models import CATEGORIES, MEDIA_SLOTS, AdminUser, BookingRequest, Client, MediaFile, ProcessStep, Review, Work, utcnow
 from ..storage import UploadError, get_storage
+from ..text import slugify
 from ..security import check_totp, hash_password, password_needs_rehash, verify_password
 from . import bp
 from .forms import (ClientForm, ConfirmForm, LoginForm, MediaEditForm, MediaUploadForm, PasswordChangeForm, ProcessStepForm,
@@ -334,6 +335,18 @@ def item_delete(section, item_id):
     return redirect(url_for("admin.item_list", section=section))
 
 
+def _ensure_slug(obj):
+    if not isinstance(obj, Work):
+        return
+    base = obj.slug or slugify(obj.title)
+    slug, n = base, 2
+    with db.session.no_autoflush:
+        while Work.query.filter(Work.slug == slug, Work.id != obj.id).first() is not None:
+            slug = f"{base}-{n}"
+            n += 1
+    obj.slug = slug
+
+
 def _clean_obj(obj):
     for col in obj.__table__.columns:
         val = getattr(obj, col.key, None)
@@ -342,6 +355,7 @@ def _clean_obj(obj):
             setattr(obj, col.key, val if (val or not col.nullable) else None)
         if col.key == "sort_order" and val is None:
             obj.sort_order = 0
+    _ensure_slug(obj)
 
 
 # ---------- page text ----------
@@ -364,6 +378,8 @@ def page_text():
                 errors[spec.key] = "Use an https:// link."
             elif spec.kind == "number" and val and not val.isdigit():
                 errors[spec.key] = "Whole number only."
+            elif spec.kind == "select" and val not in {v for v, _l in spec.options}:
+                val = spec.default
             values[spec.key] = val
         if not errors:
             for spec in SETTINGS:

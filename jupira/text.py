@@ -1,5 +1,6 @@
 """Template filters for admin-edited text. Everything is escaped first."""
 import re
+import unicodedata
 
 from markupsafe import Markup, escape
 
@@ -37,3 +38,8 @@ def headline_words(line1, line2, accent_last=2):
         out.append(w)
         k += 1
     return out
+
+
+def slugify(text):
+    text = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:120] or "work"

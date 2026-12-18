@@ -13,7 +13,7 @@ from ..public.routes import home_context
 from ..security import CSP
 from ..site import (SECTIONS, build_snapshot, has_unpublished_changes, load_layout, publish, publish_existing,
                     published_version, restore_into_draft, save_layout, validate_snapshot)
-from ..storage import UploadError, get_storage
+from ..storage import UploadError, get_storage, make_variants
 from . import bp
 from .forms import ConfirmForm
 from .routes import admin_required
@@ -241,6 +241,8 @@ def backup_restore():
                     continue
             elif not (hasattr(store, "path") and _exists(store, key)):
                 continue  # record without the file: skip, it would be a broken link
+            if (m.get("kind") or "") == "image":
+                make_variants(key)
             db.session.add(MediaFile(key=key, backend=store.name, original_name=m.get("original_name") or key,
                                      kind=m.get("kind") or "document", content_type=m.get("content_type") or "application/octet-stream",
                                      size_bytes=m.get("size_bytes"), title=m.get("title")))

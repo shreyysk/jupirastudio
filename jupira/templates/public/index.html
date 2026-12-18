@@ -1,16 +1,4 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ s.page_title }}</title>
-<meta name="description" content="{{ s.meta_description }}">
-<meta name="csrf-token" content="{{ csrf_token() }}">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
-</head>
+{% include "public/_head.html" %}
 <body class="intro">
 {%- set palettes = [["#5A4E3F","#25221E","#C8A97E"],["#5F6B55","#262A22","#8C9A80"],["#7A5443","#2B201B","#B5785A"],
   ["#66615A","#232120","#ECE6DA"],["#45524C","#1C211E","#8C9A80"],["#7A6A4F","#2A251E","#C8A97E"]] %}
@@ -27,17 +15,7 @@
  <symbol id="i-more" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
 </svg>
 
-<!-- NAV -->
-<nav id="nav">
-  <div class="wrap">
-    <a href="#top" class="logo"><span class="ring"></span><span class="wm">JUPIRA<small>STUDIO</small></span></a>
-    <div class="links">
-      {% for key in layout.order if key not in layout.hidden and key in nav_labels %}<a href="#{{ key }}">{{ nav_labels[key] }}</a>{% endfor %}
-      <a href="{{ book_href }}" class="btn sm">Book Now</a>
-    </div>
-  </div>
-</nav>
-
+{% include "public/_nav.html" %}
 <!-- HERO -->
 <header class="hero" id="top">
   <div class="glow"></div>
@@ -67,8 +45,8 @@
       {%- for t in row %}{% set v = t.work %}{% set p = palettes[t.palette] %}{% set i = t.idx %}
       <div class="tile" data-id="{{ i }}" data-cat="{{ v.category }}" style="background-image:linear-gradient(135deg,{{ p[0] }},{{ p[1] }} 60%,{{ p[0] }});animation-delay:-{{ (i * 1.3)|round(1) }}s">
         {%- set preview = media_url(v.preview_url, v.preview_key) %}
-        {%- set poster = media_url(v.poster_url, v.poster_key) %}
-        {%- if preview %}<video src="{{ preview }}" {% if poster %}poster="{{ poster }}" {% endif %}muted loop autoplay playsinline preload="metadata"></video>
+        {%- set poster = image_url(v.poster_url, v.poster_key, 480) %}
+        {%- if preview %}<video class="loop" data-src="{{ preview }}" {% if poster %}poster="{{ poster }}" {% endif %}muted loop playsinline preload="none"></video>
         {%- else %}<span class="shape" style="width:120px;height:120px;left:{{ 10 + (i * 37) % 50 }}%;top:{{ (i * 23) % 40 }}%;background:{{ p[2] }};animation-delay:-{{ i }}s"></span>{% endif %}
         <span class="dur">{{ v.duration }}</span><span class="eq"><b></b><b></b><b></b></span>
         <span class="play"></span><button class="x" title="Stop">✕</button>
@@ -86,6 +64,7 @@
     </div>
   </div>
   <div class="hint" id="hint">{{ s.work_hint }}</div>
+  <div class="case-link-wrap"><a class="case-link" id="caseLink" href="#" hidden></a></div>
 </section>
 {%- elif key == "about" %}
 <!-- ABOUT -->
@@ -142,8 +121,8 @@
   </div>
   <div class="marquee rv-up"><div class="mtrack" id="mtrack">
     {%- for _ in range(6) %}
-      {%- for c in clients %}{% set logo = media_url(c.logo_url, c.logo_key) %}
-      <div class="cl real"><div class="av {{ '' if logo else 'mono' }}">{% if logo %}<img src="{{ logo }}" alt="">{% else %}{{ c.name|initials }}{% endif %}</div><span>{{ c.name }}</span></div>
+      {%- for c in clients %}{% set logo = image_url(c.logo_url, c.logo_key, 160) %}
+      <div class="cl real"><div class="av {{ '' if logo else 'mono' }}">{% if logo %}<img src="{{ logo }}" alt="" width="54" height="54" loading="lazy" decoding="async">{% else %}{{ c.name|initials }}{% endif %}</div><span>{{ c.name }}</span></div>
       {%- endfor %}
       {%- for _ in range(open_slots) %}<div class="cl empty"><div class="av">+</div><span>Your name here</span></div>{% endfor %}
     {%- endfor %}
@@ -152,7 +131,7 @@
   <div class="wrap">
     <div class="reviews">
       {%- for r in reviews %}
-      <div class="rv rv-up"{% if loop.index0 %} style="transition-delay:{{ ((loop.index0 % 3) * 0.12)|round(2) }}s"{% endif %}><div class="q">“</div><p class="t">{{ r.quote }}</p><div class="by">{% set av = media_url(r.avatar_url, r.avatar_key) %}{% if av %}<img src="{{ av }}" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none">{% else %}<i></i>{% endif %}<p><b style="color:var(--text)">{{ r.author }}</b><br>{{ r.role }}</p></div></div>
+      <div class="rv rv-up"{% if loop.index0 %} style="transition-delay:{{ ((loop.index0 % 3) * 0.12)|round(2) }}s"{% endif %}><div class="q">“</div><p class="t">{{ r.quote }}</p><div class="by">{% set av = image_url(r.avatar_url, r.avatar_key, 160) %}{% if av %}<img src="{{ av }}" alt="" width="42" height="42" loading="lazy" decoding="async" style="width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none">{% else %}<i></i>{% endif %}<p><b style="color:var(--text)">{{ r.author }}</b><br>{{ r.role }}</p></div></div>
       {%- endfor %}
     </div>
   </div>
@@ -219,29 +198,8 @@
 {%- endif %}
 {%- endfor %}
 
-<!-- FOOTER -->
-<footer>
-  <div class="wrap">
-    <div class="fbig rv-up">
-      <h2>{{ s.footer_title|rich }}</h2>
-      <div style="display:flex;gap:14px;flex-wrap:wrap"><a href="{{ book_href }}" class="btn">Book Now</a><a href="{{ whatsapp_link or '#' }}" class="btn ghost"{% if whatsapp_link %} target="_blank" rel="noopener"{% endif %}>WhatsApp us</a></div>
-    </div>
-    <div class="fbot">
-      <a href="#top" class="logo"><span class="ring"></span><span class="wm" style="font-size:15px">JUPIRA<small>STUDIO</small></span></a>
-      <div class="l">
-        {%- if s.contact_email %}<a href="mailto:{{ s.contact_email }}">{{ s.contact_email }}</a>{% endif %}
-        {%- for label, url in [("YouTube", s.youtube_url), ("Instagram", s.instagram_url), ("LinkedIn", s.linkedin_url)] %}
-        <a href="{{ url or '#' }}"{% if url %} target="_blank" rel="noopener"{% endif %}>{{ label }}</a>
-        {%- endfor %}
-      </div>
-      <span style="color:var(--dim);font-size:13px">{{ s.footer_note }}</span>
-    </div>
-  </div>
-</footer>
-
-<a href="{{ whatsapp_link or '#' }}" class="wa" title="WhatsApp us"{% if whatsapp_link %} target="_blank" rel="noopener"{% endif %}><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12z"/></svg></a>
-
+{% include "public/_footer.html" %}
 <script type="application/json" id="page-data">{{ page_data|tojson }}</script>
-<script src="{{ url_for('static', filename='js/site.js') }}"></script>
+<script src="{{ asset('js/site.js') }}"></script>
 </body>
 </html>

@@ -7,10 +7,28 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from .config import Config
 from .extensions import csrf, db, limiter, login_manager, migrate
 from .security import apply_security_headers
-from .storage import media_url
+from .storage import image_srcset, image_url, media_url
 from .text import initials, rich
 
 log = logging.getLogger(__name__)
+
+
+def _asset_url(app):
+    """url_for('static') plus a version stamp, so browsers can cache files for a year safely."""
+    import os
+
+    from flask import url_for
+    stamps = {}
+
+    def asset(filename):
+        if filename not in stamps or app.debug:
+            try:
+                stamps[filename] = int(os.path.getmtime(os.path.join(app.static_folder, filename)))
+            except OSError:
+                stamps[filename] = 0
+        return url_for("static", filename=filename, v=stamps[filename])
+
+    return asset
 
 
 def create_app(config_object=None):
@@ -66,6 +84,9 @@ def create_app(config_object=None):
     app.jinja_env.filters["rich"] = rich
     app.jinja_env.filters["initials"] = initials
     app.jinja_env.globals["media_url"] = media_url
+    app.jinja_env.globals["image_url"] = image_url
+    app.jinja_env.globals["image_srcset"] = image_srcset
+    app.jinja_env.globals["asset"] = _asset_url(app)
 
     @app.after_request
     def headers(response):

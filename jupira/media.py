@@ -3,7 +3,7 @@ from sqlalchemy import or_
 
 from .extensions import db
 from .models import Client, MediaFile, Review, Work
-from .storage import UploadError, classify, get_storage, new_key
+from .storage import UploadError, classify, delete_variants, get_storage, make_variants, new_key
 
 SLOT_MODELS = {"works": Work, "clients": Client, "reviews": Review}
 
@@ -25,6 +25,8 @@ def save_upload(file_storage, expect_kind=None, title=None):
     mf = MediaFile(key=key, backend=store.name, original_name=name, kind=kind, content_type=ctype,
                    size_bytes=size, title=(title or None))
     db.session.add(mf)
+    if kind == "image":
+        make_variants(key)
     return mf
 
 
@@ -55,4 +57,6 @@ def usage_map():
 def delete_media(mf):
     """Remove the stored file and its record. Caller checks usage first."""
     get_storage().delete(mf.key)
+    if mf.kind == "image":
+        delete_variants(mf.key)
     db.session.delete(mf)
