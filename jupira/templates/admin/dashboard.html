@@ -8,6 +8,7 @@
   <a class="stat" href="{{ url_for('admin.item_list', section='clients') }}"><b>{{ counts.clients }}</b>clients</a>
   <a class="stat" href="{{ url_for('admin.item_list', section='reviews') }}"><b>{{ counts.reviews }}</b>reviews</a>
   <a class="stat" href="{{ url_for('admin.item_list', section='steps') }}"><b>{{ counts.steps }}</b>process steps</a>
+  <a class="stat" href="{{ url_for('admin.files') }}"><b>{{ counts.files }}</b>files</a>
 </div>
 <section class="card">
   <div class="row-head"><h2>Latest requests</h2><a href="{{ url_for('admin.requests_list') }}">All requests →</a></div>

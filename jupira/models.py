@@ -144,3 +144,32 @@ class BookingRequest(TimestampMixin, db.Model):
     status = db.Column(db.String(20), nullable=False, default="new", index=True)
     notes = db.Column(db.Text, nullable=True)  # internal notes, admin only
     ip_address = db.Column(db.String(64), nullable=True)
+
+
+class MediaFile(TimestampMixin, db.Model):
+    """A file an admin uploaded (video, image or document)."""
+
+    __tablename__ = "media_files"
+
+    id = db.Column(db.Integer, primary_key=True)
+    key = db.Column(db.String(300), unique=True, nullable=False)  # path inside the storage backend
+    backend = db.Column(db.String(16), nullable=False, default="local")
+    original_name = db.Column(db.String(255), nullable=False)
+    kind = db.Column(db.String(16), nullable=False, index=True)  # video | image | document
+    content_type = db.Column(db.String(120), nullable=False)
+    size_bytes = db.Column(db.BigInteger, nullable=True)
+    title = db.Column(db.String(200), nullable=True)  # optional friendly name
+
+    @property
+    def label(self):
+        return self.title or self.original_name
+
+
+# Which columns of which models point at uploaded files: (model, slot) -> column "<slot>_key".
+MEDIA_SLOTS = {
+    "works": [("preview", "video", "Preview loop (silent, shown in the moving grid)"),
+              ("video", "video", "Full video (plays when the tile is selected)"),
+              ("poster", "image", "Poster image (shown while the preview loads)")],
+    "clients": [("logo", "image", "Logo (round avatar; initials are shown without it)")],
+    "reviews": [("avatar", "image", "Photo")],
+}
