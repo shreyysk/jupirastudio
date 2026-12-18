@@ -1,0 +1,18 @@
+{% macro field(f) %}
+<div class="fld {{ 'check' if f.type == 'BooleanField' }}{{ ' bad' if f.errors }}">
+  {% if f.type == 'BooleanField' %}
+    <label>{{ f() }} {{ f.label.text }}</label>
+  {% else %}
+    {{ f.label() }}
+    {{ f(**({'rows': 4} if f.type == 'TextAreaField' else {})) }}
+  {% endif %}
+  {% if f.description %}<small>{{ f.description }}</small>{% endif %}
+  {% for e in f.errors %}<small class="e">{{ e }}</small>{% endfor %}
+</div>
+{% endmacro %}
+{% macro delete_button(action, what) %}
+<form method="post" action="{{ action }}" class="inline del" data-confirm="Delete {{ what }}? This cannot be undone.">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn danger sm">Delete</button>
+</form>
+{% endmacro %}

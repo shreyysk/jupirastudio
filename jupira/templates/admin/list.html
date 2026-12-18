@@ -1,0 +1,29 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import delete_button %}
+{% block title %}{{ sec.title }}{% endblock %}
+{% block content %}
+<div class="row-head">
+  <h1>{{ sec.title }}</h1>
+  <a class="btn" href="{{ url_for('admin.item_new', section=sec.name) }}">+ Add {{ sec.singular }}</a>
+</div>
+<section class="card flush">
+{% if items %}
+<table>
+  <thead><tr>{% for key, label in sec.columns %}<th>{{ label }}</th>{% endfor %}<th></th></tr></thead>
+  <tbody>
+  {% for it in items %}
+  <tr>
+    {% for key, label in sec.columns %}{% set v = it[key] %}
+    <td>{% if v is sameas true %}<span class="tag s-won">yes</span>{% elif v is sameas false %}<span class="tag">hidden</span>{% elif loop.first %}<a href="{{ url_for('admin.item_edit', section=sec.name, item_id=it.id) }}">{{ v }}</a>{% else %}{{ v|string|truncate(70) }}{% endif %}</td>
+    {% endfor %}
+    <td class="actions"><a class="btn ghost sm" href="{{ url_for('admin.item_edit', section=sec.name, item_id=it.id) }}">Edit</a>{{ delete_button(url_for('admin.item_delete', section=sec.name, item_id=it.id), 'this ' ~ sec.singular) }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted pad">Nothing here yet.</p>
+{% endif %}
+</section>
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

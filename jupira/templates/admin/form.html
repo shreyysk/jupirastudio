@@ -1,0 +1,14 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import field, delete_button %}
+{% block title %}{{ 'Edit' if obj else 'Add' }} {{ sec.singular }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ url_for('admin.item_list', section=sec.name) }}">← {{ sec.title }}</a></p>
+<h1>{{ 'Edit' if obj else 'Add' }} {{ sec.singular }}</h1>
+<form method="post" class="card">
+  {{ form.csrf_token }}
+  {% for f in form if f.name != 'csrf_token' %}{{ field(f) }}{% endfor %}
+  <div class="btns"><button class="btn">{{ 'Save' if obj else 'Add' }}</button><a class="btn ghost" href="{{ url_for('admin.item_list', section=sec.name) }}">Cancel</a></div>
+</form>
+{% if obj %}<div class="danger-zone">{{ delete_button(url_for('admin.item_delete', section=sec.name, item_id=obj.id), 'this ' ~ sec.singular) }}</div>{% endif %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

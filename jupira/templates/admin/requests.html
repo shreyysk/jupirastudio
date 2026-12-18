@@ -1,0 +1,20 @@
+{% extends "admin/base.html" %}
+{% block title %}Requests{% endblock %}
+{% block content %}
+<h1>Booking requests</h1>
+<div class="filters">
+  <a href="{{ url_for('admin.requests_list') }}" class="{{ 'on' if not status }}">All</a>
+  {% for s in statuses %}<a href="{{ url_for('admin.requests_list', status=s) }}" class="{{ 'on' if status == s }}">{{ s|title }}</a>{% endfor %}
+</div>
+<section class="card flush">
+{% if items %}
+<table><thead><tr><th>When</th><th>Name</th><th>Contact</th><th>Type</th><th>Budget</th><th>Status</th></tr></thead><tbody>
+{% for r in items %}
+<tr><td>{{ r.created_at.strftime('%d %b %Y, %H:%M') }}</td><td><a href="{{ url_for('admin.request_view', item_id=r.id) }}">{{ r.name }}</a></td>
+<td>{{ r.contact_via }}: {{ (r.whatsapp if r.contact_via == 'WhatsApp' else r.email) or r.email or r.whatsapp }}</td>
+<td>{{ r.video_type }}</td><td>{{ r.budget }}</td><td><span class="tag s-{{ r.status|replace(' ','-') }}">{{ r.status }}</span></td></tr>
+{% endfor %}
+</tbody></table>
+{% else %}<p class="muted pad">No requests{{ ' with this status' if status }}.</p>{% endif %}
+</section>
+{% endblock %}
