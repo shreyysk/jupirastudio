@@ -47,10 +47,12 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
     fly();
   });
   skip.addEventListener('click',()=>intro.click());
+  if(DATA.preview) intro.click();   // admin preview: skip the intro
 })();
 
 /* ---------- JUPITER: 3D sphere you can spin, lit by a moon you can move ---------- */
 (function(){
+  if(!document.getElementById('jup'))return;
   const cv=document.getElementById('jup'), box=document.getElementById('planet'), moon=document.getElementById('moon'),
         pbox=box.parentElement, orbit=pbox.querySelector('.orbit'), hint=document.getElementById('dragHint');
   const ctx=cv.getContext('2d');
@@ -191,6 +193,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 
 /* ---------- grid: tiles are rendered by the server; copy each row once so it can loop ---------- */
 const grid=document.getElementById('grid');
+if(grid){
 const rowsEl=[document.getElementById('r0'),document.getElementById('r1')];
 rowsEl.forEach(el=>{ el.innerHTML=el.innerHTML+el.innerHTML; });
 
@@ -327,6 +330,7 @@ function setHint(t,live){hint.textContent=t;hint.classList.toggle('live',!!live)
 window.addEventListener('load',()=>{measure();requestAnimationFrame(t=>{last=t;tick(t)})});
 window.addEventListener('resize',()=>{stopPlay();measure()});
 measure();
+}
 
 /* ---------- nav ---------- */
 const nav=document.getElementById('nav');
@@ -337,6 +341,7 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.targ
 document.querySelectorAll('.rv-up').forEach(el=>io.observe(el));
 
 /* ---------- timeline (steps are rendered by the server) ---------- */
+(function(){ if(!document.getElementById('timeline'))return;
 const tl=document.getElementById('timeline'), stepEls=[...tl.querySelectorAll('.step')];
 let hoverStep=-1;
 function paint(){
@@ -350,8 +355,10 @@ stepEls.forEach((el,i)=>{
   el.addEventListener('click',()=>{hoverStep=(hoverStep===i?-1:i);paint()});   // phones: tap
 });
 paint();
+})();
 
 /* ---------- form ---------- */
+if(document.getElementById('form')){
 document.querySelectorAll('.chips').forEach(g=>g.addEventListener('click',e=>{
   const c=e.target.closest('.chip'); if(!c)return;
   g.querySelectorAll('.chip').forEach(x=>x.classList.remove('on')); c.classList.add('on');}));
@@ -389,6 +396,7 @@ form.addEventListener('submit',async e=>{
   const payload={name,email:em,whatsapp:wa,contact_via:via,video_type:type.textContent,length:$('flen').value,
     deadline:$('fdate').value,plan,references:[...document.querySelectorAll('#refs input')].map(i=>i.value.trim()).filter(Boolean),
     attachments:fileNames,currency:cur,budget:bud.textContent,company_site:$('fsite').value};
+  if(DATA.preview){ err.textContent='Preview: requests are not sent from here.'; return; }
   sendBtn.disabled=true;
   try{
     const r=await fetch(form.getAttribute('action'),{method:'POST',credentials:'same-origin',
@@ -406,4 +414,5 @@ form.addEventListener('submit',async e=>{
   $('thanks').style.display='block';
   form.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});
 });
+}
 })();

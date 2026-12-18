@@ -172,3 +172,17 @@ MEDIA_SLOTS = {
     "clients": [("logo", "image", "Logo (round avatar; initials are shown without it)")],
     "reviews": [("avatar", "image", "Photo")],
 }
+
+
+class SiteVersion(db.Model):
+    """A frozen copy of all site content. The one with is_published=True is what visitors see."""
+
+    __tablename__ = "site_versions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+    created_by = db.Column(db.String(64), nullable=True)
+    note = db.Column(db.String(200), nullable=True)
+    data = db.Column(db.Text, nullable=False)  # JSON
+    data_hash = db.Column(db.String(64), nullable=False)
+    is_published = db.Column(db.Boolean, nullable=False, default=False, index=True)

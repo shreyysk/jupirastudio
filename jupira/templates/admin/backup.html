@@ -1,0 +1,24 @@
+{% extends "admin/base.html" %}
+{% block title %}Backup{% endblock %}
+{% block content %}
+<h1>Backup and restore</h1>
+<div class="two-col">
+<section class="card">
+  <h2>Download a backup</h2>
+  <p class="muted">A .zip with all site content (the draft), {{ n_requests }} booking requests and the list of {{ n_files }} files. Admin accounts and passwords are never included.</p>
+  <div class="btns">
+    <a class="btn" href="{{ url_for('admin.backup_download') }}">Download (no files)</a>
+    {% if local %}<a class="btn ghost" href="{{ url_for('admin.backup_download', files=1) }}">Download with files ({{ total|filesizeformat }})</a>{% endif %}
+  </div>
+</section>
+<form method="post" class="card" enctype="multipart/form-data" action="{{ url_for('admin.backup_restore') }}" data-confirm="Restore from this backup? Site content in the draft will be replaced.">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2>Restore from a backup</h2>
+  <div class="fld"><input type="file" name="backup" accept=".zip,application/zip" required></div>
+  <div class="fld check"><label><input type="checkbox" name="parts" value="content" checked> Site content (goes into the draft; publish to put it live)</label></div>
+  <div class="fld check"><label><input type="checkbox" name="parts" value="files" checked> Files that are missing here</label></div>
+  <div class="fld check"><label><input type="checkbox" name="parts" value="requests"> Booking requests that are missing here</label></div>
+  <button class="btn ghost">Restore</button>
+</form>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "admin/base.html" %}
+{% block title %}Preview{% endblock %}
+{% block main_class %}page wide{% endblock %}
+{% block content %}
+<div class="row-head">
+  <h1>{% if version %}Version {{ version.id }}{% else %}Preview of your draft{% endif %}</h1>
+  <div class="devices" role="group" aria-label="Screen size">
+    <button type="button" class="on" data-w="100%">Computer</button><button type="button" data-w="820px">Tablet</button><button type="button" data-w="390px">Phone</button>
+    <button type="button" id="reloadPreview" title="Reload">↻</button>
+    <a href="{{ url_for('admin.preview_site', version=version.id if version else None) }}" target="_blank" rel="noopener">Open full screen ↗</a>
+  </div>
+</div>
+<p class="muted small">{% if version %}This is how the site looked in version {{ version.id }}{% if version.note %} ({{ version.note }}){% endif %}. Nothing here is live.{% else %}This is the site with your latest changes, before they go live. It refreshes when you come back to this tab. The booking form does not send anything here.{% endif %}</p>
+<div class="frame-wrap"><iframe id="previewFrame" src="{{ url_for('admin.preview_site', version=version.id if version else None) }}" title="Site preview"></iframe></div>
+{% endblock %}
