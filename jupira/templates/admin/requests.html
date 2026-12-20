@@ -1,0 +1,37 @@
+{% extends "admin/base.html" %}
+{% block title %}Requests{% endblock %}
+{% block content %}
+<div class="row-head"><h1>Booking requests</h1>
+  <a class="btn ghost sm" href="{{ url_for('admin.requests_export', status=status, view=view, q=text or None) }}">Download as spreadsheet (CSV)</a></div>
+<form class="searchbar" method="get">
+  {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  {% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
+  <input type="search" name="q" value="{{ text }}" placeholder="Search name, email, phone, plan, notes…" aria-label="Search requests">
+  <button class="btn sm">Search</button>{% if text %} <a href="{{ url_for('admin.requests_list', status=status, view=view) }}">Clear</a>{% endif %}
+</form>
+<div class="filters">
+  <a href="{{ url_for('admin.requests_list', q=text or None) }}" class="{{ 'on' if not status and not view }}">All</a>
+  <a href="{{ url_for('admin.requests_list', view='unread', q=text or None) }}" class="{{ 'on' if view == 'unread' }}">Unread{% if unread_requests %} ({{ unread_requests }}){% endif %}</a>
+  <a href="{{ url_for('admin.requests_list', view='follow', q=text or None) }}" class="{{ 'on' if view == 'follow' }}">Follow up due{% if due %} ({{ due }}){% endif %}</a>
+  <span class="sep"></span>
+  {% for st in statuses %}<a href="{{ url_for('admin.requests_list', status=st, q=text or None) }}" class="{{ 'on' if status == st }}">{{ st|title }}</a>{% endfor %}
+</div>
+<section class="card flush">
+{% if items %}
+<table class="requests"><thead><tr><th>When</th><th>Name</th><th>Contact</th><th>Type</th><th>Budget</th><th>Follow up</th><th>Status</th></tr></thead><tbody>
+{% for r in items %}
+<tr class="{{ 'unread' if not r.read_at }}"><td>{{ r.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+<td>{% if not r.read_at %}<span class="dot" title="Not opened yet"></span>{% endif %}<a href="{{ url_for('admin.request_view', item_id=r.id) }}">{{ r.name }}</a>{% if r.attachments %} <span class="muted" title="{{ r.attachments|length }} file(s)">📎</span>{% endif %}</td>
+<td>{{ r.contact_via }}: {{ (r.whatsapp if r.contact_via == 'WhatsApp' else r.email) or r.email or r.whatsapp }}</td>
+<td>{{ r.video_type }}</td><td>{{ r.budget }}</td>
+<td>{% if r.follow_up_on %}<span class="{{ 'due' if r.follow_up_on <= today and r.status not in ('won', 'closed') }}">{{ r.follow_up_on.strftime('%d %b') }}</span>{% else %}<span class="muted">–</span>{% endif %}</td>
+<td><form method="post" action="{{ url_for('admin.request_status', item_id=r.id) }}" class="quick-status">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path }}">
+  <select name="status" aria-label="Status for {{ r.name }}" data-autosubmit class="s-{{ r.status|replace(' ','-') }}">
+  {% for st in statuses %}<option value="{{ st }}" {{ 'selected' if st == r.status }}>{{ st }}</option>{% endfor %}
+  </select><noscript><button class="btn sm">Save</button></noscript></form></td></tr>
+{% endfor %}
+</tbody></table>
+{% else %}<p class="muted pad">No requests{{ ' match this search' if text or status or view }}.</p>{% endif %}
+</section>
+{% endblock %}

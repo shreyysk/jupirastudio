@@ -1,0 +1,63 @@
+{% include "public/_head.html" %}
+<body class="sub ready">
+{% include "public/_nav.html" %}
+{%- set video = media_url(w.video_url, w.video_key) %}
+{%- set loop_src = media_url(w.preview_url, w.preview_key) %}
+{%- set poster = image_url(w.poster_url, w.poster_key, 1600) %}
+<main class="case">
+  <header class="case-hero wrap">
+    <a class="back" href="{{ url_for('public.work_index') }}">← All work</a>
+    <div class="eyebrow fade-in" style="animation-delay:.05s">{{ w.category }}{% if w.year %} · {{ w.year }}{% endif %}</div>
+    <h1 class="fade-in" style="animation-delay:.15s">{{ w.title }}</h1>
+    {% if w.summary %}<p class="lede fade-in" style="animation-delay:.3s">{{ w.summary }}</p>{% endif %}
+    <div class="facts fade-in" style="animation-delay:.45s">
+      {% if w.client_name %}<div><small>Client</small><b>{{ w.client_name }}</b></div>{% endif %}
+      {% if w.duration %}<div><small>Length</small><b>{{ w.duration }}</b></div>{% endif %}
+      <div><small>Type</small><b>{{ w.category }}</b></div>
+    </div>
+  </header>
+
+  <div class="case-media wrap fade-in" style="animation-delay:.55s">
+    <div class="frame" style="background-image:linear-gradient(135deg,{{ palette[0] }},{{ palette[1] }} 60%,{{ palette[0] }})">
+      {% if video %}
+      <video src="{{ video }}" controls playsinline preload="metadata"{% if poster %} poster="{{ poster }}"{% endif %}></video>
+      {% elif loop_src %}
+      <video src="{{ loop_src }}" muted loop autoplay playsinline preload="metadata"{% if poster %} poster="{{ poster }}"{% endif %}></video>
+      {% elif poster %}
+      <img src="{{ poster }}" srcset="{{ image_srcset(w.poster_key) }}" sizes="(max-width: 1240px) 100vw, 1180px" alt="" decoding="async">
+      {% else %}
+      <span class="shape" style="background:{{ palette[2] }}"></span>
+      {% endif %}
+    </div>
+  </div>
+
+  {% set blocks = [("The brief", w.challenge), ("What we did", w.approach), ("The result", w.result)] %}
+  {% if blocks|selectattr(1)|list or credits or tags %}
+  <section class="case-body wrap">
+    <div class="blocks">
+      {% for label, text in blocks if text %}
+      <div class="block rv-up" style="transition-delay:{{ (loop.index0 * 0.1)|round(1) }}s"><div class="eyebrow">{{ label }}</div><p>{{ text|rich }}</p></div>
+      {% endfor %}
+    </div>
+    {% if credits or tags %}
+    <aside class="side rv-up">
+      {% if credits %}<div class="eyebrow">Credits</div>
+      <dl class="credits">{% for role, name in credits %}<dt>{{ role }}</dt><dd>{{ name }}</dd>{% endfor %}</dl>{% endif %}
+      {% if tags %}<div class="pills">{% for t in tags %}<span class="pill">{{ t }}</span>{% endfor %}</div>{% endif %}
+    </aside>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if prev_w or next_w %}
+  <div class="case-next wrap rv-up" role="navigation" aria-label="More work">
+    {% if prev_w %}<a href="{{ case_link(prev_w) }}"><small>← Previous</small><b>{{ prev_w.title }}</b></a>{% else %}<span></span>{% endif %}
+    {% if next_w %}<a class="nx" href="{{ case_link(next_w) }}"><small>Next →</small><b>{{ next_w.title }}</b></a>{% endif %}
+  </div>
+  {% endif %}
+  <div class="case-cta wrap rv-up"><a href="{{ book_href }}" class="btn">{{ s.case_cta }}</a></div>
+</main>
+{% include "public/_footer.html" %}
+<script src="{{ asset('js/pages.js') }}"></script>
+</body>
+</html>

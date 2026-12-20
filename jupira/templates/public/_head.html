@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" data-theme-mode="{{ s.theme_mode }}" data-theme="{{ 'light' if s.theme_mode == 'light' else 'dark' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page_title or s.page_title }}</title>
+<meta name="description" content="{{ page_description or s.meta_description }}">
+{%- if static_export %}
+<meta name="jupira-api" content="{{ api_base }}">
+{%- else %}
+<meta name="csrf-token" content="{{ csrf_token() }}">
+{%- endif %}
+{%- if seo %}
+<link rel="canonical" href="{{ seo.canonical }}">
+{%- if seo.noindex %}
+<meta name="robots" content="noindex">
+{%- endif %}
+<meta property="og:type" content="{{ og_type or 'website' }}">
+<meta property="og:site_name" content="Jupira Studio">
+<meta property="og:title" content="{{ page_title or s.page_title }}">
+<meta property="og:description" content="{{ page_description or s.meta_description }}">
+<meta property="og:url" content="{{ seo.canonical }}">
+<meta name="twitter:card" content="{{ 'summary_large_image' if seo.image else 'summary' }}">
+<meta name="twitter:title" content="{{ page_title or s.page_title }}">
+<meta name="twitter:description" content="{{ page_description or s.meta_description }}">
+{%- if seo.image %}
+<meta property="og:image" content="{{ seo.image }}">
+<meta name="twitter:image" content="{{ seo.image }}">
+{%- endif %}
+{%- if jsonld %}
+<script type="application/ld+json">{{ jsonld|tojson }}</script>
+{%- endif %}
+{%- endif %}
+<meta name="color-scheme" content="{{ 'light' if s.theme_mode == 'light' else 'dark light' if s.theme_mode == 'visitor' else 'dark' }}">
+<script src="{{ asset('js/theme.js') }}"></script>
+{%- if not preview %}
+<script src="{{ asset('js/track.js') }}" defer></script>
+{%- endif %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ asset('css/site.css') }}">
+{%- for css in extra_css or [] %}
+<link rel="stylesheet" href="{{ asset(css) }}">
+{%- endfor %}
+</head>

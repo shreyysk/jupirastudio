@@ -1,0 +1,41 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import delete_button %}
+{% block title %}{{ sec.title }}{% endblock %}
+{% block content %}
+<div class="row-head">
+  <h1>{{ sec.title }}</h1>
+  <a class="btn" href="{{ url_for('admin.item_new', section=sec.name) }}">+ Add {{ sec.singular }}</a>
+</div>
+{% if sec.name == 'works' %}
+<div class="filters">
+  <a href="{{ url_for('admin.item_list', section='works') }}" class="{{ 'on' if not category }}">All</a>
+  {% for c in categories %}<a href="{{ url_for('admin.item_list', section='works', category=c) }}" class="{{ 'on' if category == c }}">{{ c }}</a>{% endfor %}
+</div>
+{% endif %}
+{% if items|length > 1 %}<p class="muted small">Drag rows by <span class="grip-demo">⠿</span> (or use ↑ ↓) to change the order on the site. It saves by itself.{% if sec.name == 'works' %} The grid shows works in this order, alternating between its two rows.{% endif %}</p>{% endif %}
+<section class="card flush">
+{% if items %}
+<table class="sortable" data-reorder="{{ url_for('admin.item_reorder', section=sec.name) }}">
+  <thead><tr><th class="grip-col"></th>{% if sec.media %}<th></th>{% endif %}{% for key, label in sec.columns %}<th>{{ label }}</th>{% endfor %}<th></th></tr></thead>
+  <tbody>
+  {% for it in items %}
+  <tr data-id="{{ it.id }}" draggable="true">
+    <td class="grip-col"><span class="grip" title="Drag to reorder">⠿</span><span class="updown"><button type="button" class="mv" data-dir="-1" title="Move up">↑</button><button type="button" class="mv" data-dir="1" title="Move down">↓</button></span></td>
+    {% if sec.media %}<td class="thumb">{% if thumbs.get(it.id) %}<img src="{{ thumbs[it.id] }}" alt="">{% else %}<span></span>{% endif %}</td>{% endif %}
+    {% for key, label in sec.columns %}{% set v = it[key] %}
+    <td>{% if key == sec.visible_field %}
+      <form method="post" action="{{ url_for('admin.item_toggle', section=sec.name, item_id=it.id) }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="tag toggle {{ 's-won' if v else '' }}" title="Click to {{ 'hide' if v else 'show' }}">{{ 'shown' if v else 'hidden' }}</button></form>
+    {% elif loop.first %}<a href="{{ url_for('admin.item_edit', section=sec.name, item_id=it.id) }}">{{ v }}</a>
+    {% else %}{{ (v if v is not none else '')|string|truncate(70) }}{% endif %}</td>
+    {% endfor %}
+    <td class="actions"><a class="btn ghost sm" href="{{ url_for('admin.item_edit', section=sec.name, item_id=it.id) }}">Edit</a>{{ delete_button(url_for('admin.item_delete', section=sec.name, item_id=it.id), 'this ' ~ sec.singular) }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted pad">Nothing here yet.</p>
+{% endif %}
+</section>
+<div class="saved-note" id="savedNote" aria-live="polite"></div>
+{% endblock %}

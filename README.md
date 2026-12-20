@@ -1,0 +1,169 @@
+# Jupira Studio
+
+> **New here? Read [docs/START-HERE.md](docs/START-HERE.md).** On Windows, double-click `start.bat` (Mac: `start.command`) to run the site on your computer. No accounts are needed.
+
+The Jupira Studio portfolio site: songs, micro dramas, ads, 3D and AI films.
+
+- **Visitors** see the portfolio and can send a booking request. There is no public sign-in.
+- **Admins** sign in through a hidden URL with a password **and** a 6-digit authenticator code, then edit works, clients, reviews, process steps, page text and booking requests.
+
+Built with Flask, SQLAlchemy, Alembic (Flask-Migrate) and Jinja. SQLite by default; switch to Postgres by setting `DATABASE_URL`.
+
+## Run it locally
+
+Needs Python 3.11 or newer. One command does everything (virtual environment, packages, `.env` with a random secret and hidden admin address, database, sample content, first admin with its authenticator QR code):
+
+```bash
+python scripts/setup.py
+```
+
+Then start it:
+
+```bash
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+flask run                            # http://127.0.0.1:5000
+```
+
+Scan the QR code it printed with an authenticator app (Google Authenticator, 1Password, Authy, Microsoft Authenticator...), or type in the key. Sign in at `http://127.0.0.1:5000<ADMIN_URL_PREFIX>/login`; `flask admin-url` prints the path if you forget it. `flask check-config` lists what is set up and what is still missing for going live.
+
+<details><summary>The same steps by hand</summary>
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env                 # set SECRET_KEY and your own ADMIN_URL_PREFIX
+flask db upgrade && flask seed && flask create-admin
+flask run
+```
+</details>
+
+**Going live:** follow [docs/GO-LIVE.md](docs/GO-LIVE.md). `python scripts/golive.py` asks for each value (database, R2, Gmail, addresses), tests it and saves `.env.production`; `python scripts/golive.py export` sends the published site to Netlify.
+
+## Admin commands
+
+| Command | What it does |
+| --- | --- |
+| `flask create-admin` | Add an admin (password + authenticator key). Use `--password-stdin` in scripts. |
+| `flask set-password NAME` | Change a password. Also signs that admin out everywhere. |
+| `flask reset-2fa NAME` | New authenticator key, e.g. after a lost phone. |
+| `flask set-active NAME false` | Turn an admin account off (`true` turns it back on). |
+| `flask seed` | Fill empty tables with the sample content from the design. |
+| `flask admin-url` | Print the admin login path. |
+| `flask publish` | Publish the current draft (what the admin's Publish button does). |
+| `flask make-image-sizes` | Remake the small WebP copies of every uploaded image. |
+| `flask export-static --out site` | Write the published site as plain files for Netlify (see below). |
+| `flask test-email [TO]` | Send a test email with the MAIL_* settings. |
+| `flask check-config` | Show what is set up and what is still missing before going live. |
+| `flask prune-stats` | Delete visitor stats older than `ANALYTICS_KEEP_DAYS` (run it from cron). |
+
+## What admins can change
+
+- **Works**: the videos in the moving grid. Title, client, category (one of the six dock buttons), length label, and three media slots: a short silent preview loop, the full video and a poster. For each slot you can upload a file, pick one already in Files, paste a link, or remove it. A work without videos shows the animated placeholder, like the design.
+- **Order**: drag rows by ⠿ (or use ↑ ↓) in Works, Clients, Reviews and Process. The order saves by itself and the site follows it. Works can be filtered by category and reordered inside that category without moving the others. New items can go at the start or the end.
+- **Show / hide**: click "shown" / "hidden" in a list to switch a work, client or review on or off without deleting it.
+- **Files**: upload many videos, images and documents at once (drag them in; a progress bar shows big uploads), rename them, see where each one is used, copy its link, replace it with a new version everywhere at once, or delete it.
+- **Clients**: names and optional logo in the strip. The number of empty "Your name here" slots is a page-text setting.
+- **Reviews** (with optional photo) and **Process steps**.
+- **Page text**: every heading, paragraph, list, budget option, contact link and the page title. Write `*words*` to show them in the sand accent colour; a new line becomes a line break.
+- **Requests** (the leads inbox): everything sent through the booking form, with the files the visitor attached. Unread count in the menu, search, filters (unread, follow-up due, status), change status straight from the list, a follow-up date, private notes, one-click reply on WhatsApp or email with a greeting filled in, and a CSV download for spreadsheets. Where the visitor came from (Instagram, Google, a `?ref=` link) is saved with each request.
+- **Layout**: drag the homepage sections (Work, About, Process, Clients, Book) into any order, or hide one. The menu follows.
+- **Draft and publish**: every change is a draft. "Preview" shows the draft site (desktop, tablet, phone sizes); "Publish" makes it live. Visitors only ever see the last published version.
+- **History**: every publish is saved. Look at an old version, publish it again, or copy it back into the draft.
+- **Backup**: download everything (content, requests, files) as one zip, and restore from one.
+- **Case studies**: tick "has a case study" on a work to give it its own page (`/work/<slug>`) with summary, challenge, approach, result, credits and tags. While that work plays in the grid, a "See the full story" link appears. `/work/` lists all of them; `/reels` is a full-screen vertical reel of every work.
+- **Look**: dark (the original), light, or let visitors switch with a sun/moon button. Motion respects the visitor's "reduce motion" setting.
+- **Search & sharing**: the page title, description, site address, share-card picture, whether Google may list the site, and who gets the new-request emails.
+- **Stats**: visitors per day, pages, where visitors came from, devices, most-played videos and how many visitors sent a request.
+
+## Security
+
+- The admin only exists under `ADMIN_URL_PREFIX`. Nothing on the site links to it, `/admin` returns 404, and admin pages return 404 (not a redirect to sign in) until you are signed in. If the variable is empty or too easy to guess (`/admin`, `/login`...), the admin is turned off.
+- Passwords are hashed with argon2id. Sign-in needs the password **and** a TOTP code, and a code can't be used twice.
+- Sign-in attempts are rate limited (`LOGIN_RATE_LIMIT`, default 5 a minute and 20 an hour per IP), and so is the booking form (`BOOKING_RATE_LIMIT`).
+- Every form, including the booking form, is CSRF protected. The one exception: the static copy of the site (Netlify) can't carry a CSRF token, so the booking form is also accepted from the origins in `SITE_URL` / `BOOKING_ALLOWED_ORIGINS`, and only from them.
+- Files visitors attach are checked against the same type list as admin uploads, size limited (`BOOKING_MAX_FILES`, `BOOKING_MAX_FILE_MB`), never served publicly, and always download (never open) in the admin.
+- Admin sessions expire after `ADMIN_SESSION_MINUTES` (default 30) without activity. Cookies are HttpOnly and SameSite=Lax, and Secure in production. Changing the password or "Sign out everywhere" ends all other sessions.
+- Security headers on every response: a Content-Security-Policy (no inline scripts), X-Frame-Options, nosniff, Referrer-Policy. Admin pages are also `no-store` and `noindex`.
+- Everything admins type is escaped before it is shown on the site.
+
+## Production notes
+
+```bash
+APP_ENV=production SECRET_KEY=... ADMIN_URL_PREFIX=... gunicorn wsgi:app
+```
+
+`railway.json` (start command, database updates before each deploy, health check), `Procfile` (Render, Heroku-style hosts), `gunicorn.conf.py` (reads `PORT`, long timeout for big uploads) and a `Dockerfile` (runs `flask db upgrade` then gunicorn) are included.
+
+- With `APP_ENV=production` the app refuses to start without a real `SECRET_KEY`, and cookies are Secure-only.
+- Behind a proxy (Railway, Cloudflare), set `TRUSTED_PROXIES` so client IPs (used for rate limits) are read correctly.
+- With more than one worker, point `RATELIMIT_STORAGE_URI` at Redis so the limits are shared.
+- Run `flask db upgrade` on each deploy.
+- `/healthz` returns `{"ok": true}` for health checks.
+
+### Moving to Postgres
+
+Set `DATABASE_URL=postgresql://...` (a `postgres://` URL also works; both use the psycopg 3 driver from requirements.txt) and run `flask db upgrade`. The models only use types that behave the same on SQLite and Postgres.
+
+## Uploaded files
+
+Two places to keep uploads, chosen with `STORAGE_BACKEND`:
+
+- **`local`** (default): files are saved in `instance/uploads` (or `UPLOAD_FOLDER`) and served at `/media/...`. The server needs a persistent disk; back the folder up with the database.
+- **`s3`**: any S3-compatible bucket, such as Cloudflare R2, AWS S3, Backblaze B2 or Wasabi. Fill in the `S3_*` settings in `.env`. With `S3_PUBLIC_URL`, visitors load images and videos straight from the bucket's public address, so the app server does no media work. Files visitors attach to the booking form can go to a second, private bucket (`S3_PRIVATE_BUCKET`), and the admin downloads them through one-hour signed links. Image size copies, backups with files, and the Netlify export all work the same with either backend. Files already uploaded are not moved when you switch. Download a backup "with files" first, switch, then restore it.
+
+Only these types are accepted, and the server decides the type, not the browser: mp4, webm, mov, m4v, jpg, png, webp, gif, avif, pdf, doc, docx, txt, zip. SVG is refused because it can carry scripts. Admin uploads are limited by `MAX_UPLOAD_MB` (500 by default).
+
+## Email alerts
+
+Set `MAIL_SERVER`, `MAIL_PORT`, `MAIL_SECURITY`, `MAIL_USERNAME`, `MAIL_PASSWORD` and `MAIL_FROM` (any SMTP provider). Every new booking request is then emailed to the people listed in the admin (Page text › Search & sharing), or `MAIL_ALERT_TO`, or the contact email. Mail goes out in the background, so visitors never wait, and a mail failure never loses a request. Use "Send a test email" on the account page (or `flask test-email`) to check the settings. With `MAIL_SERVER` empty, email is off and requests still arrive in the admin.
+
+## Visitor stats
+
+Built in, so there is no Google Analytics and no cookie banner. Each public page view is counted on the server; video plays and case-study clicks come from a tiny beacon. No cookies and no IP addresses are stored: a visitor is a hash of the IP and browser with a secret that changes every day, so nobody can be followed across days. Bots, link previews and browsers that send Do Not Track / Global Privacy Control are skipped. Switch off with `ANALYTICS=off`; run `flask prune-stats` now and then to drop rows older than `ANALYTICS_KEEP_DAYS`.
+
+## Search engines and sharing
+
+Every page has a canonical link, Open Graph and Twitter share cards, and JSON-LD (the studio on the homepage, each case study as a creative work). `/sitemap.xml` and `/robots.txt` are generated from the published site and never mention the admin path. Set the site address under Page text › Search & sharing (or `SITE_URL`) so share cards and the sitemap use the real domain.
+
+## Hosting the public site on Netlify
+
+The public site can be served as plain files from Netlify, while this Flask app (admin, database, uploads, booking form, stats) runs on any small server. Nothing is deployed by this repo; this is how it fits together:
+
+1. Host the Flask app somewhere with a disk (for SQLite and uploads), e.g. `https://studio-api.example.com`. Set `SITE_URL=https://your-netlify-domain` and `PUBLIC_API_URL=https://studio-api.example.com` there.
+2. Edit in the admin and press **Publish**.
+3. Export the published site: run `flask export-static --out site` on the server (or download "Static site (.zip)" from Backup in the admin and unzip it into `site/`).
+4. Commit the `site/` folder and push to GitHub.
+5. In Netlify, connect the GitHub repo with **Base directory** `site`, no build command. `site/netlify.toml` sets the publish folder and security headers. Netlify rebuilds on every push.
+
+On the static site the booking form posts to `PUBLIC_API_URL/book` (with CORS for your Netlify domain), visitor files go to the Flask server, and page views and video plays are sent there too, so Requests and Stats in the admin keep working. Videos and images are copied into `site/media/`; GitHub refuses files over 100 MB, so keep full videos under that or link them from a video host.
+
+You can also drag the zip onto Netlify's "Deploy manually" page; it then uses the `_headers` file in the zip.
+
+## Project layout
+
+```
+jupira/
+  __init__.py        app factory
+  config.py          settings from environment variables
+  models.py          database tables
+  content.py         editable page text: keys, defaults, sample content
+  security.py        argon2, TOTP, security headers
+  storage.py         file storage (local folder)
+  media.py           uploading, finding and deleting files
+  site.py            layout, draft/publish snapshots, version history
+  mailer.py          email alerts (SMTP)
+  analytics.py       cookie-free visitor stats
+  static_export.py   the static copy of the site for Netlify
+  public/            the portfolio page and booking endpoint
+  admin/             the hidden dashboard (routes, control = layout/publish/backup, leads = requests/stats)
+  templates/         Jinja templates (public/index.html is the design)
+  static/            site.css and site.js from the design, admin styles
+migrations/          Alembic migrations
+tests/               pytest
+```
+
+## Tests
+
+```bash
+pytest
+```

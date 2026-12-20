@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import field %}
+{% block title %}Sign in{% endblock %}
+{% block main_class %}auth{% endblock %}
+{% block content %}
+<form method="post" class="card narrow" autocomplete="off">
+  <div class="logo center"><span class="ring"></span><span class="wm">JUPIRA<small>STUDIO</small></span></div>
+  <h1>Sign in</h1>
+  {{ form.csrf_token }}
+  {{ field(form.username) }}
+  {{ field(form.password) }}
+  <div class="fld{{ ' bad' if form.code.errors }}">
+    {{ form.code.label() }}
+    {{ form.code(inputmode="numeric", autocomplete="one-time-code", maxlength=7, placeholder="123 456") }}
+    <small>The 6-digit code from your authenticator app.</small>
+  </div>
+  <button class="btn wide">Sign in</button>
+</form>
+{% endblock %}

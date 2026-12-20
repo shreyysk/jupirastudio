@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>{% block title %}Admin{% endblock %} · Jupira Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ asset('css/admin.css') }}">
+</head>
+<body>
+{% if current_user.is_authenticated %}
+<header class="top">
+  <a href="{{ url_for('admin.dashboard') }}" class="logo"><span class="ring"></span><span class="wm">JUPIRA<small>ADMIN</small></span></a>
+  <nav>
+    {% set ep = request.endpoint %}
+    <a href="{{ url_for('admin.dashboard') }}" class="{{ 'on' if ep == 'admin.dashboard' }}">Overview</a>
+    {% for key, label in [('works','Works'),('clients','Clients'),('reviews','Reviews'),('steps','Process')] %}
+    <a href="{{ url_for('admin.item_list', section=key) }}" class="{{ 'on' if request.view_args and request.view_args.get('section') == key }}">{{ label }}</a>
+    {% endfor %}
+    <a href="{{ url_for('admin.files') }}" class="{{ 'on' if ep and ep.startswith('admin.file') }}">Files</a>
+    <a href="{{ url_for('admin.page_text') }}" class="{{ 'on' if ep == 'admin.page_text' }}">Page text</a>
+    <a href="{{ url_for('admin.layout') }}" class="{{ 'on' if ep == 'admin.layout' }}">Layout</a>
+    <a href="{{ url_for('admin.requests_list') }}" class="{{ 'on' if ep and ep.startswith('admin.request') }}">Requests{% if unread_requests %} <span class="badge" title="Not opened yet">{{ unread_requests }}</span>{% endif %}</a>
+    <a href="{{ url_for('admin.stats') }}" class="{{ 'on' if ep and ep.startswith('admin.stats') }}">Stats</a>
+  </nav>
+  <div class="me">
+    <a href="{{ url_for('public.index') }}" target="_blank" rel="noopener">View site ↗</a>
+    <a href="{{ url_for('admin.account') }}">{{ current_user.username }}</a>
+    <form method="post" action="{{ url_for('admin.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link">Sign out</button></form>
+  </div>
+</header>
+<div class="statusbar {{ 'dirty' if unpublished else 'clean' }}">
+  <span class="dot"></span>
+  <span>{% if unpublished %}You have changes that are not live yet.{% else %}Everything you see here is live.{% endif %}</span>
+  <a href="{{ url_for('admin.preview') }}">Preview</a>
+  {% if unpublished %}
+  <form method="post" action="{{ url_for('admin.publish_now') }}" class="inline pubform">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path }}">
+    <input name="note" placeholder="What changed? (optional)" maxlength="200">
+    <button class="btn sm">Publish</button>
+  </form>
+  <form method="post" action="{{ url_for('admin.discard_draft') }}" class="inline" data-confirm="Throw away every change since the last publish?">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path }}">
+    <button class="link dim">Discard changes</button>
+  </form>
+  {% endif %}
+  <span class="spacer"></span>
+  <a href="{{ url_for('admin.versions') }}" class="{{ 'on' if ep and ep.startswith('admin.version') }}">History</a>
+  <a href="{{ url_for('admin.backup') }}" class="{{ 'on' if ep and ep.startswith('admin.backup') }}">Backup</a>
+</div>
+{% endif %}
+<main class="{% block main_class %}page{% endblock %}">
+  {% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}
+  <div class="flashes">{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}</div>
+  {% endif %}{% endwith %}
+  {% block content %}{% endblock %}
+</main>
+<script src="{{ asset('js/admin.js') }}"></script>
+</body>
+</html>
