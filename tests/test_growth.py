@@ -307,6 +307,11 @@ def test_export_static_site(tmp_path):
     assert (out / "work" / f"{slug}.html").exists() and (out / "reels" / "songs.html").exists()
     assert (out / "static" / "css" / "site.css").exists() and (out / "404.html").exists()
     assert "https://api.jupira.example" in (out / "netlify.toml").read_text()
+    vercel = json.loads((out / "vercel.json").read_text())
+    assert vercel["cleanUrls"] is True
+    everywhere = {h["key"]: h["value"] for h in vercel["headers"][0]["headers"]}
+    assert vercel["headers"][0]["source"] == "/(.*)" and everywhere["X-Frame-Options"] == "DENY"
+    assert "connect-src 'self' https://api.jupira.example;" in everywhere["Content-Security-Policy"]
     assert "https://jupira.example/sitemap.xml" in (out / "robots.txt").read_text()
     for f in out.rglob("*"):
         if f.is_file() and f.suffix in {".html", ".txt", ".xml", ".toml"}:

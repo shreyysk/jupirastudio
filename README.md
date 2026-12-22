@@ -137,6 +137,8 @@ The public site can be served as plain files from Netlify, while this Flask app 
 
 On the static site the booking form posts to `PUBLIC_API_URL/book` (with CORS for your Netlify domain), visitor files go to the Flask server, and page views and video plays are sent there too, so Requests and Stats in the admin keep working. Videos and images are copied into `site/media/`; GitHub refuses files over 100 MB, so keep full videos under that or link them from a video host.
 
+**Vercel instead of Netlify:** import the repo, set **Root Directory** to `site`, and leave everything else as it is. `site/vercel.json` carries the same headers and the addresses without `.html`.
+
 You can also drag the zip onto Netlify's "Deploy manually" page; it then uses the `_headers` file in the zip.
 
 ## Project layout
