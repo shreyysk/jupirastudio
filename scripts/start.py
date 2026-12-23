@@ -43,8 +43,7 @@ def main():
     if first_time:
         say("=" * 64)
         say(" First start: setting everything up. This takes 1-3 minutes.")
-        say(" At the end you choose an admin name and password, and scan a")
-        say(" QR code with an authenticator app on your phone.")
+        say(" At the end you choose an admin name and password.")
         say("=" * 64)
         r = subprocess.run([sys.executable, os.path.join("scripts", "setup.py")], env={**os.environ, "JUPIRA_FROM_START": "1"})
         if r.returncode != 0:

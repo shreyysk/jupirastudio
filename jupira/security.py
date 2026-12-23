@@ -1,11 +1,4 @@
-"""Passwords (argon2id), authenticator codes (TOTP) and security headers."""
-import base64
-import io
-import time
-
-import pyotp
-import qrcode
-import qrcode.image.svg
+"""Passwords (argon2id) and security headers."""
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 
@@ -32,40 +25,6 @@ def password_needs_rehash(stored_hash):
         return _hasher.check_needs_rehash(stored_hash)
     except InvalidHashError:
         return True
-
-
-def new_totp_secret():
-    return pyotp.random_base32()
-
-
-def totp_uri(secret, username, issuer):
-    return pyotp.TOTP(secret).provisioning_uri(name=username, issuer_name=issuer)
-
-
-def qr_data_uri(text):
-    """The text as a QR code picture, ready for <img src>."""
-    buf = io.BytesIO()
-    qrcode.make(text, image_factory=qrcode.image.svg.SvgPathFillImage, border=2).save(buf)
-    return "data:image/svg+xml;base64," + base64.b64encode(buf.getvalue()).decode()
-
-
-def check_totp(secret, code, last_step=None, now=None):
-    """Return the matched time-step if `code` is valid and not reused, else None.
-
-    Accepts one step (30 s) of clock drift either way.
-    """
-    code = (code or "").replace(" ", "").strip()
-    if not secret or not code.isdigit() or len(code) != 6:
-        return None
-    totp = pyotp.TOTP(secret)
-    now = time.time() if now is None else now
-    current = int(now // totp.interval)
-    for step in (current, current - 1, current + 1):
-        if last_step is not None and step <= last_step:
-            continue
-        if totp.verify(code, for_time=step * totp.interval):
-            return step
-    return None
 
 
 CSP = "; ".join([

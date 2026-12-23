@@ -1,5 +1,3 @@
-import pyotp
-
 from jupira.config import normalize_prefix
 from jupira.extensions import limiter
 from jupira.models import Work
@@ -29,22 +27,6 @@ def test_prefix_rules():
 def test_admin_off_without_prefix():
     app = make_app(ADMIN_URL_PREFIX=None)
     assert app.test_client().get(f"{PREFIX}/login").status_code == 404
-
-
-def test_login_needs_password_and_code(client, admin):
-    assert login(client, admin, password="wrong-password-123").status_code == 200
-    assert login(client, admin, code="000000").status_code == 200
-    assert client.get(f"{PREFIX}/").status_code == 404
-    resp = login(client, admin)
-    assert resp.status_code == 302
-    assert client.get(f"{PREFIX}/").status_code == 200
-
-
-def test_code_cannot_be_reused(app, admin):
-    code = pyotp.TOTP(admin["secret"]).now()
-    c1, c2 = app.test_client(), app.test_client()
-    assert login(c1, admin, code=code).status_code == 302
-    assert login(c2, admin, code=code).status_code == 200  # replay refused
 
 
 def test_session_cookie_settings(app):
@@ -91,7 +73,7 @@ def test_logout(logged_in):
 def test_csrf_is_enforced():
     app = make_app(WTF_CSRF_ENABLED=True)
     c = app.test_client()
-    assert c.post(f"{PREFIX}/login", data={"username": "a", "password": "b", "code": "123456"}).status_code == 400
+    assert c.post(f"{PREFIX}/login", data={"username": "a", "password": "b"}).status_code == 400
     assert c.post("/book", json={"name": "x"}).status_code == 400
 
 
@@ -100,7 +82,7 @@ def test_login_is_rate_limited(admin):
     with app.app_context():
         limiter.reset()
     c = app.test_client()
-    codes = [c.post(f"{PREFIX}/login", data={"username": "x", "password": "y", "code": "123456"}).status_code
+    codes = [c.post(f"{PREFIX}/login", data={"username": "x", "password": "y"}).status_code
              for _ in range(4)]
     assert codes[-1] == 429
     with app.app_context():

@@ -1,35 +1,29 @@
 """Things needed on a free host: no shell, no mail ports."""
 import json
-import re
 
-import pyotp
 
 from .conftest import PREFIX, make_app
 
 from jupira.models import AdminUser, Work
 
-GOOD = {"username": "Boss", "password": "a-long-enough-password", "repeat": "a-long-enough-password"}
+GOOD = {"username": "Boss", "email": "Boss@Example.com", "password": "a-long-enough-password", "repeat": "a-long-enough-password"}
 
 
 def test_first_admin_page(tmp_path):
     app = make_app(UPLOAD_FOLDER=str(tmp_path / "u"), ADMIN_SETUP=True)
     client = app.test_client()
-    page = client.get(f"{PREFIX}/setup").get_data(as_text=True)
-    assert "data:image/svg+xml;base64," in page
-    secret = re.search(r"<code>([A-Z2-7]{32})</code>", page).group(1)
-    code = pyotp.TOTP(secret).now()
-    wrong = f"{(int(code) + 1) % 10**6:06d}"
-    assert client.post(f"{PREFIX}/setup", data={**GOOD, "code": wrong}).status_code == 200
-    assert client.post(f"{PREFIX}/setup", data={**GOOD, "repeat": "other", "code": code}).status_code == 200
+    assert client.get(f"{PREFIX}/setup").status_code == 200
+    assert client.post(f"{PREFIX}/setup", data={**GOOD, "repeat": "other"}).status_code == 200
+    assert client.post(f"{PREFIX}/setup", data={**GOOD, "email": "nope"}).status_code == 200
     with app.app_context():
         assert AdminUser.query.count() == 0
-    assert client.post(f"{PREFIX}/setup", data={**GOOD, "code": code}).status_code == 302
-    login = client.post(f"{PREFIX}/login", data={"username": "boss", "password": GOOD["password"], "code": code})
+    assert client.post(f"{PREFIX}/setup", data=GOOD).status_code == 302
+    login = client.post(f"{PREFIX}/login", data={"username": "boss@example.com", "password": GOOD["password"]})
     assert login.status_code == 302
     # Closed for good once an admin exists.
     other = app.test_client()
     assert other.get(f"{PREFIX}/setup").status_code == 404
-    assert other.post(f"{PREFIX}/setup", data={**GOOD, "code": code}).status_code == 404
+    assert other.post(f"{PREFIX}/setup", data=GOOD).status_code == 404
 
 
 def test_first_admin_page_is_off_by_default(client):

@@ -3,6 +3,7 @@
 {% block title %}Overview{% endblock %}
 {% block content %}
 <h1>Overview</h1>
+{% if not current_user.email %}<div class="flashes"><div class="flash">Your account has no email yet, so a forgotten password can't be reset. <a href="{{ url_for('admin.account') }}#your-email">Add one →</a></div></div>{% endif %}
 <div class="stats">
   <a class="stat" href="{{ url_for('admin.requests_list', status='new') }}"><b>{{ counts.new_requests }}</b>new requests</a>
   <a class="stat" href="{{ url_for('admin.item_list', section='works') }}"><b>{{ counts.works }}</b>works</a>

@@ -57,7 +57,8 @@ class Config:
 
     # Admin lives under a hidden prefix. No prefix set = no admin routes at all.
     ADMIN_URL_PREFIX = normalize_prefix(os.environ.get("ADMIN_URL_PREFIX"))
-    TOTP_ISSUER = os.environ.get("TOTP_ISSUER", "Jupira Studio")
+    # Given to the only admin on startup if they have no email yet, so "Forgot password?" works for them.
+    ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "").strip()
 
     # Turns on the one-time "first admin" page at <prefix>/setup. It only works while no admin exists.
     ADMIN_SETUP = _bool("ADMIN_SETUP", False)
@@ -71,7 +72,14 @@ class Config:
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = _bool("SESSION_COOKIE_SECURE", ENV_NAME == "production")
     SESSION_REFRESH_EACH_REQUEST = True
-    REMEMBER_COOKIE_DURATION = timedelta(seconds=0)
+    REMEMBER_COOKIE_DURATION = timedelta(seconds=0)  # Flask-Login's own cookie is not used
+    # "Remember this device" keeps a browser signed in this long (see accounts.py).
+    REMEMBER_DEVICE_DAYS = int(os.environ.get("REMEMBER_DEVICE_DAYS", "30"))
+    # Emailed codes work this long.
+    CODE_MINUTES = 10
+    # This many wrong passwords in a row pause the account, whichever address they come from.
+    LOGIN_MAX_FAILURES = int(os.environ.get("LOGIN_MAX_FAILURES", "10"))
+    LOGIN_LOCK_MINUTES = int(os.environ.get("LOGIN_LOCK_MINUTES", "15"))
 
     # Static files are linked with a version stamp (see asset()), so they can be cached for a year.
     SEND_FILE_MAX_AGE_DEFAULT = 60 * 60 * 24 * 365
@@ -153,4 +161,5 @@ class TestConfig(Config):
     STORAGE_LIMIT_GB = 0
     MAIL_SERVER = ""
     RESEND_API_KEY = ""
+    ADMIN_EMAIL = ""
     MAIL_ALERT_TO = []
