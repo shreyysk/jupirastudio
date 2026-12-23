@@ -12,8 +12,8 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 /* ---------- JUPITER: 3D sphere you can spin, lit by a moon you can move ---------- */
 (function(){
   if(!document.getElementById('jup'))return;
-  const cv=document.getElementById('jup'), box=document.getElementById('planet'), moon=document.getElementById('moon'),
-        pbox=box.parentElement, orbit=pbox.querySelector('.orbit'), hint=document.getElementById('dragHint');
+  const cv=document.getElementById('jup'), box=document.getElementById('planet'), 
+        pbox=box.parentElement, moons=[...pbox.querySelectorAll('.moon')], orbit=pbox.querySelector('.orbit'), hint=document.getElementById('dragHint');
   const ctx=cv.getContext('2d');
   // ---- texture (equirectangular) ----
   const TW=512, TH=256, tex=new Float32Array(TW*TH*3);
@@ -66,12 +66,15 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
     const c=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
     return [a[0],b[0],c[0],a[1],b[1],c[1],a[2],b[2],c[2]];}
   function spin(w){const R=rotM(w); if(R)M=ortho(mul(R,M));}
-  // ---- moon (the light) ----
+  // ---- the two founders' moons, always opposite each other; the one touched last is the light ----
+  let lead=0, lightOff=0;
   let glowKey='', phi=-.75, omega=(2*Math.PI)/(18*60), mDrag=false, mLast=0, mT=0;   // angle, angular speed per frame
   const MBASE=(2*Math.PI)/(18*60);
   function orbitR(){return orbit.clientWidth/2}
-  function placeMoon(){const r=orbitR();moon.style.transform=`translate(${Math.cos(phi)*r}px,${Math.sin(phi)*r}px)`;}
-  function light(){const L=[Math.cos(phi),Math.sin(phi),.45],l=Math.hypot(...L);return [L[0]/l,L[1]/l,L[2]/l];}
+  function placeMoon(){const r=orbitR();moons.forEach((el,i)=>{const x=Math.cos(phi+i*Math.PI), y=Math.sin(phi+i*Math.PI);
+    el.style.transform=`translate(${x*r}px,${y*r}px)`; el.style.setProperty('--in',x*-16+'px'); el.classList.toggle('low',y>0);});}
+  function lightFrom(i){lead=i;still=false;moons.forEach((el,k)=>el.classList.toggle('lit',k===i));}
+  function light(){const a=phi+lightOff, L=[Math.cos(a),Math.sin(a),.45],l=Math.hypot(...L);return [L[0]/l,L[1]/l,L[2]/l];}
   // ---- draw ----
   function draw(){
     const d=img.data; d.fill(0);
@@ -105,6 +108,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
     raf=visible?requestAnimationFrame(loop):0;   // nothing runs while the planet is off screen
     // steps of 1/60 s, so it spins at the same speed on 60, 90 and 120 Hz screens
     const f=prev?Math.min(3,(now-prev)/16.667):1; prev=now;
+    lightOff+=(lead*Math.PI-lightOff)*(REDUCE?1:1-Math.pow(.93,f));
     if(REDUCE&&!pDrag&&!mDrag&&Math.hypot(...W)<=BASE*1.5&&Math.abs(omega)<=MBASE*1.5){placeMoon();if(!still){draw();still=true}return}
     still=false;
     if(!pDrag){
@@ -144,16 +148,26 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
   box.addEventListener('pointerup',endP); box.addEventListener('pointercancel',endP);
   // ---- drag the moon around its orbit ----
   function angleAt(e){const r=pbox.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2));}
-  moon.addEventListener('pointerdown',e=>{e.stopPropagation();mDrag=true;moon.classList.add('drag');moon.setPointerCapture(e.pointerId);mLast=angleAt(e);mT=performance.now();omega=0;hideHint()});
-  moon.addEventListener('pointermove',e=>{
-    if(!mDrag)return;
-    const a=angleAt(e), now=performance.now(); let da=a-mLast;
-    if(da>Math.PI)da-=2*Math.PI; if(da<-Math.PI)da+=2*Math.PI;
-    phi+=da; omega=da/(Math.max(8,now-mT)/16.7); mLast=a; mT=now;
+  moons.forEach((moon,i)=>{
+    let far=0;   // how far this press has moved: a drag moves the light, a click opens the founder's profile
+    let px=0,py=0;
+    moon.addEventListener('pointerenter',()=>{if(!mDrag)lightFrom(i)});
+    moon.addEventListener('focus',()=>lightFrom(i));
+    moon.addEventListener('dragstart',e=>e.preventDefault());
+    moon.addEventListener('click',e=>{if(far>6)e.preventDefault();far=0});
+    moon.addEventListener('pointerdown',e=>{if(e.button)return;e.stopPropagation();mDrag=true;far=0;px=e.clientX;py=e.clientY;lightFrom(i);moon.classList.add('drag');moon.setPointerCapture(e.pointerId);mLast=angleAt(e);mT=performance.now();omega=0});
+    moon.addEventListener('pointermove',e=>{
+      if(!mDrag)return;
+      far=Math.max(far,Math.hypot(e.clientX-px,e.clientY-py)); if(far<=6)return;
+      hideHint();
+      const a=angleAt(e), now=performance.now(); let da=a-mLast;
+      if(da>Math.PI)da-=2*Math.PI; if(da<-Math.PI)da+=2*Math.PI;
+      phi+=da; omega=da/(Math.max(8,now-mT)/16.7); mLast=a; mT=now;
+    });
+    const endM=()=>{if(!mDrag)return;mDrag=false;moon.classList.remove('drag');
+      if(Math.abs(omega)<1e-4)omega=MBASE; omega=Math.max(-.15,Math.min(.15,omega));};
+    moon.addEventListener('pointerup',endM); moon.addEventListener('pointercancel',endM);
   });
-  const endM=()=>{if(!mDrag)return;mDrag=false;moon.classList.remove('drag');
-    if(Math.abs(omega)<1e-4)omega=MBASE; omega=Math.max(-.15,Math.min(.15,omega));};
-  moon.addEventListener('pointerup',endM); moon.addEventListener('pointercancel',endM);
   placeMoon();
   addEventListener('resize',()=>{ still=false; placeMoon(); if(N&&box.clientWidth!==box0)setup(); });
 })();

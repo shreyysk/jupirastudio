@@ -1,11 +1,11 @@
 /* The end of the page: Jupiter turns slowly, and the two moons can be picked up and placed on it.
+   A click on a moon opens that founder's profile.
    A placed moon sticks to its spot and rides along. What leaves on one side comes back on the other. */
 (function () {
   "use strict";
   const scene = document.querySelector('.jup'); if (!scene) return;
   const canvas = scene.querySelector('canvas'), g = canvas.getContext('2d');
   const moons = [...scene.querySelectorAll('.jmoon')].map((el, i) => ({ el, side: i ? 1 : -1, state: 'float' }));
-  const hint = scene.querySelector('.jhint');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const SPEED = 16, TOP = 150, TAU = Math.PI * 2;         // px a second at the edge; where the planet starts
   let W, H, R, LOOP, dpr, tex, texTop, turn = 0, last = 0, clock = 0, visible = false, raf = 0;
@@ -133,25 +133,28 @@
     m.u = p.u;
     if (p.d < 0) { m.from = p.d; m.to = 2; m.d = p.d; m.t0 = clock; m.state = 'fall'; }     // let go in the sky: it comes down
     else { m.d = p.d; m.state = 'stuck'; }
-    if (hint) hint.classList.add('gone');
   }
   const limit = (x, y) => [Math.min(W - 18, Math.max(18, x)), Math.min(H - 20, Math.max(40, y))];
 
   moons.forEach(m => {
-    const grab = m.el; let ox, oy;
+    const grab = m.el; let ox, oy, downX, downY, moved = false;
     grab.addEventListener('pointerdown', e => {
       if (e.button) return;
       grab.setPointerCapture(e.pointerId);
       const r = scene.getBoundingClientRect();
-      ox = m.x - (e.clientX - r.left); oy = m.y - (e.clientY - r.top); m.state = 'drag'; grab.classList.add('held');
+      ox = m.x - (e.clientX - r.left); oy = m.y - (e.clientY - r.top); m.was = m.state; m.state = 'drag'; moved = false; downX = e.clientX; downY = e.clientY; grab.classList.add('held');
     });
     grab.addEventListener('pointermove', e => {
       if (m.state !== 'drag') return;
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) moved = true;
+      if (!moved) return;
       const r = scene.getBoundingClientRect();
       [m.x, m.y] = limit(e.clientX - r.left + ox, e.clientY - r.top + oy);
     });
-    const drop = () => { if (m.state !== 'drag') return; grab.classList.remove('held'); place(m, m.x, m.y); };
+    const drop = () => { if (m.state !== 'drag') return; grab.classList.remove('held'); if (moved) place(m, m.x, m.y); else m.state = m.was; };
     grab.addEventListener('pointerup', drop); grab.addEventListener('pointercancel', drop);
+    grab.addEventListener('dragstart', e => e.preventDefault());
+    grab.addEventListener('click', e => { if (moved) e.preventDefault(); moved = false; });   // a drag places the moon, a click opens the profile
     grab.addEventListener('keydown', e => {
       const k = { ArrowLeft: [-14, 0], ArrowRight: [14, 0], ArrowUp: [0, -14], ArrowDown: [0, 14] }[e.key];
       if (!k) return;

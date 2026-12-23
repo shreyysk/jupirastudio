@@ -1,6 +1,7 @@
 {% include "public/_head.html" %}
 <body class="sub reels-page ready">
 {% include "public/_nav.html" %}
+{% from "public/_founders.html" import founders, founder_links with context %}
 <main class="reels" id="reels">
   <div class="reel-bar">
     <h1>{{ s.reels_title }}</h1>
@@ -29,7 +30,7 @@
   {% else %}
   <p class="empty-work">Nothing here yet.</p>
   {% endfor %}
-  <section class="reel end"><div><h2>{{ s.footer_title|rich }}</h2><a href="{{ book_href }}" class="btn">Book Now</a></div></section>
+  <section class="reel end"><div><h2>{{ s.footer_title|rich }}</h2><a href="{{ book_href }}" class="btn">Book Now</a>{{ founder_links("Made in the orbit of two moons.") }}</div></section>
 </main>
 <script src="{{ asset('js/pages.js') }}"></script>
 </body>
