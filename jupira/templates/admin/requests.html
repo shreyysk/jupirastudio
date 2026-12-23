@@ -18,14 +18,14 @@
 </div>
 <section class="card flush">
 {% if items %}
-<table class="requests"><thead><tr><th>When</th><th>Name</th><th>Contact</th><th>Type</th><th>Budget</th><th>Follow up</th><th>Status</th></tr></thead><tbody>
+<table class="requests stack"><thead><tr><th>When</th><th>Name</th><th>Contact</th><th>Type</th><th>Budget</th><th>Follow up</th><th>Status</th></tr></thead><tbody>
 {% for r in items %}
-<tr class="{{ 'unread' if not r.read_at }}"><td>{{ r.created_at.strftime('%d %b %Y, %H:%M') }}</td>
-<td>{% if not r.read_at %}<span class="dot" title="Not opened yet"></span>{% endif %}<a href="{{ url_for('admin.request_view', item_id=r.id) }}">{{ r.name }}</a>{% if r.attachments %} <span class="muted" title="{{ r.attachments|length }} file(s)">📎</span>{% endif %}</td>
-<td>{{ r.contact_via }}: {{ (r.whatsapp if r.contact_via == 'WhatsApp' else r.email) or r.email or r.whatsapp }}</td>
-<td>{{ r.video_type }}</td><td>{{ r.budget }}</td>
-<td>{% if r.follow_up_on %}<span class="{{ 'due' if r.follow_up_on <= today and r.status not in ('won', 'closed') }}">{{ r.follow_up_on.strftime('%d %b') }}</span>{% else %}<span class="muted">–</span>{% endif %}</td>
-<td><form method="post" action="{{ url_for('admin.request_status', item_id=r.id) }}" class="quick-status">
+<tr class="{{ 'unread' if not r.read_at }}"><td data-label="When">{{ r.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+<td class="main">{% if not r.read_at %}<span class="dot" title="Not opened yet"></span>{% endif %}<a href="{{ url_for('admin.request_view', item_id=r.id) }}">{{ r.name }}</a>{% if r.attachments %} <span class="muted" title="{{ r.attachments|length }} file(s)">📎</span>{% endif %}</td>
+<td data-label="Contact">{{ r.contact_via }}: {{ (r.whatsapp if r.contact_via == 'WhatsApp' else r.email) or r.email or r.whatsapp }}</td>
+<td data-label="Type">{{ r.video_type }}</td><td data-label="Budget">{{ r.budget }}</td>
+<td data-label="Follow up">{% if r.follow_up_on %}<span class="{{ 'due' if r.follow_up_on <= today and r.status not in ('won', 'closed') }}">{{ r.follow_up_on.strftime('%d %b') }}</span>{% else %}<span class="muted">–</span>{% endif %}</td>
+<td data-label="Status"><form method="post" action="{{ url_for('admin.request_status', item_id=r.id) }}" class="quick-status">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path }}">
   <select name="status" aria-label="Status for {{ r.name }}" data-autosubmit class="s-{{ r.status|replace(' ','-') }}">
   {% for st in statuses %}<option value="{{ st }}" {{ 'selected' if st == r.status }}>{{ st }}</option>{% endfor %}

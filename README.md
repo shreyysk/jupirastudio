@@ -48,6 +48,7 @@ flask run
 | `flask reset-2fa NAME` | New authenticator key, e.g. after a lost phone. |
 | `flask set-active NAME false` | Turn an admin account off (`true` turns it back on). |
 | `flask seed` | Fill empty tables with the sample content from the design. |
+| `flask sample-content` | Add labelled sample works, case studies, clients and reviews to the draft, to check the design (`--remove` takes them out). Also a button on the admin's Overview page. |
 | `flask admin-url` | Print the admin login path. |
 | `flask publish` | Publish the current draft (what the admin's Publish button does). |
 | `flask make-image-sizes` | Remake the small WebP copies of every uploaded image. |

@@ -14,7 +14,7 @@
 {% if current_user.is_authenticated %}
 <header class="top">
   <a href="{{ url_for('admin.dashboard') }}" class="logo"><span class="ring"></span><span class="wm">JUPIRA<small>ADMIN</small></span></a>
-  <nav>
+  <nav aria-label="Admin">
     {% set ep = request.endpoint %}
     <a href="{{ url_for('admin.dashboard') }}" class="{{ 'on' if ep == 'admin.dashboard' }}">Overview</a>
     {% for key, label in [('works','Works'),('clients','Clients'),('reviews','Reviews'),('steps','Process')] %}
@@ -39,7 +39,7 @@
   {% if unpublished %}
   <form method="post" action="{{ url_for('admin.publish_now') }}" class="inline pubform">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path }}">
-    <input name="note" placeholder="What changed? (optional)" maxlength="200">
+    <input name="note" placeholder="What changed? (optional)" aria-label="What changed?" maxlength="200">
     <button class="btn sm">Publish</button>
   </form>
   <form method="post" action="{{ url_for('admin.discard_draft') }}" class="inline" data-confirm="Throw away every change since the last publish?">

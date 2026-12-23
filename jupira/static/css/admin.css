@@ -160,3 +160,95 @@ ul.plain{list-style:none;padding:0;margin:0}ul.plain li{padding:6px 0;border-bot
 .toplist .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .toplist .meter{height:6px;background:var(--s2,rgba(255,255,255,.06));border-radius:4px;overflow:hidden}
 .toplist .meter i{display:block;height:100%;background:var(--sage)}
+
+/* ---------- every screen size ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+a,button,input,select,textarea,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.btn,.top nav a,.filters a,.tag.toggle,.stat,.file-card,.devices button,.mv,.fld input,.fld textarea,.fld select,.dropzone{transition:background-color .2s,border-color .2s,color .2s,transform .2s}
+.btn:active{transform:scale(.97)}
+:focus-visible{outline:2px solid var(--sand);outline-offset:2px}
+.two-col>*,.grid-2>*,.fld{min-width:0}
+.facts{grid-template-columns:120px minmax(0,1fr)}
+.facts dd,.pre,.files-list,ul li,.flash,h1{overflow-wrap:anywhere}
+.grid-2{grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+.btns{flex-wrap:wrap}
+td.actions{display:table-cell}
+.page>p{margin-bottom:14px}
+.chart{gap:clamp(0px,.15vw,2px)}.chart .col{min-width:0}
+.searchbar input,.quick-status select{background:var(--s2);border:1px solid var(--line);color:var(--text);font:inherit}
+.searchbar input{border-radius:30px;padding:9px 16px;font-size:14px;min-width:0}
+.only-phone{display:none}
+.frame-wrap{overflow:hidden}
+.frame-box{overflow:hidden;transition:width .35s}
+.frame-box iframe{transform-origin:0 0;transition:none;display:block;max-width:none}
+.grip{display:inline-block;touch-action:none}
+@view-transition{navigation:auto}
+
+/* the menu no longer fits on one line: it becomes a row you can swipe, and the publish bar stays on top */
+@media (max-width:1320px){
+  .top{position:static;padding-bottom:8px;gap:8px 20px;justify-content:space-between}
+  .top nav{order:3;flex:1 0 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;margin:0 -28px;padding:4px 28px}
+  .top nav::-webkit-scrollbar{display:none}
+  .top nav a{flex:none}
+  .statusbar{top:0}
+}
+@media (max-width:900px){
+  .statusbar{padding:8px 16px;gap:8px 14px}
+  .top{padding:12px 16px 6px}.top nav{margin:0 -16px;padding:4px 16px}
+  .page{padding:22px 16px 70px}
+  h1{font-size:26px;margin-bottom:16px}
+}
+@media (max-width:760px){
+  .row-head{flex-wrap:wrap;gap:4px 16px;margin-bottom:14px}.row-head h1,.row-head h2{margin-bottom:6px}
+  .card{padding:20px 18px;border-radius:14px}
+  .stats{grid-template-columns:repeat(2,1fr);gap:10px}.stat{padding:14px}.stat b{font-size:26px}
+  .statusbar .spacer{display:none}
+  .statusbar .dot+span{flex:1 1 calc(100% - 40px)}
+  .pubform{display:flex;flex:1 1 100%;order:9}.pubform input{flex:1;width:auto;min-width:0}
+  .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 16px;padding:2px 16px;overscroll-behavior-x:contain}
+  .filters::-webkit-scrollbar{display:none}.filters a{flex:none;white-space:nowrap}
+  .row-head .filters{max-width:none;flex:1 1 100%}
+  .facts{grid-template-columns:92px minmax(0,1fr)}
+  .file-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .media-slot{padding:14px 14px 2px;min-width:0}
+  .media-slot .current{flex-wrap:wrap}
+  .toplist li{grid-template-columns:minmax(0,1.6fr) .8fr auto}
+  .savebar .btn{width:100%;justify-content:center}
+  .frame-wrap{padding:8px}
+  .only-phone{display:inline}
+}
+@media (max-width:900px){
+  /* tables turn into cards */
+  .card.flush{overflow:visible}
+  table.stack,table.stack tbody{display:block}
+  table.stack thead{display:none}
+  table.stack tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:16px;border-bottom:1px solid var(--line)}
+  table.stack tr:last-child{border-bottom:0}
+  .card:not(.flush) table.stack tr{padding:14px 0}
+  table.stack td{display:block;padding:0;border:0;overflow-wrap:anywhere;min-width:0;width:auto}
+  table.stack td.main{flex:1 1 calc(100% - 200px);font-size:16px;color:var(--text)}
+  table.stack td[data-label]:before{content:attr(data-label);display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:3px}
+  table.stack.requests td.main,.card:not(.flush) table.stack td.main{flex-basis:100%;order:-1}
+  table.stack td.actions{display:flex;flex:1 1 100%;gap:8px;white-space:normal}
+  table.stack td.actions>*{margin:0}
+  table.stack td.thumb+td.main{flex-basis:100%}
+}
+/* fingers: bigger targets, and no zoom when a field is tapped on iPhone */
+@media (pointer:coarse){
+  .btn,.top nav a,.filters a,.devices button{min-height:44px;display:inline-flex;align-items:center}
+  .btn.sm{min-height:42px;padding:8px 16px}
+  .mv{width:40px;height:40px;font-size:16px;border-color:var(--line)}.updown{gap:6px}
+  .grip{font-size:22px;padding:10px}
+  .grip-col{width:auto}
+  .link,.linklike,.me a,.statusbar a,.devices a,.crumb a,.row-head>a:not(.btn),.toggle,td a:not(.btn){position:relative}
+  .link:after,.linklike:after,.me a:after,.statusbar a:after,.devices a:after,.crumb a:after,.row-head>a:not(.btn):after,.toggle:after,td a:not(.btn):after{content:"";position:absolute;inset:-13px -6px}
+  button.tag.toggle{padding:7px 14px}
+  .top .logo{padding:10px 0}
+  .fld input:not([type=checkbox]):not([type=radio]),.fld textarea,.fld select,.searchbar input,.pubform input,.quick-status select,input.copy{font-size:16px;min-height:46px}
+  .fld.check label,.radio,.switch{min-height:44px}
+  .fld.check input,.switch input,.radio input{width:22px;height:22px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  @view-transition{navigation:none}
+}

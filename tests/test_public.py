@@ -56,3 +56,17 @@ def test_booking_honeypot_is_silently_dropped(app, client):
     assert resp.status_code == 200
     with app.app_context():
         assert BookingRequest.query.count() == 0
+
+
+def test_phone_menu_and_light_first_load(client, app):
+    from jupira.sample import load_samples
+    from jupira.site import publish
+    with app.app_context():
+        load_samples()
+        publish("samples")
+    html = client.get("/").get_data(as_text=True)
+    assert 'id="menuBtn"' in html and 'aria-controls="navMenu"' in html and "js/nav.js" in html
+    # grid videos and their pictures are only named here; site.js loads them when they come near the screen
+    assert "data-poster=" in html and " poster=" not in html
+    reels = client.get("/reels").get_data(as_text=True)
+    assert reels.count(" poster=") == 1 and reels.count("data-poster=") > 1

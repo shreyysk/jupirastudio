@@ -54,6 +54,36 @@
       if (!dragging) return;
       dragging.classList.remove('dragging'); dragging = null; save();
     });
+    // Touch screens have no native row dragging: drag by the ⠿ handle.
+    const moveTo = y => {
+      const row = [...body.rows].find(r => { const b = r.getBoundingClientRect(); return r !== dragging && y >= b.top && y <= b.bottom; });
+      if (!row) return;
+      const box = row.getBoundingClientRect();
+      const ref = y < box.top + box.height / 2 ? row : row.nextSibling;
+      if (ref !== dragging && ref !== dragging.nextSibling) body.insertBefore(dragging, ref);
+    };
+    let finger = null, lastY = 0;
+    const edge = () => {  // near the top or bottom edge the page scrolls along
+      if (finger === null) return;
+      const step = lastY < 90 ? -8 : lastY > innerHeight - 90 ? 8 : 0;
+      if (step) { scrollBy(0, step); moveTo(lastY); }
+      requestAnimationFrame(edge);
+    };
+    body.addEventListener('pointerdown', e => {
+      const grip = e.target.closest('.grip');
+      if (!grip || e.pointerType === 'mouse' || finger !== null) return;
+      e.preventDefault();
+      finger = e.pointerId; lastY = e.clientY; dragging = grip.closest('tr');
+      dragging.draggable = false; dragging.classList.add('dragging');
+      requestAnimationFrame(edge);
+    });
+    // Listen on the window: moving the row in the page would end a captured pointer.
+    addEventListener('pointermove', e => { if (e.pointerId === finger) { lastY = e.clientY; moveTo(lastY); } });
+    const drop = e => {
+      if (e.pointerId !== finger) return;
+      finger = null; dragging.draggable = true; dragging.classList.remove('dragging'); dragging = null; save();
+    };
+    addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
     body.addEventListener('click', e => {
       const b = e.target.closest('button.mv'); if (!b) return;
       const row = b.closest('tr');
@@ -61,6 +91,12 @@
       if (b.dataset.dir === '1' && row.nextElementSibling) body.insertBefore(row.nextElementSibling, row);
       b.focus(); save();
     });
+  });
+
+  // ---------- menu and filter rows that scroll sideways: start with the current one in view ----------
+  document.querySelectorAll('.top nav, .filters').forEach(bar => {
+    const on = bar.querySelector('.on');
+    if (on) bar.scrollLeft += on.getBoundingClientRect().left - bar.getBoundingClientRect().left - (bar.clientWidth - on.offsetWidth) / 2;
   });
 
   // ---------- copy link ----------
@@ -119,9 +155,22 @@
   // ---------- preview: screen sizes and refresh ----------
   const frame = document.getElementById('previewFrame');
   if (frame) {
+    // Show the real screen width, scaled down when it does not fit here.
+    const wrap = frame.parentElement, box = document.createElement('div');
+    box.className = 'frame-box'; wrap.appendChild(box); box.appendChild(frame);
+    const fit = () => {
+      const cs = getComputedStyle(wrap), room = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const w = document.querySelector('.devices button.on[data-w]').dataset.w;
+      const want = w === '100%' ? Math.max(room, 1200) : parseFloat(w), k = Math.min(1, room / want), h = innerHeight * .78;
+      box.style.width = want * k + 'px'; box.style.height = h + 'px';
+      frame.style.width = want + 'px'; frame.style.height = h / k + 'px'; frame.style.transform = k < 1 ? `scale(${k})` : '';
+    };
+    let fitW = 0;
+    addEventListener('resize', () => { if (innerWidth !== fitW) { fitW = innerWidth; fit(); } });
+    fit();
     document.querySelectorAll('.devices button[data-w]').forEach(b => b.addEventListener('click', () => {
       document.querySelectorAll('.devices button[data-w]').forEach(x => x.classList.toggle('on', x === b));
-      frame.style.width = b.dataset.w;
+      fit();
     }));
     const reload = () => { try { frame.contentWindow.location.reload(); } catch (_) { frame.src = frame.src; } };
     document.getElementById('reloadPreview').addEventListener('click', reload);

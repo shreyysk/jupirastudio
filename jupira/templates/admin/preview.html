@@ -6,7 +6,7 @@
   <h1>{% if version %}Version {{ version.id }}{% else %}Preview of your draft{% endif %}</h1>
   <div class="devices" role="group" aria-label="Screen size">
     <button type="button" class="on" data-w="100%">Computer</button><button type="button" data-w="820px">Tablet</button><button type="button" data-w="390px">Phone</button>
-    <button type="button" id="reloadPreview" title="Reload">↻</button>
+    <button type="button" id="reloadPreview" title="Reload" aria-label="Reload">↻</button>
     <a href="{{ url_for('admin.preview_site', version=version.id if version else None) }}" target="_blank" rel="noopener">Open full screen ↗</a>
   </div>
 </div>

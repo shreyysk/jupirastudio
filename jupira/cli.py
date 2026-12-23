@@ -126,6 +126,17 @@ def register_cli(app):
                 publish("Starter content")
         click.echo("Added: " + ", ".join(added) if added else "Nothing to add; content already exists.")
 
+    @app.cli.command("sample-content")
+    @click.option("--remove", is_flag=True, help="Take the sample content out again.")
+    def sample_content(remove):
+        """Add labelled sample works, clients and reviews to the draft (or remove them)."""
+        from .sample import load_samples, remove_samples
+        if remove:
+            n, waiting = remove_samples()
+            click.echo(f"Removed {n} items." + (" Publish, then run this again to remove their files." if waiting else ""))
+        else:
+            click.echo("Sample content added to the draft." if load_samples() else "Already there.")
+
     @app.cli.command("publish")
     @click.option("--note", default="Published from the command line")
     def publish_cmd(note):
