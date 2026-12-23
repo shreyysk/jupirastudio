@@ -20,7 +20,7 @@
   <div class="case-media wrap fade-in" style="animation-delay:.55s">
     <div class="frame" style="background-image:linear-gradient(135deg,{{ palette[0] }},{{ palette[1] }} 60%,{{ palette[0] }})">
       {% if video %}
-      <video src="{{ video }}" controls playsinline preload="metadata"{% if poster %} poster="{{ poster }}"{% endif %}></video>
+      <video src="{{ video }}" controls controlslist="nodownload" disablepictureinpicture playsinline preload="metadata"{% if poster %} poster="{{ poster }}"{% endif %}></video>
       {% elif loop_src %}
       <video src="{{ loop_src }}" muted loop autoplay playsinline preload="metadata"{% if poster %} poster="{{ poster }}"{% endif %}></video>
       {% elif poster %}

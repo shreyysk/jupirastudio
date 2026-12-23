@@ -81,8 +81,6 @@ body.intro.ready #nav .links{opacity:1}
 .tile .shape{position:absolute;border-radius:50%;filter:blur(18px);opacity:.45;animation:float 8s ease-in-out infinite alternate}
 @keyframes float{to{transform:translate(60px,-20px) scale(1.2)}}
 .tile video,.tile .cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-/* the full video plays above the loop and the cover */
-.tile video.full{z-index:1}
 .tile .meta{position:absolute;left:14px;right:14px;bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;z-index:2}
 .tile .cat{font-size:10.5px;letter-spacing:.16em;font-weight:700;color:rgba(236,230,218,.9);text-transform:uppercase}
 .tile .ttl{font-size:13px;color:var(--text);margin-top:3px;font-weight:500;opacity:0;transform:translateY(6px);transition:.4s}
@@ -368,4 +366,47 @@ html[data-theme=light] .star{background:var(--sand)}
   *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
   .hero h1 .w span{transform:none}.fade-in{opacity:1}.rv-up{opacity:1;transform:none}
   @view-transition{navigation:none}
+}
+
+/* ---------- popup player (js/player.js) ---------- */
+html.jp-lock{overflow:hidden;scrollbar-gutter:stable}
+html.jp-lock:has(:fullscreen){scrollbar-gutter:auto}
+.jp{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:none;color:#ECE6DA;overflow:hidden}
+.jp::backdrop{background:none}
+.jp svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.jp :focus-visible{outline:2px solid #C8A97E;outline-offset:2px}
+.jp-veil{position:absolute;inset:0;background:rgba(14,13,12,.5);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);opacity:0;transition:opacity .3s}
+.jp.on .jp-veil{opacity:1}
+.jp-box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000;border-radius:18px;overflow:hidden;box-shadow:0 40px 120px rgba(0,0,0,.65);opacity:0;transition:opacity .22s}
+.jp.on .jp-box{opacity:1}
+.jp-box video{width:100%;height:100%;display:block;object-fit:contain;cursor:pointer}
+.jp-box:fullscreen{width:100%!important;height:100%!important;border-radius:0}
+.jp-box.fs{inset:0;width:100%!important;height:100%!important;transform:none;border-radius:0}
+.jp-x{position:absolute;right:12px;top:12px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(20,20,19,.65)}
+.jp-x:hover{background:#C8A97E;color:#1a1814}
+.jp-name{position:absolute;left:0;right:0;top:0;padding:18px 76px 50px 22px;background:linear-gradient(rgba(10,9,8,.7),transparent);pointer-events:none}
+.jp-name b{display:block;font:700 19px/1.25 Inter,sans-serif;letter-spacing:-.01em}
+.jp-name span{font-size:14px;color:#ddd5c5}
+.jp-name a{display:table;margin-top:6px;font-size:14px;color:#C8A97E;pointer-events:auto}
+.jp-name a[hidden]{display:none}
+.jp-ctl{position:absolute;left:0;right:0;bottom:0;padding:44px 12px 8px;display:flex;flex-wrap:wrap;align-items:center;gap:2px;background:linear-gradient(transparent,rgba(10,9,8,.82))}
+.jp-ctl button{width:46px;height:46px;border-radius:50%;display:grid;place-items:center}
+.jp-ctl button:hover{color:#C8A97E}
+.jp-ctl .jp-full{width:auto;border-radius:40px;padding:0 14px;display:flex;gap:8px;font-size:14px;font-weight:500}
+.jp-time{font-size:14px;font-variant-numeric:tabular-nums;padding:0 8px;margin-right:auto;white-space:nowrap}
+.jp-ctl input{flex:0 0 calc(100% - 20px);margin:0 10px;height:24px;-webkit-appearance:none;appearance:none;background:none;cursor:pointer}
+.jp-ctl input::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(90deg,#C8A97E var(--p,0%),rgba(236,230,218,.3) var(--p,0%))}
+.jp-ctl input::-moz-range-track{height:5px;border-radius:5px;background:linear-gradient(90deg,#C8A97E var(--p,0%),rgba(236,230,218,.3) var(--p,0%))}
+.jp-ctl input::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:#C8A97E;margin-top:-5px}
+.jp-ctl input::-moz-range-thumb{width:15px;height:15px;border:0;border-radius:50%;background:#C8A97E}
+.jp-name,.jp-ctl,.jp-x{transition:opacity .3s,background .25s,color .2s}
+.jp.idle .jp-name,.jp.idle .jp-ctl,.jp.idle .jp-x{opacity:0}
+.jp.idle .jp-name a{pointer-events:none}
+.jp.idle video{cursor:none}
+.jp-wait{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;border:3px solid rgba(236,230,218,.25);border-top-color:#C8A97E;animation:rot .9s linear infinite;opacity:0;pointer-events:none}
+.jp.load .jp-wait{opacity:1}
+.jp-err{position:absolute;left:20px;right:20px;top:50%;transform:translateY(-50%);text-align:center;color:#ECE6DA;pointer-events:none}
+@media (max-width:800px){
+  .jp-ctl .jp-full{width:46px;padding:0;justify-content:center}.jp-full span{display:none}
+  .jp-name b{font-size:16px}
 }

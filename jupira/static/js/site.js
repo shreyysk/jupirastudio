@@ -230,30 +230,37 @@ function goTo(id){
 }
 
 let timer=null;
-function startPlay(id){
+function startPlay(id,tile){
   const W=grid.getBoundingClientRect(), cx=W.left+W.width/2;
-  let tile=null,bd=1e9;
-  grid.querySelectorAll(`.tile[data-id="${id}"]`).forEach(t=>{const b=t.getBoundingClientRect();const d=Math.abs(b.left+b.width/2-cx);if(d<bd){bd=d;tile=t}});
+  let bd=1e9;
+  if(!tile) grid.querySelectorAll(`.tile[data-id="${id}"]`).forEach(t=>{const b=t.getBoundingClientRect();const d=Math.abs(b.left+b.width/2-cx);if(d<bd){bd=d;tile=t}});
+  const v=VIDEOS[id];
+  if(v.src){openFilm(id,tile);return}
   mode='play'; playing=tile; grid.classList.add('focus'); tile.classList.add('playing');
-  const v=VIDEOS[id], bar=tile.querySelector('.bar i');
+  const bar=tile.querySelector('.bar i');
   setHint(`Now playing: ${v.title} · ${v.client}`,true);
   if(window.jtrack) jtrack('play', v.title);
   if(caseLink){ if(v.page){caseLink.href=v.page;caseLink.textContent=DATA.caseLabel||'See the full story →';caseLink.hidden=false}else{caseLink.hidden=true} }
-  if(v.src){
-    const vid=document.createElement('video'); vid.src=v.src; vid.playsInline=true; vid.className='full';
-    tile.prepend(vid); vid.play().catch(()=>{});
-    vid.ontimeupdate=()=>bar.style.width=(vid.currentTime/vid.duration*100||0)+'%';
-    vid.onended=()=>stopPlay();
-  }else{
-    const t0=performance.now(), D=PLACEHOLDER_SECONDS*1000;
-    (function step(){ if(playing!==tile)return; const k=(performance.now()-t0)/D; bar.style.width=Math.min(100,k*100)+'%';
-      if(k>=1){stopPlay();return} timer=requestAnimationFrame(step) })();
-  }
+  const t0=performance.now(), D=PLACEHOLDER_SECONDS*1000;
+  (function step(){ if(playing!==tile)return; const k=(performance.now()-t0)/D; bar.style.width=Math.min(100,k*100)+'%';
+    if(k>=1){stopPlay();return} timer=requestAnimationFrame(step) })();
+}
+/* the full film opens in the popup (player.js); the wall waits behind it */
+let filmOpen=false;
+function openFilm(id,tile){
+  const v=VIDEOS[id], loop=tile.querySelector('video.loop');
+  mode='play'; filmOpen=true; setActiveIcon(v.cat);
+  grid.querySelectorAll('video.loop').forEach(l=>l.pause());
+  if(window.jtrack) jtrack('play', v.title);
+  jplayer.open({src:v.src,title:v.title,cat:[v.cat,v.client].filter(Boolean).join(' · '),poster:loop?loop.poster:'',page:v.page,pageLabel:DATA.caseLabel,
+    tall:!!loop&&loop.videoHeight>loop.videoWidth},tile,()=>{
+    filmOpen=false; stopPlay();
+    grid.querySelectorAll('video.loop').forEach(l=>{if(vio){vio.unobserve(l);vio.observe(l)}});   // the loops near the screen play again
+  });
 }
 function stopPlay(silent){
   if(timer)cancelAnimationFrame(timer);
-  if(playing){ const f=playing.querySelector('video.full'); if(f)f.remove();
-    playing.querySelector('.bar i').style.width='0'; playing.classList.remove('playing'); playing=null; }
+  if(playing){ playing.querySelector('.bar i').style.width='0'; playing.classList.remove('playing'); playing=null; }
   grid.classList.remove('focus'); seek=null; mode='run';
   if(caseLink && !silent) caseLink.hidden=true;
   if(!silent){ setHint(DEFAULT_HINT,false); setActiveIcon(null); }
@@ -304,7 +311,8 @@ grid.addEventListener('click',e=>{
   if(e.target.closest('.x')){e.stopPropagation();stopPlay();return}
   const t=e.target.closest('.tile'); if(!t)return;
   if(t.classList.contains('playing'))return;
-  goTo(+t.dataset.id);
+  const id=+t.dataset.id;
+  if(VIDEOS[id].src){stopPlay(true);startPlay(id,t)}else goTo(id);
 });
 
 /* dock */
@@ -326,10 +334,14 @@ new IntersectionObserver(es=>{onScreen=es[es.length-1].isIntersecting;if(onScree
 vio=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;
   if(e.isIntersecting){ if(v.dataset.poster){v.poster=v.dataset.poster;delete v.dataset.poster}
     if(REDUCE||SAVE&&v.poster)return;                       // the picture is enough
-    if(!v.src&&v.dataset.src)v.src=v.dataset.src; v.play().catch(()=>{}); } else if(v.src){ v.pause(); } }),{rootMargin:'300px'});
+    if(!v.src&&v.dataset.src)v.src=v.dataset.src; if(!filmOpen)v.play().catch(()=>{}); } else if(v.src){ v.pause(); } }),{rootMargin:'300px'});
 grid.querySelectorAll('video.loop').forEach(v=>vio.observe(v));
+/* the wall shows 10 seconds at most, even if a longer clip was uploaded */
+grid.addEventListener('timeupdate',e=>{ if(e.target.currentTime>=10) e.target.currentTime=0; },true);
+/* right-click offers "save video": not on our films */
+grid.addEventListener('contextmenu',e=>e.preventDefault());
 let lastW=innerWidth;
-window.addEventListener('resize',()=>{ if(innerWidth===lastW)return; lastW=innerWidth; stopPlay();measure() });   // phones resize when the address bar hides: ignore that
+window.addEventListener('resize',()=>{ if(innerWidth===lastW)return; lastW=innerWidth; if(filmOpen){measure();return} stopPlay();measure() });   // phones resize when the address bar hides: ignore that
 measure();
 }
 
