@@ -141,6 +141,20 @@ On the static site the booking form posts to `PUBLIC_API_URL/book` (with CORS fo
 
 You can also drag the zip onto Netlify's "Deploy manually" page; it then uses the `_headers` file in the zip.
 
+## The free setup (Cloudflare + Render + Neon)
+
+How jupirastudio.in is hosted, with nothing to pay:
+
+| Part | Where | Notes |
+|---|---|---|
+| Public pages (`site/`) | Cloudflare Pages | No build command, output folder `site`. `_headers` carries the security headers. |
+| Admin, booking form, stats | Render free web service | `render.yaml` holds the settings. Sleeps after 15 quiet minutes and takes about a minute to wake. |
+| Database | Neon free Postgres | |
+| Videos, images, visitor files | Cloudflare R2 | |
+| Email alerts | Resend (`RESEND_API_KEY`) | Render's free plan blocks the mail ports, so Gmail SMTP does not work there. |
+
+Render's free plan has no command line, so the first admin is made in the browser: with `ADMIN_SETUP=on`, open `<server><ADMIN_URL_PREFIX>/setup` once. The page closes as soon as an admin exists.
+
 ## Project layout
 
 ```

@@ -1,6 +1,6 @@
 from flask_wtf import FlaskForm
 from wtforms import BooleanField, DateField, IntegerField, PasswordField, SelectField, StringField, TextAreaField
-from wtforms.validators import URL, DataRequired, Length, NumberRange, Optional, Regexp, ValidationError
+from wtforms.validators import URL, DataRequired, EqualTo, Length, NumberRange, Optional, Regexp, ValidationError
 
 from ..models import CATEGORIES, PROCESS_ICONS, BookingRequest
 from ..security import MIN_PASSWORD_LENGTH
@@ -21,6 +21,14 @@ def _media_url(form, field):
 class LoginForm(FlaskForm):
     username = StringField("Username", validators=[DataRequired(), Length(max=64)])
     password = PasswordField("Password", validators=[DataRequired(), Length(max=256)])
+    code = StringField("Authenticator code", validators=[DataRequired(), Regexp(r"^\s*\d{3}\s?\d{3}\s*$", message="6 digits")])
+
+
+class FirstAdminForm(FlaskForm):
+    username = StringField("Username", validators=[DataRequired(), Length(max=64)])
+    password = PasswordField("Password", validators=[DataRequired(), Length(min=MIN_PASSWORD_LENGTH, max=256)],
+                             description=f"At least {MIN_PASSWORD_LENGTH} characters.")
+    repeat = PasswordField("Repeat password", validators=[DataRequired(), EqualTo("password", "Passwords do not match.")])
     code = StringField("Authenticator code", validators=[DataRequired(), Regexp(r"^\s*\d{3}\s?\d{3}\s*$", message="6 digits")])
 
 

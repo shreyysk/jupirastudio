@@ -59,6 +59,9 @@ class Config:
     ADMIN_URL_PREFIX = normalize_prefix(os.environ.get("ADMIN_URL_PREFIX"))
     TOTP_ISSUER = os.environ.get("TOTP_ISSUER", "Jupira Studio")
 
+    # Turns on the one-time "first admin" page at <prefix>/setup. It only works while no admin exists.
+    ADMIN_SETUP = _bool("ADMIN_SETUP", False)
+
     # Sessions: short, http-only, secure cookies.
     PERMANENT_SESSION_LIFETIME = timedelta(
         minutes=int(os.environ.get("ADMIN_SESSION_MINUTES", "30"))
@@ -114,6 +117,9 @@ class Config:
     MAIL_FROM = os.environ.get("MAIL_FROM", "")
     MAIL_ALERT_TO = [x.strip() for x in os.environ.get("MAIL_ALERT_TO", "").split(",") if x.strip()]
     MAIL_SEND_ASYNC = True
+    # Or send through Resend's web API (https://resend.com) instead of SMTP. Needed on hosts that
+    # block mail ports, such as Render's free plan. When set, it is used instead of MAIL_SERVER.
+    RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "").strip()
 
     # Built-in visitor stats. No cookies, no IP addresses stored. Set ANALYTICS=off to switch off.
     ANALYTICS_ENABLED = _bool("ANALYTICS", True)
@@ -142,4 +148,5 @@ class TestConfig(Config):
     MAIL_SEND_ASYNC = False
     STORAGE_BACKEND = "local"
     MAIL_SERVER = ""
+    RESEND_API_KEY = ""
     MAIL_ALERT_TO = []

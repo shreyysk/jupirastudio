@@ -192,7 +192,7 @@ def email_test():
         abort(400)
     to = alert_recipients(load_settings())
     if not mail_configured():
-        flash("Email is not set up on the server yet (MAIL_SERVER and MAIL_FROM). See the README.", "error")
+        flash("Email is not set up on the server yet (MAIL_FROM, and RESEND_API_KEY or MAIL_SERVER). See the README.", "error")
     elif not to:
         flash("No one to send to. Add an email under Page text > Search & sharing.", "error")
     else:
