@@ -133,6 +133,30 @@ body.intro.ready #nav .links{opacity:1}
 .moon{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;z-index:4;cursor:grab;touch-action:none;
   background:radial-gradient(circle at 35% 35%,#fffaf0,#ECE6DA 45%,#bdb3a2);box-shadow:0 0 22px 6px rgba(255,244,220,.45),0 0 60px 18px rgba(255,236,200,.15);transition:box-shadow .3s}
 .moon:before{content:"";position:absolute;inset:-14px;border-radius:50%}
+a.moon:not(.lit){background:radial-gradient(circle at 35% 35%,#e9dfcd,#cbbfa9 45%,#93897a);box-shadow:0 0 10px 2px rgba(255,244,220,.16)}
+.moon span{position:absolute;left:50%;bottom:30px;transform:translateX(calc(-50% + var(--in,0px)))}
+.moon.low span{bottom:auto;top:30px}
+.moon:focus-visible{outline:2px solid var(--sand);outline-offset:5px}
+.moon-hint{position:absolute;bottom:-26px;left:0;right:0;text-align:center;font-size:14px;color:var(--muted)}
+/* a founder's name on a moon: the arrow says it opens, pointing at it says where */
+.moon span,.jmoon span{white-space:nowrap;font-size:14px;font-weight:500;line-height:1;padding:5px 9px;border-radius:20px;color:var(--muted);transition:background .3s,color .3s}
+.moon span i,.jmoon span i{font-style:normal;color:var(--sand);margin-left:4px}
+.moon span em,.jmoon span em{font-style:normal;display:inline-block;max-width:0;overflow:hidden;vertical-align:bottom;white-space:pre;opacity:0;transition:max-width .45s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.moon:focus-visible em,.jmoon:focus-visible em{max-width:90px;opacity:1}
+.moon:focus-visible span,.jmoon:focus-visible span{color:var(--text)}
+@media (hover:hover){.moon:hover em,.jmoon:hover em{max-width:90px;opacity:1}.moon:hover span,.jmoon:hover span{color:var(--text)}}
+.moon.drag em,.jmoon.held em{max-width:0;opacity:0}
+/* links to both founders */
+.founders{margin-top:34px}
+.founders p{font-size:16px;color:var(--muted)}
+.founders div{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.founders a{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:8px 18px 8px 11px;border-radius:40px;border:1px solid var(--line);color:var(--muted);font-size:15px;transition:border-color .25s,color .25s}
+.founders a img{width:26px;height:26px;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.founders a b{color:var(--text);font-weight:500}
+.founders a i{font-style:normal;color:var(--sand)}
+.founders a:hover{border-color:var(--sand);color:var(--text)}
+.founders a:hover img{transform:rotate(50deg) scale(1.08)}
+.bk-done .founders div,.reel.end .founders div{justify-content:center}
 .moon:hover,.moon.drag{box-shadow:0 0 30px 10px rgba(255,244,220,.6),0 0 90px 30px rgba(255,236,200,.22)}
 .moon.drag{cursor:grabbing}
 @keyframes rot{to{transform:rotate(360deg)}}
@@ -206,14 +230,13 @@ footer{padding:110px 0 40px;border-top:1px solid var(--line)}
 footer.has-jup{padding-bottom:0;overflow:hidden}
 .jup{position:relative;height:380px;margin-top:10px;overflow:hidden;user-select:none;-webkit-user-select:none}
 .jup canvas{position:absolute;inset:0;width:100%;height:100%}
-.jhint{position:absolute;left:0;right:0;top:30px;text-align:center;font-size:13px;color:var(--dim);transition:opacity .6s}
-.jhint.gone{opacity:0}
+.jhint{position:absolute;left:0;right:0;top:26px;padding:0 20px;text-align:center;font-size:14px;color:var(--muted)}
 .jmoon{position:absolute;left:0;top:0;width:0;height:0;cursor:grab;touch-action:none;-webkit-touch-callout:none;outline:0}
 .jmoon:before{content:"";position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%}
 .jmoon svg{position:absolute;left:-15px;top:-15px;width:30px;height:30px;transform:rotate(var(--turn,0));transition:scale .25s;pointer-events:none}
 .jmoon:hover svg{scale:1.1}.jmoon.held{cursor:grabbing;z-index:2}.jmoon.held svg{scale:1.22}
 .jmoon:focus-visible svg{outline:2px solid var(--sand);outline-offset:3px;border-radius:50%}
-.jmoon span{position:absolute;left:0;bottom:21px;transform:translateX(-50%);white-space:nowrap;font-size:14px;font-weight:500;line-height:1;padding:5px 9px;border-radius:20px;color:var(--muted);transition:background .3s,color .3s}
+.jmoon span{position:absolute;left:0;bottom:21px;transform:translateX(-50%)}
 .jmoon.on span{background:rgba(20,20,19,.72);color:#ECE6DA}
 .jup:not(.live) .jmoon{left:calc(50% - 95px);top:124px}   /* before the script runs */
 .jup:not(.live) .jmoon+.jmoon{left:calc(50% + 95px)}

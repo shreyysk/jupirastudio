@@ -1,0 +1,11 @@
+{#- The two founders and their profiles. Every place that links to them reads this list. -#}
+{%- set founders = [
+  {"name": "Nikhil", "site": "Upwork", "url": "https://www.upwork.com/freelancers/nikhilsonaranimtion"},
+  {"name": "Prasanna", "site": "LinkedIn", "url": "https://www.linkedin.com/in/prasanna-police-patil-61a7a5236/"},
+] -%}
+{%- macro founder_links(line, attrs="") %}
+<div class="founders"{{ attrs|safe }}>
+  <p>{{ line }}</p>
+  <div>{% for f in founders %}<a href="{{ f.url }}" target="_blank" rel="noopener"><img src="{{ asset('img/moon.svg') }}" width="26" height="26" alt=""><span><b>{{ f.name }}</b> on {{ f.site }}</span><i aria-hidden="true">↗</i></a>{% endfor %}</div>
+</div>
+{%- endmacro %}
