@@ -254,7 +254,7 @@ footer.has-jup{padding-bottom:0;overflow:hidden}
 
 /* mobile */
 @media (max-width:900px){
-  :root{--tileW:150px;--tileH:250px;--gap:10px}
+  :root{--tileW:250px;--tileH:141px;--gap:10px}   /* 16:9, so wide films keep their shape */
   nav .links a:not(.btn){display:none}
   .ic .lbl{display:none}
   .grid{margin:70px 0 60px -15vw}
@@ -314,6 +314,7 @@ nav.open .menu-btn i:last-child{transform:rotate(-45deg)}
   .wa{right:18px;bottom:18px;width:54px;height:54px}
 }
 @media (min-width:600px) and (max-width:900px){
+  :root{--tileW:300px;--tileH:169px}
   .hero h1{font-size:clamp(44px,8vw,68px)}
   .step p{max-width:420px}
 }
@@ -364,6 +365,13 @@ nav.open .menu-btn i:last-child{transform:rotate(-45deg)}
   nav .links a:not(.btn):after{content:"";position:absolute;inset:-14px -12px}
   .tile .x{width:36px;height:36px}
   .planet{touch-action:pan-y}
+  /* phones: every animation stays, but blurs that are redrawn on each frame become plain colours */
+  nav.scrolled,.dock{-webkit-backdrop-filter:none;backdrop-filter:none}
+  nav.scrolled{background:var(--bg)}
+  .dock{background:var(--s1)}
+  .star:nth-child(n+31){display:none}
+  .cl{filter:none}
+  .jp-veil{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 }
 @media (hover:none){
   .btn:hover,.rv:hover{transform:none}

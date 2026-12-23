@@ -50,7 +50,10 @@
         v.play().catch(() => {});
       } else { v.pause(); }
     }), { threshold: [0, .6, 1] });
-    reels.forEach(v => vio.observe(v));
+    reels.forEach(v => {
+      vio.observe(v);
+      v.addEventListener('loadedmetadata', () => v.classList.toggle('tall', v.videoHeight > v.videoWidth));
+    });
     document.querySelectorAll('.reel .sound').forEach(b => b.addEventListener('click', () => {
       soundOn = !soundOn;
       document.querySelectorAll('.reel .sound').forEach(x => x.textContent = soundOn ? 'Sound off' : 'Sound on');

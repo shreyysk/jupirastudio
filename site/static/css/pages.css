@@ -89,6 +89,8 @@ html[data-theme=light] body.sub nav.scrolled{background:rgba(244,239,230,.88)}
   .reel-bar .chips::-webkit-scrollbar{display:none}
   .reel-info{padding-bottom:max(48px,env(safe-area-inset-bottom))}
 }
+@media (orientation:portrait){.reel video:not(.tall),.reel>img{object-fit:contain}}   /* an upright phone shows the whole wide film */
+@media (pointer:coarse){.reel-bar .chip{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(20,20,19,.8)}}
 @media (max-width:480px){.sub h1{font-size:min(40px,11vw)}.reel-bar h1{font-size:12px}}
 @media (min-width:600px) and (max-width:900px){.cards{grid-template-columns:repeat(2,1fr)}}
 @media (max-height:500px) and (orientation:landscape){

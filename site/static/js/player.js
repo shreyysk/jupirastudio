@@ -54,7 +54,11 @@
   async function toggleFull() {
     if (document.fullscreenElement) { document.exitFullscreen(); return; }
     if (box.classList.contains('fs')) { box.classList.remove('fs'); paint(); return; }
-    if (box.requestFullscreen) { try { await box.requestFullscreen(); return; } catch (e) {} }
+    if (box.requestFullscreen) { try {
+      await box.requestFullscreen();
+      if (film.videoWidth > film.videoHeight && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});   // Android turns a wide film sideways
+      return;
+    } catch (e) {} }
     else if (film.webkitEnterFullscreen) { try { film.webkitEnterFullscreen(); return; } catch (e) {} }   // iPhone
     box.classList.add('fs'); paint();      // full screen is not allowed here: fill the window instead
   }
