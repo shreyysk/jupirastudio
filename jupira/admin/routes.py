@@ -10,6 +10,7 @@ from ..content import SETTINGS, SETTINGS_BY_KEY, lines, load_settings, save_sett
 from ..extensions import db, limiter
 from ..media import delete_media, save_upload, usage, usage_map
 from ..models import CATEGORIES, MEDIA_SLOTS, AdminUser, BookingRequest, Client, MediaFile, ProcessStep, Review, Work, utcnow
+from ..sample import sample_state
 from ..storage import UploadError, get_storage
 from ..text import slugify
 from ..security import (check_totp, hash_password, new_totp_secret, password_needs_rehash, qr_data_uri, totp_uri,
@@ -156,7 +157,7 @@ def dashboard():
 
     week = analytics.report(7) if analytics.enabled() else None
     return render_template("admin/dashboard.html", counts=counts, latest=latest, confirm=ConfirmForm(),
-                           week=week, follow_ups=follow_ups_due())
+                           week=week, follow_ups=follow_ups_due(), sample=sample_state())
 
 
 @bp.post("/seed")
@@ -169,6 +170,23 @@ def seed():
         from ..site import publish
         publish("Starter content", user=current_user)
     flash("Added sample " + ", ".join(added) + "." if added else "Nothing added: content already exists.", "ok")
+    return redirect(url_for("admin.dashboard"))
+
+
+@bp.post("/sample/<action>")
+@admin_required
+def sample(action):
+    """Labelled sample content for checking the design. It goes into the draft only."""
+    if action not in ("load", "remove") or not ConfirmForm().validate_on_submit():
+        abort(400)
+    from ..sample import load_samples, remove_samples
+    if action == "load":
+        flash("Sample content added to your draft. Open Preview to look at it; visitors see nothing until you publish."
+              if load_samples() else "The sample content is already there.", "ok")
+    else:
+        n, waiting = remove_samples()
+        flash(f"Removed {n} sample items from your draft." + (
+            " The live site still shows them: publish, then come back here to remove their files." if waiting else ""), "ok")
     return redirect(url_for("admin.dashboard"))
 
 

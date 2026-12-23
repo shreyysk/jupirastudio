@@ -5,15 +5,15 @@
 <p class="muted">Every publish is saved here. <b>Preview</b> shows a version, <b>Make live</b> puts it back on the site right away (your draft stays as it is), and <b>Copy to draft</b> loads it into the editor so you can change it before publishing.</p>
 <section class="card flush">
 {% if items %}
-<table>
+<table class="stack">
   <thead><tr><th>Version</th><th>When</th><th>By</th><th>Note</th><th></th></tr></thead>
   <tbody>
   {% for v in items %}
   <tr>
-    <td>{{ v.id }} {% if v.is_published %}<span class="tag s-won">live</span>{% endif %}</td>
-    <td>{{ v.created_at.strftime('%d %b %Y, %H:%M') }}</td>
-    <td>{{ v.created_by or '–' }}</td>
-    <td>{{ v.note or '' }}</td>
+    <td class="main"><span class="only-phone">Version</span> {{ v.id }} {% if v.is_published %}<span class="tag s-won">live</span>{% endif %}</td>
+    <td data-label="When">{{ v.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+    <td data-label="By">{{ v.created_by or '–' }}</td>
+    <td data-label="Note">{{ v.note or '' }}</td>
     <td class="actions">
       <a class="btn ghost sm" href="{{ url_for('admin.preview', version=v.id) }}">Preview</a>
       {% if not v.is_published %}

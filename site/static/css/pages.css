@@ -81,4 +81,19 @@ html[data-theme=light] body.sub nav.scrolled{background:rgba(244,239,230,.88)}
   .reel-bar{top:70px;gap:10px}
   .reel-bar .chips{flex-wrap:nowrap;overflow-x:auto;max-width:100%}
 }
+.reel-bar .chip{flex:none;white-space:nowrap}
+@media (max-width:900px){
+  .reel-bar{padding:0;top:80px}
+  .reel-bar .chips{padding:4px 20px;scrollbar-width:none;overscroll-behavior-x:contain}
+  .reel-bar .chips::-webkit-scrollbar{display:none}
+  .reel-info{padding-bottom:max(48px,env(safe-area-inset-bottom))}
+}
+@media (max-width:480px){.sub h1{font-size:min(40px,11vw)}.reel-bar h1{font-size:12px}}
+@media (min-width:600px) and (max-width:900px){.cards{grid-template-columns:repeat(2,1fr)}}
+@media (max-height:500px) and (orientation:landscape){
+  .reel-bar{top:62px}.reel-bar h1{display:none}
+  .reel-info{padding-bottom:26px}.reel-info h2{font-size:28px;margin-top:6px}.reel-actions{margin-top:12px}
+  .case-hero,.work-index{padding-top:96px}
+}
+@media (min-width:2200px){.cards{grid-template-columns:repeat(4,1fr)}}
 @media (min-width:901px) and (max-width:1150px){.cards{grid-template-columns:repeat(2,1fr)}}

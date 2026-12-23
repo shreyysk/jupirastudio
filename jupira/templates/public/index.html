@@ -43,13 +43,13 @@
     {%- for row in rows %}
     <div class="rowv"><div class="track" id="r{{ loop.index0 }}">
       {%- for t in row %}{% set v = t.work %}{% set p = palettes[t.palette] %}{% set i = t.idx %}
-      <div class="tile" data-id="{{ i }}" data-cat="{{ v.category }}" style="background-image:linear-gradient(135deg,{{ p[0] }},{{ p[1] }} 60%,{{ p[0] }});animation-delay:-{{ (i * 1.3)|round(1) }}s">
+      <div class="tile{{ ' media' if v.preview_url or v.preview_key }}" data-id="{{ i }}" data-cat="{{ v.category }}" style="background-image:linear-gradient(135deg,{{ p[0] }},{{ p[1] }} 60%,{{ p[0] }});animation-delay:-{{ (i * 1.3)|round(1) }}s">
         {%- set preview = media_url(v.preview_url, v.preview_key) %}
         {%- set poster = image_url(v.poster_url, v.poster_key, 480) %}
-        {%- if preview %}<video class="loop" data-src="{{ preview }}" {% if poster %}poster="{{ poster }}" {% endif %}muted loop playsinline preload="none"></video>
+        {%- if preview %}<video class="loop" data-src="{{ preview }}" {% if poster %}data-poster="{{ poster }}" {% endif %}muted loop playsinline preload="none"></video>
         {%- else %}<span class="shape" style="width:120px;height:120px;left:{{ 10 + (i * 37) % 50 }}%;top:{{ (i * 23) % 40 }}%;background:{{ p[2] }};animation-delay:-{{ i }}s"></span>{% endif %}
         <span class="dur">{{ v.duration }}</span><span class="eq"><b></b><b></b><b></b></span>
-        <span class="play"></span><button class="x" title="Stop">✕</button>
+        <span class="play"></span><button class="x" title="Stop" aria-label="Stop">✕</button>
         <div class="meta"><div><div class="cat">{{ v.category }}</div><div class="ttl">{{ v.title }}{% if v.client_name %} · <span style="color:var(--muted)">{{ v.client_name }}</span>{% endif %}</div></div></div>
         <div class="bar"><i></i></div></div>
       {%- endfor %}
@@ -59,7 +59,7 @@
   <div class="dockwrap fade-in" style="animation-delay:1.7s">
     <div class="dock" id="dock">
       {%- for c in categories %}
-      <button class="ic" data-cat="{{ c }}"><svg><use href="#{{ cat_icons[c] }}"/></svg><span class="lbl">{{ c }}</span></button>
+      <button class="ic" data-cat="{{ c }}" aria-label="{{ c }}"><svg aria-hidden="true"><use href="#{{ cat_icons[c] }}"/></svg><span class="lbl">{{ c }}</span></button>
       {%- endfor %}
     </div>
   </div>
@@ -158,7 +158,7 @@
         <div class="two">
           <div><label for="fname">Your name</label><input id="fname" placeholder="e.g. Rohan Mehta" maxlength="120" autocomplete="name"></div>
           <div><label for="femail">Email</label><input id="femail" type="email" placeholder="you@email.com" maxlength="254" autocomplete="email"></div>
-          <div><label for="fwa">WhatsApp number</label><input id="fwa" placeholder="+91" maxlength="40" autocomplete="tel"></div>
+          <div><label for="fwa">WhatsApp number</label><input id="fwa" type="tel" placeholder="+91" maxlength="40" autocomplete="tel"></div>
           <div><label>Contact me on</label><div class="chips" data-group="contact"><button type="button" class="chip on">WhatsApp</button><button type="button" class="chip">Email</button></div></div>
         </div>
         <div class="hp" aria-hidden="true"><label for="fsite">Company website</label><input id="fsite" tabindex="-1" autocomplete="off"></div>
@@ -175,7 +175,7 @@
         <label for="fplan">What do you want to make, and what do you want to achieve?</label>
         <textarea id="fplan" maxlength="5000" placeholder="Write freely: the story, the feeling, who will watch it, and what result you want…"></textarea>
         <label>Reference videos <span class="opt">(links from anywhere, optional)</span></label>
-        <div id="refs"><div class="refrow"><input placeholder="https://…" maxlength="500"><button type="button" class="addref" id="addref">+</button></div></div>
+        <div id="refs"><div class="refrow"><input type="url" inputmode="url" placeholder="https://…" maxlength="500" aria-label="Reference video link"><button type="button" class="addref" id="addref" aria-label="Add another link">+</button></div></div>
         <label>Upload files <span class="opt">(script, images, brand files, optional)</span></label>
         <div class="drop" id="drop">⇪ Drop files here or <u>browse</u></div>
         <input type="file" id="file" multiple hidden>

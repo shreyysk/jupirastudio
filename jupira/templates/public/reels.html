@@ -13,7 +13,7 @@
   {%- set src = media_url(w.video_url, w.video_key) or media_url(w.preview_url, w.preview_key) %}
   {%- set poster = image_url(w.poster_url, w.poster_key, 960) %}
   <section class="reel" style="background-image:linear-gradient(160deg,{{ p[0] }},{{ p[1] }} 65%)">
-    {% if src %}<video data-src="{{ src }}" data-title="{{ w.title }}" muted loop playsinline preload="none"{% if poster %} poster="{{ poster }}"{% endif %}></video>
+    {% if src %}<video data-src="{{ src }}" data-title="{{ w.title }}" muted loop playsinline preload="none"{% if poster %} {{ 'poster' if loop.first else 'data-poster' }}="{{ poster }}"{% endif %}></video>
     {% elif poster %}<img src="{{ poster }}" alt="" loading="lazy" decoding="async">
     {% else %}<span class="shape" style="background:{{ p[2] }}"></span>{% endif %}
     <div class="reel-info">

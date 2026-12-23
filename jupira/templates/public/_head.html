@@ -36,6 +36,7 @@
 <link rel="apple-touch-icon" href="{{ asset('img/icon-192.png') }}">
 <meta name="color-scheme" content="{{ 'light' if s.theme_mode == 'light' else 'dark light' if s.theme_mode == 'visitor' else 'dark' }}">
 <script src="{{ asset('js/theme.js') }}"></script>
+<script src="{{ asset('js/nav.js') }}" defer></script>
 {%- if not preview %}
 <script src="{{ asset('js/track.js') }}" defer></script>
 {%- endif %}

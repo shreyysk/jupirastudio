@@ -30,9 +30,9 @@
 <section class="card">
   <div class="row-head"><h2>Latest requests</h2><a href="{{ url_for('admin.requests_list') }}">All requests →</a></div>
   {% if latest %}
-  <table><thead><tr><th>When</th><th>Name</th><th>Type</th><th>Budget</th><th>Status</th></tr></thead><tbody>
+  <table class="stack"><thead><tr><th>When</th><th>Name</th><th>Type</th><th>Budget</th><th>Status</th></tr></thead><tbody>
   {% for r in latest %}
-  <tr><td>{{ r.created_at.strftime('%d %b %Y, %H:%M') }}</td><td><a href="{{ url_for('admin.request_view', item_id=r.id) }}">{{ r.name }}</a></td><td>{{ r.video_type }}</td><td>{{ r.budget }}</td><td><span class="tag s-{{ r.status|replace(' ','-') }}">{{ r.status }}</span></td></tr>
+  <tr><td data-label="When">{{ r.created_at.strftime('%d %b %Y, %H:%M') }}</td><td class="main"><a href="{{ url_for('admin.request_view', item_id=r.id) }}">{{ r.name }}</a></td><td data-label="Type">{{ r.video_type }}</td><td data-label="Budget">{{ r.budget }}</td><td data-label="Status"><span class="tag s-{{ r.status|replace(' ','-') }}">{{ r.status }}</span></td></tr>
   {% endfor %}
   </tbody></table>
   {% else %}<p class="muted">No requests yet. They show up here when someone sends the booking form.</p>{% endif %}
@@ -44,4 +44,17 @@
   <form method="post" action="{{ url_for('admin.seed') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn">Load sample content</button></form>
 </section>
 {% endif %}
+<section class="card">
+  <h2>Sample content for checking the design</h2>
+  <p class="muted">{% if sample.loaded %}Your draft has sample works, case studies, clients and reviews (their names start with “Sample ·”). Rename one to keep it as your own, or remove them all here.{% elif sample.files %}The sample items are gone, but some of their files are left.{% else %}Adds 8 works with moving videos, 6 case studies, 3 clients and 3 reviews, all marked “Sample”, to your draft. Nothing goes live until you publish, and one click removes them again.{% endif %}</p>
+  <div class="btns">
+    {% if sample.loaded %}<a class="btn" href="{{ url_for('admin.preview') }}">Open preview</a>{% endif %}
+    {% if sample.loaded or sample.files %}
+    <form method="post" action="{{ url_for('admin.sample', action='remove') }}" data-confirm="Remove all sample content from the draft?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost">Remove sample {{ 'content' if sample.loaded else 'files' }}</button></form>
+    {% endif %}
+    {% if not sample.loaded %}
+    <form method="post" action="{{ url_for('admin.sample', action='load') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn{{ ' ghost' if sample.files }}">Add sample content</button></form>
+    {% endif %}
+  </div>
+</section>
 {% endblock %}
