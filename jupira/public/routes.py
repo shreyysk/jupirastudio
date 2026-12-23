@@ -7,7 +7,7 @@ from email_validator import EmailNotValidError, validate_email
 from flask import Response, abort, current_app, jsonify, render_template, request, url_for
 
 from .. import analytics
-from ..content import SETTINGS, lines
+from ..content import CATEGORY_SEO, REELS_SEO, SETTINGS, lines
 from ..extensions import csrf, db, limiter
 from ..mailer import notify_new_request
 from ..models import CATEGORIES, BookingAttachment, BookingRequest, MediaFile
@@ -104,27 +104,40 @@ def seo_context(s, preview=False):
     return {
         "base": base,
         "canonical": base + request.path,
-        "image": absolute(base, s.get("share_image")),
+        "image": absolute(base, s.get("share_image") or url_for("static", filename="img/share.png")),
         "noindex": preview or s.get("search_engines") == "no",
         "socials": socials,
     }
 
 
 def org_jsonld(s, seo):
+    """The studio and its website, linked together, so Google can show the brand name and where we work."""
+    org_id = seo["base"] + "/#studio"
     data = {
-        "@context": "https://schema.org",
         "@type": "ProfessionalService",
+        "@id": org_id,
         "name": "Jupira Studio",
+        "alternateName": ["Jupira", "JupiraStudio"],
+        "logo": absolute(seo["base"], url_for("static", filename="img/icon-512.png")),
+        "address": {"@type": "PostalAddress", "addressLocality": "Bangalore", "addressRegion": "Karnataka",
+                    "addressCountry": "IN"},
+        "areaServed": [{"@type": "Country", "name": "India"}, "Worldwide"],
+        "knowsAbout": [c for c in CATEGORIES if c != "Others"],
         "url": seo["base"] + "/",
         "description": s.get("meta_description"),
     }
     if s.get("contact_email"):
         data["email"] = s["contact_email"]
+    wa = "".join(ch for ch in s.get("whatsapp_number") or "" if ch.isdigit())
+    if wa:
+        data["telephone"] = "+" + wa
     if seo["image"]:
         data["image"] = seo["image"]
     if seo["socials"]:
         data["sameAs"] = seo["socials"]
-    return data
+    website = {"@type": "WebSite", "@id": seo["base"] + "/#website", "name": "Jupira Studio",
+               "alternateName": "Jupira", "url": seo["base"] + "/", "publisher": {"@id": org_id}}
+    return {"@context": "https://schema.org", "@graph": [data, website]}
 
 
 def visible_works(snap):
@@ -254,9 +267,14 @@ def reels(cat_slug=None):
         works = [w for w in works if w["category"] == cat]
     else:
         cat = None
+    title, description = CATEGORY_SEO.get(cat, REELS_SEO)
+    if not works:
+        ctx["seo"]["noindex"] = True  # an empty page is no use in search results
+    if cat:
+        ctx["seo"]["canonical"] = ctx["seo"]["base"] + url_for("public.reels", cat_slug=slugify(cat))
     return render_template("public/reels.html", works=works, categories=CATEGORIES, cat=cat, case_link=case_link,
                            cat_slug=slugify,
-                           palettes=PALETTES, page_title=f"{ctx['s']['reels_title']} · Jupira Studio",
+                           palettes=PALETTES, page_title=f"{title} | Jupira Studio", page_description=description,
                            extra_css=["css/pages.css"], **ctx)
 
 
@@ -320,6 +338,8 @@ def sitemap():
         urls += [base + c for c in cases]
     if visible_works(snap):
         urls.append(base + url_for("public.reels"))
+        used = {w["category"] for w in visible_works(snap)}
+        urls += [base + url_for("public.reels", cat_slug=slugify(c)) for c in CATEGORIES if c in used]
     if s.get("search_engines") == "no":
         urls = []
     xml = render_template("public/sitemap.xml", urls=urls, lastmod=lastmod)

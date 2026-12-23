@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>http://localhost/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>http://localhost/reels</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://jupirastudio.in/</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://jupirastudio.in/reels</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://jupirastudio.in/reels/songs</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://jupirastudio.in/reels/micro-dramas</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://jupirastudio.in/reels/ads</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://jupirastudio.in/reels/3d</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://jupirastudio.in/reels/ai-films</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://jupirastudio.in/reels/others</loc><lastmod>2026-12-23</lastmod></url>
 </urlset>

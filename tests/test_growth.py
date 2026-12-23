@@ -349,3 +349,30 @@ def test_cross_origin_booking_from_static_site(tmp_path):
            headers={**UA, "Origin": "https://jupira.example"})
     with app.app_context():
         assert [(p.path, p.referrer) for p in PageView.query.all()] == [("/work/", "instagram.com")]
+
+
+def test_search_pages_have_their_own_words(client):
+    home = client.get("/").get_data(as_text=True)
+    assert '"WebSite"' in home and '"Worldwide"' in home and "img/share.png" in home and 'rel="icon"' in home
+    seen = set()
+    for path in ("/reels", "/reels/songs", "/reels/micro-dramas", "/reels/ads", "/reels/3d", "/reels/ai-films", "/reels/others"):
+        page = client.get(path).get_data(as_text=True)
+        title = page.split("<title>")[1].split("</title>")[0]
+        desc = page.split('name="description" content="')[1].split('"')[0]
+        seen.add((title, desc))
+        assert f'rel="canonical" href="http://localhost{path}"' in page
+        assert f"<loc>http://localhost{path}</loc>" in client.get("/sitemap.xml").get_data(as_text=True)
+    assert len(seen) == 7
+    # the ?cat= form of a category page points search engines at the clean address
+    assert 'href="http://localhost/reels/songs">' in client.get("/reels?cat=Songs").get_data(as_text=True)
+
+
+def test_empty_category_stays_out_of_search(app, client):
+    from jupira.models import Work
+    from jupira.site import publish
+    with app.app_context():
+        Work.query.filter_by(category="3D").delete()
+        db.session.commit()
+        publish("no 3d")
+    assert 'content="noindex"' in client.get("/reels/3d").get_data(as_text=True)
+    assert "/reels/3d<" not in client.get("/sitemap.xml").get_data(as_text=True)

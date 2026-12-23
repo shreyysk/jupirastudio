@@ -123,7 +123,7 @@ Built in, so there is no Google Analytics and no cookie banner. Each public page
 
 ## Search engines and sharing
 
-Every page has a canonical link, Open Graph and Twitter share cards, and JSON-LD (the studio on the homepage, each case study as a creative work). `/sitemap.xml` and `/robots.txt` are generated from the published site and never mention the admin path. Set the site address under Page text › Search & sharing (or `SITE_URL`) so share cards and the sitemap use the real domain.
+Every page has a canonical link, Open Graph and Twitter share cards, and JSON-LD (the studio and its website on the homepage, each case study as a creative work). Each category page (`/reels/ads` and so on) has its own search title and description, kept in `CATEGORY_SEO` in `jupira/content.py`; a category with no videos stays out of search until it has one. `/sitemap.xml` and `/robots.txt` are generated from the published site and never mention the admin path. Set the site address under Page text › Search & sharing (or `SITE_URL`) so share cards and the sitemap use the real domain.
 
 ## Hosting the public site on Netlify
 
