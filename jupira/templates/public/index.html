@@ -43,10 +43,11 @@
     {%- for row in rows %}
     <div class="rowv"><div class="track" id="r{{ loop.index0 }}">
       {%- for t in row %}{% set v = t.work %}{% set p = palettes[t.palette] %}{% set i = t.idx %}
-      <div class="tile{{ ' media' if v.preview_url or v.preview_key }}" data-id="{{ i }}" data-cat="{{ v.category }}" style="background-image:linear-gradient(135deg,{{ p[0] }},{{ p[1] }} 60%,{{ p[0] }});animation-delay:-{{ (i * 1.3)|round(1) }}s">
+      <div class="tile{{ ' media' if v.preview_url or v.preview_key or v.poster_url or v.poster_key }}" data-id="{{ i }}" data-cat="{{ v.category }}" style="background-image:linear-gradient(135deg,{{ p[0] }},{{ p[1] }} 60%,{{ p[0] }});animation-delay:-{{ (i * 1.3)|round(1) }}s">
         {%- set preview = media_url(v.preview_url, v.preview_key) %}
         {%- set poster = image_url(v.poster_url, v.poster_key, 480) %}
         {%- if preview %}<video class="loop" data-src="{{ preview }}" {% if poster %}data-poster="{{ poster }}" {% endif %}muted loop playsinline preload="none"></video>
+        {%- elif poster %}<img class="cover" src="{{ image_url(v.poster_url, v.poster_key, 960) }}" alt="" loading="lazy" decoding="async" draggable="false">
         {%- else %}<span class="shape" style="width:120px;height:120px;left:{{ 10 + (i * 37) % 50 }}%;top:{{ (i * 23) % 40 }}%;background:{{ p[2] }};animation-delay:-{{ i }}s"></span>{% endif %}
         <span class="dur">{{ v.duration }}</span><span class="eq"><b></b><b></b><b></b></span>
         <span class="play"></span><button class="x" title="Stop" aria-label="Stop">✕</button>

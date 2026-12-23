@@ -18,15 +18,31 @@
 
   {% for slot, kind, label in sec.media %}
   {% set cur = current.get(slot) %}
-  <fieldset class="media-slot">
+  <fieldset class="media-slot"{% if slot == 'poster' %} id="cover"{% endif %}>
     <legend>{{ label }}</legend>
+    {% if slot == 'poster' %}<p class="muted small">Visitors see it before the video plays, on the work pages and when a link is shared. In the homepage grid the preview loop plays over it; leave the loop empty to show this picture there instead.</p>{% endif %}
     {% if cur and cur.url %}
     <div class="current">
       {% if kind == 'video' %}<video src="{{ cur.url }}" muted controls preload="metadata"></video>{% else %}<img src="{{ cur.url }}" alt="">{% endif %}
       <div><small class="muted">Now using</small><br>{% if cur.file %}<a href="{{ url_for('admin.file_view', file_id=cur.file.id) }}">{{ cur.file.label }}</a>{% else %}<span class="break">{{ cur.url }}</span>{% endif %}</div>
     </div>
     {% endif %}
-    <div class="fld"><label for="{{ slot }}_file">Upload {{ "an image" if kind == "image" else "a video" }}</label>
+    {% if slot == 'poster' %}
+    <div class="cover-pick" id="coverPick" data-play="{{ url_for('admin.file_play', file_id=0) }}"
+         data-video="{{ current.video.file.id if current.video and current.video.file else '' }}" data-preview="{{ current.preview.file.id if current.preview and current.preview.file else '' }}">
+      <button type="button" class="btn ghost" id="coverOpen">Pick a frame from the video</button>
+      <p class="small" id="coverNote" aria-live="polite" hidden></p>
+      <div id="coverPanel" hidden>
+        <div class="cover-strip" id="coverStrip"></div>
+        <video id="coverVideo" muted playsinline preload="metadata"></video>
+        <div class="cover-bar"><button type="button" class="btn ghost sm" data-step="-0.1" aria-label="Back a little">−</button>
+          <input type="range" id="coverTime" min="0" max="1" step="0.04" value="0" aria-label="Moment in the video">
+          <button type="button" class="btn ghost sm" data-step="0.1" aria-label="Forward a little">+</button><span id="coverClock" class="muted small"></span></div>
+        <button type="button" class="btn" id="coverUse">Use this frame</button>
+      </div>
+    </div>
+    {% endif %}
+    <div class="fld"><label for="{{ slot }}_file">{{ "…or upload your own picture" if slot == "poster" else "Upload an image" if kind == "image" else "Upload a video" }}</label>
       <input type="file" id="{{ slot }}_file" name="{{ slot }}_file" accept="{{ 'video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v' if kind == 'video' else 'image/jpeg,image/png,image/webp,image/gif,image/avif' }}" data-kind="{{ kind }}" data-place="{{ slot }}">
       <small>{{ {'preview': '6 to 10 seconds, no sound, MP4, under 6 MB.', 'video': 'MP4 (H.264), 1080p, about 40 MB per minute.', 'poster': '1920×1080 JPG or WebP. Big photos are made smaller for you.', 'logo': 'Square, at least 400×400, PNG or JPG.', 'avatar': 'Square, at least 400×400, JPG.'}[slot] }} <a href="{{ url_for('admin.file_guide') }}" target="_blank">How to prepare it</a></small></div>
     <div class="fld"><label for="{{ slot }}_pick">…or choose from Files</label>

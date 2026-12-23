@@ -59,7 +59,7 @@ flask run
 
 ## What admins can change
 
-- **Works**: the videos in the moving grid. Title, client, category (one of the six dock buttons), length label, and three media slots: a short silent preview loop, the full video and a poster. For each slot you can upload a file, pick one already in Files, paste a link, or remove it. A work without videos shows the animated placeholder, like the design.
+- **Works**: the videos in the moving grid. Title, client, category (one of the six dock buttons), length label, and three media slots: a short silent preview loop, the full video and a cover picture (thumbnail). For each slot you can upload a file, pick one already in Files, paste a link, or remove it. A work without videos shows the animated placeholder, like the design. For the cover you can also pick a frame from the video on the edit page. In the homepage grid the loop plays over the cover; leave the loop empty to show the cover there.
 - **Order**: drag rows by ⠿ (or use ↑ ↓) in Works, Clients, Reviews and Process. The order saves by itself and the site follows it. Works can be filtered by category and reordered inside that category without moving the others. New items can go at the start or the end.
 - **Show / hide**: click "shown" / "hidden" in a list to switch a work, client or review on or off without deleting it.
 - **Files**: upload many videos, images and documents at once. Each file is checked before it is sent (type, size, HEVC/ProRes, resolution, bitrate, sound in a loop) with a plain explanation, big photos are made smaller in the browser, and every upload shows progress, time left, cancel and try again. A meter shows how much free storage is used. "How to prepare videos and photos" is a guide with HandBrake presets and ffmpeg commands. You can also rename them, see where each one is used, copy its link, replace it with a new version everywhere at once, or delete it.
@@ -116,7 +116,7 @@ Only these types are accepted, and the server decides the type, not the browser:
 
 **Staying free.** R2 has no hard stop at its free 10 GB; it just starts charging. So the admin counts what is in the buckets and refuses uploads at 95% of `STORAGE_LIMIT_GB` (10 by default with `s3`, `0` = no limit). Booking files are accepted up to 100%.
 
-**Direct uploads.** With `s3`, the browser sends videos and documents straight to the bucket through a signed one-hour link, so they don't use the app server's traffic (5 GB a month on Render's free plan). The bucket must allow it once: the admin's upload guide shows the CORS policy to paste. Until then the upload falls back to going through the app. Images always go through the app, which makes their small copies.
+**Direct uploads.** With `s3`, the browser sends videos and documents straight to the bucket through a signed one-hour link, so they don't use the app server's traffic (5 GB a month on Render's free plan). The bucket must allow it once: the admin's upload guide shows the CORS policy to paste. Until then the upload falls back to going through the app. Images always go through the app, which makes their small copies. Allow `GET` as well, so that picking a cover frame from a saved video doesn't pass through the app server either (without it the app streams small pieces).
 
 ## Email alerts
 

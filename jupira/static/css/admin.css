@@ -275,3 +275,14 @@ td.actions{display:table-cell}
 .guide pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font-size:12.5px;line-height:1.6;margin:0 0 14px}
 .guide-nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:18px;font-size:14px}
 .guide section{scroll-margin-top:120px}
+.up-thumb{display:block;max-width:220px;max-height:160px;border-radius:8px;margin-top:10px}
+.cover-pick{margin:12px 0 18px}.cover-pick #coverNote{margin-top:10px;color:var(--sand)}
+#coverPanel{margin-top:14px}
+#coverVideo{display:block;width:100%;max-height:420px;background:#000;border-radius:10px}
+.cover-strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.cover-strip button{padding:0;border:2px solid transparent;border-radius:8px;background:var(--s3);overflow:hidden;cursor:pointer;aspect-ratio:16/9}
+.cover-strip button.on,.cover-strip button:hover{border-color:var(--sand)}
+.cover-strip canvas{display:block;width:100%;height:100%;object-fit:cover}
+.cover-bar{display:flex;gap:10px;align-items:center;margin:12px 0}.cover-bar input{flex:1;min-width:0;accent-color:var(--sand)}
+#cover{scroll-margin-top:120px}
+@media (max-width:760px){.cover-strip{grid-template-columns:repeat(3,minmax(0,1fr))}}

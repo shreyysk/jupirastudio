@@ -11,7 +11,7 @@
   <h2>The short version</h2>
   <ol>
     <li><b>Compress the video</b> with the free app HandBrake, using our ready-made settings (<a href="#video">steps below</a>). Photos need nothing: they are made smaller for you.</li>
-    <li><b>Add it to a work.</b> Open <a href="{{ url_for('admin.item_list', section='works') }}">Works</a>, add or edit one, and choose the preview loop, the full video and the poster. Each file is checked as soon as you pick it.</li>
+    <li><b>Add it to a work.</b> Open <a href="{{ url_for('admin.item_list', section='works') }}">Works</a>, add or edit one, and choose the preview loop and the full video. For the cover picture, press <b>Pick a frame from the video</b> or upload your own. Each file is checked as soon as you pick it.</li>
     <li><b>Save</b>, look at the <a href="{{ url_for('admin.preview') }}">Preview</a>, then press <b>Publish</b>.{% if config.PUBLIC_API_URL %} The public site picks up the change by itself, usually within the hour.{% endif %}</li>
   </ol>
   <p class="muted">Many files at once? Drop them all into <a href="{{ url_for('admin.files') }}">Files</a>, then pick them from the list inside each work.</p>
@@ -24,7 +24,7 @@
     <tbody>
       <tr><td class="main"><b>Preview loop</b><br>moving grid on the homepage</td><td data-label="Format">MP4 (H.264), no sound</td><td data-label="Pixels">960×540, or 540×960 if vertical</td><td data-label="Length">6 to 10 seconds</td><td data-label="Aim for">1–3 MB, at most {{ advice.preview.mb }} MB</td></tr>
       <tr><td class="main"><b>Full video</b><br>plays when someone clicks</td><td data-label="Format">MP4 (H.264), AAC sound</td><td data-label="Pixels">1920×1080, or 1080×1920 if vertical</td><td data-label="Quality">25 or 30 frames, 4–8 Mbps</td><td data-label="Aim for">30–60 MB per minute</td></tr>
-      <tr><td class="main"><b>Poster</b><br>picture shown before the video</td><td data-label="Format">JPG or WebP</td><td data-label="Pixels">1920×1080</td><td data-label="Quality">80–85%</td><td data-label="Aim for">under 500 KB</td></tr>
+      <tr><td class="main"><b>Cover picture</b><br>shown before the video plays</td><td data-label="Format">JPG or WebP</td><td data-label="Pixels">1920×1080</td><td data-label="Quality">80–85%</td><td data-label="Aim for">under 500 KB</td></tr>
       <tr><td class="main"><b>Client logo, review photo</b></td><td data-label="Format">PNG, JPG or WebP</td><td data-label="Pixels">400×400, square</td><td data-label="Quality">shown in a circle</td><td data-label="Aim for">under 200 KB</td></tr>
       <tr><td class="main"><b>Documents</b></td><td data-label="Format">PDF, Word, text, ZIP</td><td data-label="Pixels">–</td><td data-label="Quality">–</td><td data-label="Aim for">under 10 MB</td></tr>
     </tbody>
@@ -86,7 +86,7 @@
 <section class="card" id="fast">
   <h2>Faster uploads (one-time setting)</h2>
   {% if direct %}
-  <p class="muted">Videos can go straight from your computer to Cloudflare. This is faster, and it keeps the free admin server inside its monthly 5 GB of traffic. Cloudflare has to allow it once. Until then uploads still work, but they pass through the server.</p>
+  <p class="muted">Videos can go straight from your computer to Cloudflare. This is faster, and it keeps the free admin server inside its monthly 5 GB of traffic. Cloudflare has to allow it once. Until then uploads still work, but they pass through the server. The same setting lets you pick cover frames without using that traffic. If you pasted an older version of this text, paste it again.</p>
   <ol>
     <li>Sign in at <a href="https://dash.cloudflare.com" target="_blank" rel="noopener">dash.cloudflare.com</a> with the studio's account and open <b>R2 object storage</b>.</li>
     <li>Open the bucket <b>{{ config.S3_BUCKET }}</b> › <b>Settings</b> › <b>CORS Policy</b> › <b>Add CORS policy</b> (or Edit).</li>
@@ -94,8 +94,8 @@
 <pre>[
   {
     "AllowedOrigins": ["{{ here }}"],
-    "AllowedMethods": ["PUT"],
-    "AllowedHeaders": ["Content-Type", "Cache-Control"],
+    "AllowedMethods": ["PUT", "GET"],
+    "AllowedHeaders": ["Content-Type", "Cache-Control", "Range"],
     "MaxAgeSeconds": 3600
   }
 ]</pre></li>

@@ -229,3 +229,42 @@ def test_pull_site_replaces_the_folder_only_when_needed(app, client, tmp_path, m
     monkeypatch.setattr(pull, "get", lambda url: (None, None))
     pull.main("https://api.test/", str(site))
     assert "Deploy the newest version" in capsys.readouterr().out
+
+
+# ---------- cover pictures ----------
+
+def test_cover_shows_in_the_grid_when_there_is_no_loop(app, logged_in):
+    pic = logged_in.post(f"{UP}/send", data={"file": (io.BytesIO(PNG), "c.png")}, content_type="multipart/form-data").get_json()["id"]
+    assert 'class="cover"' not in logged_in.get("/").get_data(as_text=True)
+    logged_in.post(f"{PREFIX}/works/1/edit", data={"title": "Monsoon Letters", "category": "Micro Dramas", "sort_order": "0",
+                                                   "is_published": "y", "poster_pick": str(pic)})
+    html = logged_in.get("/").get_data(as_text=True)
+    assert html.count('class="cover"') == 1 and "/media/image/" in html
+
+
+def test_cover_picker_gets_the_video_in_small_pieces(s3app):  # noqa: F811
+    app, s3, admin = s3app
+    c = app.test_client()
+    data = MP4 + b"v" * (5 * 1024 * 1024)
+    d, _key = _direct(app, s3, data=data)
+    url = f"{PREFIX}/files/1/play"
+    assert c.get(url).status_code == 404  # signed-in admins only
+    login(c, admin)
+    c.post(f"{UP}/finish", json={"ticket": d["ticket"]})
+    r = c.get(url, headers={"Range": "bytes=0-"})
+    assert r.status_code == 206 and r.data == data[:S3Storage.PLAY_CHUNK]
+    assert r.headers["Content-Range"] == f"bytes 0-{S3Storage.PLAY_CHUNK - 1}/{len(data)}"
+    assert c.get(url, headers={"Range": f"bytes={len(data) - 3}-"}).data == data[-3:]
+    assert c.get(url, headers={"Range": "bytes=2-5"}).data == data[2:6]
+    assert c.get(url, headers={"Range": f"bytes={len(data)}-"}).status_code == 416
+    r = c.get(url + "?direct=1")
+    assert r.status_code == 302 and "X-Amz-Signature" in r.headers["Location"]
+
+
+def test_cover_picker_plays_local_files_and_only_videos(app, logged_in):
+    for name, data in (("a.mp4", MP4), ("b.png", PNG)):
+        logged_in.post(f"{UP}/send", data={"file": (io.BytesIO(data), name)}, content_type="multipart/form-data")
+    assert logged_in.get(f"{PREFIX}/files/1/play", headers={"Range": "bytes=0-9"}).data == MP4[:10]
+    assert logged_in.get(f"{PREFIX}/files/2/play").status_code == 404
+    assert "Pick a frame from the video" in logged_in.get(f"{PREFIX}/works/1/edit").get_data(as_text=True)
+    assert "Pick a frame" not in logged_in.get(f"{PREFIX}/clients/1/edit").get_data(as_text=True)
