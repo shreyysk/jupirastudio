@@ -5,6 +5,7 @@ const DATA = JSON.parse(document.getElementById('page-data').textContent || '{}'
 const VIDEOS = DATA.videos || [];
 const PLACEHOLDER_SECONDS = DATA.placeholderSeconds || 7;   // how long a placeholder "plays"
 const DEFAULT_HINT = DATA.hint || '';
+const TOUCH = window.matchMedia && matchMedia('(pointer: coarse)').matches;   // phones and tablets: draw less often and less sharp, so scrolling stays smooth
 const SAVE = !!(navigator.connection && navigator.connection.saveData);   // the visitor asked to use less data
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -40,7 +41,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
   let S,img,N,Q=1,box0=0;               // Q = sharpness, lowered by itself on slow phones
   function setup(q){
     if(q)Q=q; box0=box.clientWidth;
-    const dpr=Math.min(1.6,devicePixelRatio||1);
+    const dpr=Math.min(TOUCH?1.2:1.6,devicePixelRatio||1);
     S=Math.round(box.clientWidth*dpr*Q); cv.width=cv.height=S;
     img=ctx.createImageData(S,S); const arr=[];
     for(let py=0;py<S;py++)for(let px=0;px<S;px++){
@@ -98,13 +99,14 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
     const g=ctx.createRadialGradient(hx2,hy2,0,hx2,hy2,S*.45);
     g.addColorStop(0,'rgba(255,248,235,.15)');g.addColorStop(1,'rgba(255,248,235,0)');
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(S/2,S/2,S/2,0,7);ctx.fill();
-    const key=(L[0]*40|0)+','+(L[1]*40|0); if(key!==glowKey){glowKey=key;   // repainting a big glow is slow, so only when it moved
+    const k=TOUCH?10:40, key=(L[0]*k|0)+','+(L[1]*k|0); if(key!==glowKey){glowKey=key;   // repainting a big glow is slow, so only when it moved
     box.style.boxShadow=`${L[0]*-30}px ${L[1]*-30}px 140px rgba(200,169,126,.10), ${L[0]*40}px ${L[1]*40}px 120px rgba(255,236,200,.10)`;}
   }
   // ---- loop ----
   let pDrag=false, visible=false, raf=0, prev=0, slow=0, seen=0;
   function loop(now){
     raf=visible?requestAnimationFrame(loop):0;   // nothing runs while the planet is off screen
+    if(TOUCH&&!pDrag&&!mDrag&&prev&&now-prev<30)return;   // 30 times a second is enough for a slow turn
     // steps of 1/60 s, so it spins at the same speed on 60, 90 and 120 Hz screens
     const f=prev?Math.min(3,(now-prev)/16.667):1; prev=now;
     lightOff+=(lead*Math.PI-lightOff)*(1-Math.pow(.93,f));
@@ -124,7 +126,8 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
     if(++seen>40&&slow>8&&Q>.5){slow=seen=0;setup(Math.max(.5,Q-.15))}
   }
   new IntersectionObserver(e=>{visible=e[e.length-1].isIntersecting;
-    if(visible){ if(!N)setup(); if(!raf){prev=0;raf=requestAnimationFrame(loop)} }},{rootMargin:'150px'}).observe(pbox);
+    if(visible){ if(!N)setup(); if(!raf){prev=0;raf=requestAnimationFrame(loop)} }},{rootMargin:TOUCH?'0px':'150px'}).observe(pbox);
+  if(TOUCH&&window.requestIdleCallback) requestIdleCallback(()=>{if(!N){setup();placeMoon();draw()}},{timeout:6000});   // ready before it scrolls into view
   // ---- drag Jupiter (any direction = any axis) ----
   let lx=0,ly=0,lt=0,used=false;
   const hideHint=()=>{if(!used){used=true;hint.style.opacity=.35}};
@@ -353,7 +356,7 @@ new IntersectionObserver(es=>{onScreen=es[es.length-1].isIntersecting;if(onScree
 vio=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;
   if(e.isIntersecting){ if(v.dataset.poster){v.poster=v.dataset.poster;delete v.dataset.poster}
     if(SAVE&&v.poster)return;                               // the picture is enough
-    if(!v.src&&v.dataset.src)v.src=v.dataset.src; if(!filmOpen)v.play().catch(()=>{}); } else if(v.src){ v.pause(); } }),{rootMargin:'300px'});
+    if(!v.src&&v.dataset.src)v.src=v.dataset.src; if(!filmOpen)v.play().catch(()=>{}); } else if(v.src){ v.pause(); } }),{rootMargin:TOUCH?'0px 40px':'300px'});   // a phone can only play a few at once
 grid.querySelectorAll('video.loop').forEach(v=>vio.observe(v));
 /* the wall shows 10 seconds at most, even if a longer clip was uploaded */
 grid.addEventListener('timeupdate',e=>{ if(e.target.currentTime>=10) e.target.currentTime=0; },true);

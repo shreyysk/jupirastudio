@@ -7,6 +7,7 @@
   const canvas = scene.querySelector('canvas'), g = canvas.getContext('2d');
   const moons = [...scene.querySelectorAll('.jmoon')].map((el, i) => ({ el, side: i ? 1 : -1, state: 'float' }));
   const SPEED = 16, TOP = 150, TAU = Math.PI * 2;         // px a second at the edge; where the planet starts
+  const TOUCH = matchMedia('(pointer: coarse)').matches;   // phones and tablets: 30 times a second, a little less sharp
   let W, H, R, LOOP, dpr, tex, texTop, turn = 0, last = 0, clock = 0, visible = false, raf = 0;
 
   // colours and widths of the logo's stripes, from the edge down
@@ -65,7 +66,7 @@
   }
 
   function size() {
-    const w = scene.clientWidth, h = scene.clientHeight, p = Math.min(2, window.devicePixelRatio || 1);
+    const w = scene.clientWidth, h = scene.clientHeight, p = Math.min(TOUCH ? 1.25 : 2, window.devicePixelRatio || 1);
     if (!w || (w === W && h === H && p === dpr)) return;
     const old = LOOP;
     W = w; H = h; dpr = p;
@@ -123,6 +124,7 @@
 
   function tick(now) {
     raf = visible ? requestAnimationFrame(tick) : 0;
+    if (TOUCH && now - last < 30 && !moons.some(m => m.state === 'drag')) return;
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; clock += dt;
     turn = wrap(turn + SPEED * dt);
     draw();

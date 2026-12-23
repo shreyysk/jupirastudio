@@ -87,7 +87,7 @@
   }
   function layout() {
     W = dlg.clientWidth; H = dlg.clientHeight; phone = W <= 700 || H <= 480;
-    const r = Math.min(2, devicePixelRatio || 1); sky.width = W * r; sky.height = H * r; place();
+    const r = Math.min(phone ? 1.25 : 2, devicePixelRatio || 1); sky.width = W * r; sky.height = H * r; place();
   }
   function build() {
     cancelAnimationFrame(raf); V.forEach(v => { v.film.pause(); v.film.removeAttribute('src'); v.film.load(); });
