@@ -107,13 +107,26 @@ body.intro.ready #nav .links{opacity:1}
 
 /* dock */
 .dockwrap{display:flex;justify-content:center;padding:26px 16px 0;position:relative;z-index:6}
-.dock{display:flex;gap:4px;background:rgba(30,29,27,.9);border:1px solid var(--line);border-radius:60px;padding:6px;backdrop-filter:blur(8px)}
-.ic{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);padding:10px 18px;border-radius:50px;transition:background .3s,color .3s,transform .2s;white-space:nowrap}
-.ic svg{width:18px;height:18px;stroke:var(--sand);fill:none;stroke-width:1.8;transition:stroke .3s}
-.ic:hover{color:var(--text);background:var(--s2)}
+/* every video type is a small planet; the one in use gets a ring */
+.dock{display:flex;gap:26px;padding:10px 0}
+.ic{position:relative;width:128px;display:grid;justify-items:center;align-content:start;gap:16px;color:var(--text);transition:transform .35s cubic-bezier(.2,.8,.2,1),color .3s}
 .ic:active{transform:scale(.95)}
-.ic.on{background:var(--sand);color:#1a1814;font-weight:700}
-.ic.on svg{stroke:#1a1814}
+.ic:focus-visible{outline:2px solid var(--sand);outline-offset:6px;border-radius:16px}
+.ic .lbl{font:600 16px/1.2 "Inter",sans-serif;letter-spacing:-.01em}
+.ic svg{display:block;fill:none}
+.ball{position:relative;width:92px;height:92px;display:grid;place-items:center;border-radius:50%;box-shadow:0 14px 34px rgba(0,0,0,.35);animation:ball 6s ease-in-out calc(var(--i)*-1.1s) infinite alternate;transition:scale .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s}
+.ball .globe{position:absolute;inset:0;width:100%;height:100%}
+.ball .bands{animation:bands 14s linear infinite paused}
+.ball .sign{position:relative;width:34px;height:34px;stroke:#1a1410;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.ball .ring{position:absolute;left:-32%;top:-32%;width:164%;height:164%;stroke:var(--sand);stroke-width:4;transform:rotate(-16deg) scale(.7);opacity:0;pointer-events:none;transition:opacity .3s,transform .5s cubic-bezier(.2,.8,.2,1)}
+.ball .front{clip-path:inset(50% 0 0 0)}
+.ic.on,.ic:focus-visible{color:var(--sand)}
+.ic.on .ring,.ic:focus-visible .ring{opacity:1;transform:rotate(-16deg)}
+.ic.on .ball{scale:1.08;box-shadow:0 0 50px var(--glow)}
+.ic.on .bands{animation-play-state:running}
+@media (hover:hover){.ic:hover{color:var(--sand)}.ic:hover .ring{opacity:1;transform:rotate(-16deg)}.ic:hover .ball{scale:1.08;box-shadow:0 0 50px var(--glow)}.ic:hover .bands{animation-play-state:running}}
+@keyframes ball{from{translate:0 -4px}to{translate:0 5px}}
+@keyframes bands{to{transform:translateX(50px)}}
 .hint{text-align:center;font-size:12.5px;color:var(--dim);margin-top:14px;min-height:18px;transition:color .3s}
 .hint.live{color:var(--sand)}
 
@@ -258,9 +271,9 @@ footer.has-jup{padding-bottom:0;overflow:hidden}
 @media (max-width:900px){
   :root{--tileW:250px;--tileH:141px;--gap:10px}   /* 16:9, so wide films keep their shape */
   nav .links a:not(.btn){display:none}
-  .ic .lbl{display:none}
+  .dock{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 6px;width:100%;max-width:460px}
   .grid{margin:70px 0 60px -15vw}
-  .ic{padding:11px 13px}
+  .ic{width:auto;gap:13px}.ic .lbl{font-size:15px}.ball{width:78px;height:78px}.ball .sign{width:29px;height:29px}
   .tile.playing{transform:scale(1.2)}
   .about{grid-template-columns:1fr;gap:50px}
   .planet-box{--orbit:340px}.planet{width:260px;height:260px}
@@ -288,7 +301,7 @@ button,a,.step,input,select{touch-action:manipulation}
 .fbot a,.rv p{overflow-wrap:anywhere}
 
 /* rest: animations wait while they are off screen, and a video hides its tile's moving background anyway */
-.away .tile,.away .tile:before,.away .shape,.away .star,.away .mtrack{animation-play-state:paused}
+.away .tile,.away .tile:before,.away .shape,.away .star,.away .ball,.away .bands,.away .mtrack{animation-play-state:paused}
 .tile.media,.tile.media:before{animation:none}
 
 /* menu button (phones and tablets) */
@@ -331,7 +344,6 @@ nav.open .menu-btn i:last-child{transform:rotate(-45deg)}
   nav .btn.sm{padding:10px 14px}
   .rv{padding:26px 22px}
   .planet-box{--orbit:290px}.planet{width:226px;height:226px}
-  .dock{gap:0}.ic{padding:11px}
 }
 /* small laptops and tablets on their side */
 @media (min-width:901px) and (max-width:1200px){
@@ -358,10 +370,10 @@ nav.open .menu-btn i:last-child{transform:rotate(-45deg)}
 
 /* fingers: same look, bigger touch area, no zoom when typing, no stuck hover effects */
 @media (pointer:coarse){
-  .logo,.chip,.btn.sm,.ic,.fbot a,.back,.case-link,.theme-btn,.skip{position:relative}
+  .logo,.chip,.btn.sm,.fbot a,.back,.case-link,.theme-btn,.skip{position:relative}
   .skip{position:fixed}
   .case-link{position:absolute}
-  .logo:after,.chip:after,.btn.sm:after,.ic:after,.fbot .l a:after,.back:after,.case-link:after,.theme-btn:after,.skip:after,.tile .x:after{content:"";position:absolute;inset:-4px}
+  .logo:after,.chip:after,.btn.sm:after,.fbot .l a:after,.back:after,.case-link:after,.theme-btn:after,.skip:after,.tile .x:after{content:"";position:absolute;inset:-4px}
   .fbot .l a:after,.back:after,.case-link:after,.skip:after{inset:-13px -8px}
   .logo:after{inset:-8px}
   nav .links a:not(.btn){position:relative}
@@ -369,9 +381,8 @@ nav.open .menu-btn i:last-child{transform:rotate(-45deg)}
   .tile .x{width:36px;height:36px}
   .planet{touch-action:pan-y}
   /* phones: every animation stays, but blurs that are redrawn on each frame become plain colours */
-  nav.scrolled,.dock{-webkit-backdrop-filter:none;backdrop-filter:none}
+  nav.scrolled{-webkit-backdrop-filter:none;backdrop-filter:none}
   nav.scrolled{background:var(--bg)}
-  .dock{background:var(--s1)}
   .star:nth-child(n+31){display:none}
   .cl{filter:none}
   .jp-veil{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
@@ -400,10 +411,9 @@ nav.open .menu-btn i:last-child{transform:rotate(-45deg)}
 /* light mode */
 html[data-theme=light]{--bg:#F4EFE6;--s1:#ECE5D8;--s2:#E3DBCB;--s3:#D6CCB9;--line:#D2C8B5;--text:#1F1C18;--muted:#5C554A;--dim:#8B8375;--sand:#A8814D;--sage:#66755A;--clay:#9B5F42}
 html[data-theme=light] nav.scrolled{background:rgba(244,239,230,.88)}
-html[data-theme=light] .dock{background:rgba(236,229,216,.92)}
 html[data-theme=light] .btn{color:#fffaf1}
 html[data-theme=light] .btn.ghost{color:var(--sand)}
-html[data-theme=light] .ic.on{color:#fffaf1}html[data-theme=light] .ic.on svg{stroke:#fffaf1}
+
 html[data-theme=light] .tile .ttl{color:#ECE6DA}
 html[data-theme=light] .tile .ttl span{color:#cfc6b6!important}
 html[data-theme=light] .wa svg{stroke:#fffaf1}
