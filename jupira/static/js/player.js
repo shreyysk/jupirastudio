@@ -9,7 +9,6 @@
     sound: svg('<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'), muted: svg('<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/>'),
     full: svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'), small: svg('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>')
   };
-  const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const dlg = document.createElement('dialog');
   dlg.className = 'jp'; dlg.setAttribute('aria-label', 'Video player');
   dlg.innerHTML = `<div class="jp-veil"></div><div class="jp-box">
@@ -69,7 +68,7 @@
     film.src = it.src; size();
     film.play().catch(e => { if (e.name === 'NotAllowedError') { film.muted = true; film.play().catch(() => dlg.classList.remove('load')); } });
     time(); paint();
-    if (!still && el) {
+    if (el) {
       const a = el.getBoundingClientRect(), b = box.getBoundingClientRect();
       box.animate([{ transform: `translate(-50%,-50%) translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${Math.max(.15, Math.min(1, a.width / b.width))})`, opacity: .3 },
         { transform: 'translate(-50%,-50%)', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,.8,.2,1)' });
@@ -86,7 +85,7 @@
       document.documentElement.classList.remove('jp-lock');
       if (onClose) onClose();
     };
-    if (still) end(); else setTimeout(end, 260);
+    setTimeout(end, 260);
   }
 
   $('.jp-x').onclick = close; $('.jp-veil').onclick = close;

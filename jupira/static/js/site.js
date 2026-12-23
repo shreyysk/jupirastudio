@@ -6,7 +6,6 @@ const VIDEOS = DATA.videos || [];
 const PLACEHOLDER_SECONDS = DATA.placeholderSeconds || 7;   // how long a placeholder "plays"
 const DEFAULT_HINT = DATA.hint || '';
 const SAVE = !!(navigator.connection && navigator.connection.saveData);   // the visitor asked to use less data
-const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- JUPITER: 3D sphere you can spin, lit by a moon you can move ---------- */
@@ -73,7 +72,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
   function orbitR(){return orbit.clientWidth/2}
   function placeMoon(){const r=orbitR();moons.forEach((el,i)=>{const x=Math.cos(phi+i*Math.PI), y=Math.sin(phi+i*Math.PI);
     el.style.transform=`translate(${x*r}px,${y*r}px)`; el.style.setProperty('--in',x*-16+'px'); el.classList.toggle('low',y>0);});}
-  function lightFrom(i){lead=i;still=false;moons.forEach((el,k)=>el.classList.toggle('lit',k===i));}
+  function lightFrom(i){lead=i;moons.forEach((el,k)=>el.classList.toggle('lit',k===i));}
   function light(){const a=phi+lightOff, L=[Math.cos(a),Math.sin(a),.45],l=Math.hypot(...L);return [L[0]/l,L[1]/l,L[2]/l];}
   // ---- draw ----
   function draw(){
@@ -108,9 +107,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
     raf=visible?requestAnimationFrame(loop):0;   // nothing runs while the planet is off screen
     // steps of 1/60 s, so it spins at the same speed on 60, 90 and 120 Hz screens
     const f=prev?Math.min(3,(now-prev)/16.667):1; prev=now;
-    lightOff+=(lead*Math.PI-lightOff)*(REDUCE?1:1-Math.pow(.93,f));
-    if(REDUCE&&!pDrag&&!mDrag&&Math.hypot(...W)<=BASE*1.5&&Math.abs(omega)<=MBASE*1.5){placeMoon();if(!still){draw();still=true}return}
-    still=false;
+    lightOff+=(lead*Math.PI-lightOff)*(1-Math.pow(.93,f));
     if(!pDrag){
       spin(W.map(v=>v*f));
       // slow down to the gentle speed, but KEEP the axis where the user left it
@@ -126,9 +123,8 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
     slow=slow*.9+(performance.now()-t)*.1;
     if(++seen>40&&slow>8&&Q>.5){slow=seen=0;setup(Math.max(.5,Q-.15))}
   }
-  let still=false;
   new IntersectionObserver(e=>{visible=e[e.length-1].isIntersecting;
-    if(visible){ if(!N)setup(); still=false; if(!raf){prev=0;raf=requestAnimationFrame(loop)} }},{rootMargin:'150px'}).observe(pbox);
+    if(visible){ if(!N)setup(); if(!raf){prev=0;raf=requestAnimationFrame(loop)} }},{rootMargin:'150px'}).observe(pbox);
   // ---- drag Jupiter (any direction = any axis) ----
   let lx=0,ly=0,lt=0,used=false;
   const hideHint=()=>{if(!used){used=true;hint.style.opacity=.35}};
@@ -169,7 +165,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
     moon.addEventListener('pointerup',endM); moon.addEventListener('pointercancel',endM);
   });
   placeMoon();
-  addEventListener('resize',()=>{ still=false; placeMoon(); if(N&&box.clientWidth!==box0)setup(); });
+  addEventListener('resize',()=>{ placeMoon(); if(N&&box.clientWidth!==box0)setup(); });
 })();
 
 /* ---------- stars ---------- */
@@ -187,7 +183,7 @@ if(grid){
 const rowsEl=[document.getElementById('r0'),document.getElementById('r1')];
 
 /* ---------- marquee engine ---------- */
-const rows=rowsEl.map((el,r)=>({el,r,x:r?-400:0,dir:r?1:-1,speed:REDUCE?0:38,half:0,v:0,n:1,set:[...el.children]}));   // v = extra speed from a throw
+const rows=rowsEl.map((el,r)=>({el,r,x:r?-400:0,dir:r?1:-1,speed:38,half:0,v:0,n:1,set:[...el.children]}));   // v = extra speed from a throw
 /* Copy each row until it covers the screen (big screens or few works need more than two). */
 function measure(){
   const gap=parseFloat(getComputedStyle(rowsEl[0]).columnGap)||0;
@@ -235,12 +231,12 @@ function goTo(id){
   if(best===null)best=target;
   mode='seek';
   const dist=Math.abs(best-R.x);
-  seek={R,from:R.x,to:best,t0:performance.now(),d:REDUCE?1:Math.min(1600,Math.max(700,dist*.9)),id};
+  seek={R,from:R.x,to:best,t0:performance.now(),d:Math.min(1600,Math.max(700,dist*.9)),id};
   wake();
   setHint(`Finding “${VIDEOS[id].title}”…`,true);
   setActiveIcon(VIDEOS[id].cat);
   const top=grid.getBoundingClientRect().top;
-  if(top<0||top>innerHeight*.5) grid.scrollIntoView({behavior:REDUCE?'auto':'smooth',block:'center',inline:'nearest'});
+  if(top<0||top>innerHeight*.5) grid.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});
 }
 
 let timer=null;
@@ -356,7 +352,7 @@ new IntersectionObserver(es=>{onScreen=es[es.length-1].isIntersecting;if(onScree
 /* preview loops load only when their tile is near the screen, and pause when it leaves */
 vio=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;
   if(e.isIntersecting){ if(v.dataset.poster){v.poster=v.dataset.poster;delete v.dataset.poster}
-    if(REDUCE||SAVE&&v.poster)return;                       // the picture is enough
+    if(SAVE&&v.poster)return;                               // the picture is enough
     if(!v.src&&v.dataset.src)v.src=v.dataset.src; if(!filmOpen)v.play().catch(()=>{}); } else if(v.src){ v.pause(); } }),{rootMargin:'300px'});
 grid.querySelectorAll('video.loop').forEach(v=>vio.observe(v));
 /* the wall shows 10 seconds at most, even if a longer clip was uploaded */

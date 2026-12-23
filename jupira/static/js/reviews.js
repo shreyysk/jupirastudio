@@ -5,7 +5,7 @@
   "use strict";
   const box = document.getElementById('reviews'); if (!box) return;
   const cards = [...box.querySelectorAll('.rv')], n = cards.length, sky = box.querySelector('.rsky');
-  const calm = matchMedia('(prefers-reduced-motion: reduce)'), TAU = Math.PI * 2;
+  const TAU = Math.PI * 2;
   let turn = 0, from = 0, to = 0, t0 = 0, time = 0, raf = 0, now = 0, next = null, W = 0, RX, RY, size;
 
   const moons = cards.map((card, i) => {
@@ -32,7 +32,7 @@
     raf = k < 1 ? requestAnimationFrame(step) : 0;
   }
   function spin(target, ms) {
-    cancelAnimationFrame(raf); from = turn; to = target; time = calm.matches ? 1 : ms; t0 = performance.now();
+    cancelAnimationFrame(raf); from = turn; to = target; time = ms; t0 = performance.now();
     raf = requestAnimationFrame(step);
   }
   function show(i) {
@@ -48,7 +48,7 @@
 
   /* moving on by itself */
   const every = () => (parseFloat(box.dataset.every) || 0) * 1000;
-  const wait = { away: true, still: calm.matches };                    // any true one holds it
+  const wait = { away: true, still: false };                           // any true one holds it
   let timer = 0;
   const held = () => n < 2 || !every() || Object.values(wait).some(Boolean);
   function plan(ms) {

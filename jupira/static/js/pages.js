@@ -1,7 +1,6 @@
 /* Case-study, all-work and reels pages. */
 (function () {
   "use strict";
-  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // menu background on scroll
   const nav = document.getElementById('nav');
@@ -48,7 +47,7 @@
         const next = reels[reels.indexOf(v) + 1];
         if (next && !saveData) { next.preload = 'metadata'; load(next); }  // so the next swipe starts right away
         v.muted = !soundOn;
-        if (!reduce || soundOn) v.play().catch(() => {});
+        v.play().catch(() => {});
       } else { v.pause(); }
     }), { threshold: [0, .6, 1] });
     reels.forEach(v => vio.observe(v));
