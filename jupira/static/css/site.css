@@ -444,8 +444,8 @@ html[data-theme=light] .rjup{content:url(../img/book-jupiter-light.svg)}
 .rmoon:focus-visible,.rnav button:focus-visible{outline:2px solid var(--text);outline-offset:8px}
 .rnav button:focus-visible{outline-offset:3px}
 .live .rwords{display:grid;grid-template-columns:minmax(0,1fr);max-width:820px;margin:26px auto 0;text-align:center}
-.live .rv{grid-area:1/1;background:none;border:0;border-radius:0;padding:0;opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .3s,transform .3s,visibility 0s .3s!important}
-.live .rv.on{opacity:1;visibility:visible;transform:none;transition:opacity .6s .25s,transform .6s .25s,visibility 0s!important}
+.live .rv{grid-area:1/1;background:none;border:0;border-radius:0;padding:0;opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .16s,transform .16s,visibility 0s .16s!important}
+.live .rv.on{opacity:1;visibility:visible;transform:none;transition:opacity .28s .12s,transform .28s .12s,visibility 0s!important}
 .live .rv .q{font-size:64px;height:34px}
 .live .rv p.t{font:500 clamp(20px,2.3vw,28px)/1.45 Inter,sans-serif;letter-spacing:-.01em;margin-top:8px;text-wrap:pretty}
 .live .rv p.t.long{font-size:clamp(17px,1.6vw,20px);line-height:1.6}
@@ -456,6 +456,7 @@ html[data-theme=light] .rjup{content:url(../img/book-jupiter-light.svg)}
 .rnav button+button{margin-left:85px}
 .rnav button:hover{border-color:var(--sand)}
 .rhint{text-align:center;margin-bottom:14px;font-size:14px}
+.rstop{margin-left:6px;padding:14px 10px;color:var(--sand);text-decoration:underline;text-underline-offset:3px}
 .reviews:not(.live) .rhint{display:none}
 @media (max-width:600px){
   .rsky{height:264px}.rjup,.rsky .ring{top:120px}.rjup{width:180px;height:180px}.rmoon{top:120px}

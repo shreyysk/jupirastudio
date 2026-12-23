@@ -132,9 +132,9 @@
   </div></div>
   {%- if reviews %}
   <div class="wrap">
-    <div class="reviews" id="reviews">
+    <div class="reviews" id="reviews" data-every="1.5">
       {%- if reviews|length > 1 %}
-      <p class="rhint">Tap a moon to hear from a client</p>
+      <p class="rhint"><span>Tap a moon to hear from a client</span><button type="button" class="rstop">Pause</button></p>
       {%- endif %}
       <div class="rsky"><i class="ring"></i><img class="rjup" src="{{ asset('img/book-jupiter.svg') }}" alt="" width="200" height="200" draggable="false"><i class="ring near"></i>
         <div class="rnav" hidden><button type="button" data-go="-1" aria-label="Previous review">←</button><button type="button" data-go="1" aria-label="Next review">→</button></div>
