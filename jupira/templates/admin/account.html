@@ -19,10 +19,10 @@
 </section>
 <section class="card narrow-left">
   <h2>Email alerts</h2>
-  {% if config.MAIL_SERVER %}
+  {% if config.RESEND_API_KEY or config.MAIL_SERVER %}
   <p class="muted">New booking requests are emailed to the people listed under Page text › Search &amp; sharing.</p>
   {% else %}
-  <p class="muted">Email is off. Set <code>MAIL_SERVER</code>, <code>MAIL_FROM</code> and friends on the server to get an email for every new request (see the README). Requests always show up under Requests either way.</p>
+  <p class="muted">Email is off. Set <code>MAIL_FROM</code> and <code>RESEND_API_KEY</code> (or <code>MAIL_SERVER</code>) on the server to get an email for every new request (see the README). Requests always show up under Requests either way.</p>
   {% endif %}
   <form method="post" action="{{ url_for('admin.email_test') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost">Send a test email</button></form>
 </section>

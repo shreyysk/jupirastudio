@@ -1,7 +1,11 @@
 """Passwords (argon2id), authenticator codes (TOTP) and security headers."""
+import base64
+import io
 import time
 
 import pyotp
+import qrcode
+import qrcode.image.svg
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 
@@ -36,6 +40,13 @@ def new_totp_secret():
 
 def totp_uri(secret, username, issuer):
     return pyotp.TOTP(secret).provisioning_uri(name=username, issuer_name=issuer)
+
+
+def qr_data_uri(text):
+    """The text as a QR code picture, ready for <img src>."""
+    buf = io.BytesIO()
+    qrcode.make(text, image_factory=qrcode.image.svg.SvgPathFillImage, border=2).save(buf)
+    return "data:image/svg+xml;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
 def check_totp(secret, code, last_step=None, now=None):

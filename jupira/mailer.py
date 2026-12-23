@@ -1,27 +1,51 @@
 """Email alerts.
 
 Uses plain SMTP from the environment (any provider works: Gmail app password,
-Zoho, Brevo, Postmark, SES...). If MAIL_SERVER is empty, nothing is sent and
-the app works the same; new requests still show up in the admin inbox.
+Zoho, Brevo, Postmark, SES...), or Resend's web API when RESEND_API_KEY is set
+(for hosts that block mail ports). With neither, nothing is sent and the app
+works the same; new requests still show up in the admin inbox.
 
 Mail goes out on a background thread so the visitor never waits for the mail
 server. A failure is logged, never shown to the visitor.
 """
+import json
 import smtplib
 import ssl
 import threading
+import urllib.error
+import urllib.request
 from email.message import EmailMessage
 from email.utils import formataddr, make_msgid
 
 from flask import current_app
 
+RESEND_URL = "https://api.resend.com/emails"
+
 
 def mail_configured(app=None):
     app = app or current_app
-    return bool(app.config.get("MAIL_SERVER")) and bool(app.config.get("MAIL_FROM") or app.config.get("MAIL_USERNAME"))
+    service = app.config.get("RESEND_API_KEY") or app.config.get("MAIL_SERVER")
+    return bool(service) and bool(app.config.get("MAIL_FROM") or app.config.get("MAIL_USERNAME"))
+
+
+def _send_resend(api_key, msg):
+    data = {"from": msg["From"], "to": [t.strip() for t in msg["To"].split(",")], "subject": msg["Subject"],
+            "text": msg.get_content()}
+    if msg["Reply-To"]:
+        data["reply_to"] = msg["Reply-To"]
+    req = urllib.request.Request(RESEND_URL, data=json.dumps(data).encode(), method="POST", headers={
+        "Authorization": f"Bearer {api_key}", "Content-Type": "application/json", "User-Agent": "jupira-studio"})
+    try:
+        with urllib.request.urlopen(req, timeout=20):
+            pass
+    except urllib.error.HTTPError as e:
+        # Resend explains what is wrong (unverified sender, bad key...) in the body.
+        raise RuntimeError(f"Resend answered {e.code}: {e.read(500).decode(errors='replace')}") from e
 
 
 def _send_now(cfg, msg):
+    if cfg["RESEND_API_KEY"]:
+        return _send_resend(cfg["RESEND_API_KEY"], msg)
     security = cfg["MAIL_SECURITY"]
     ctx = ssl.create_default_context()
     if security == "ssl":
@@ -61,7 +85,8 @@ def send_mail(to, subject, body, reply_to=None, wait=False):
     if not mail_configured(app) or not to:
         return False
     msg = build_message(to, subject, body, reply_to=reply_to, app=app)
-    cfg = {k: app.config[k] for k in ("MAIL_SERVER", "MAIL_PORT", "MAIL_USERNAME", "MAIL_PASSWORD", "MAIL_SECURITY")}
+    cfg = {k: app.config[k] for k in ("MAIL_SERVER", "MAIL_PORT", "MAIL_USERNAME", "MAIL_PASSWORD", "MAIL_SECURITY",
+                                    "RESEND_API_KEY")}
     sent = app.extensions.setdefault("sent_mail", None)  # tests may set a list here to capture mail
     if isinstance(sent, list):
         sent.append(msg)

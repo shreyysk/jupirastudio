@@ -12,9 +12,10 @@ from ..media import delete_media, save_upload, usage, usage_map
 from ..models import CATEGORIES, MEDIA_SLOTS, AdminUser, BookingRequest, Client, MediaFile, ProcessStep, Review, Work, utcnow
 from ..storage import UploadError, get_storage
 from ..text import slugify
-from ..security import check_totp, hash_password, password_needs_rehash, verify_password
+from ..security import (check_totp, hash_password, new_totp_secret, password_needs_rehash, qr_data_uri, totp_uri,
+                        verify_password)
 from . import bp
-from .forms import (ClientForm, ConfirmForm, LoginForm, MediaEditForm, MediaUploadForm, PasswordChangeForm, ProcessStepForm,
+from .forms import (ClientForm, ConfirmForm, FirstAdminForm, LoginForm, MediaEditForm, MediaUploadForm, PasswordChangeForm, ProcessStepForm,
                     ReviewForm, WorkForm)
 
 
@@ -61,6 +62,36 @@ def login():
         # Same message whatever was wrong, so it does not reveal which part failed.
         flash("Those details did not work. Check the username, password and code.", "error")
     return render_template("admin/login.html", form=form)
+
+
+@bp.route("/setup", methods=["GET", "POST"])
+@limiter.limit(lambda: current_app.config["LOGIN_RATE_LIMIT"], methods=["POST"])
+def first_admin():
+    """Make the first admin in the browser, for hosts without a command line.
+
+    Needs ADMIN_SETUP=on and closes for good as soon as one admin exists.
+    """
+    if not current_app.config.get("ADMIN_SETUP") or AdminUser.query.count():
+        abort(404)
+    form = FirstAdminForm()
+    secret = session.get("setup_totp")
+    if not secret:
+        secret = session["setup_totp"] = new_totp_secret()
+    if form.validate_on_submit():
+        step = check_totp(secret, form.code.data)
+        if step is None:
+            form.code.errors = ["That code did not match. Scan the picture again and use a fresh code."]
+        else:
+            user = AdminUser(username=form.username.data.strip().lower(), password_hash=hash_password(form.password.data),
+                             totp_secret=secret)
+            db.session.add(user)
+            db.session.commit()
+            session.clear()
+            current_app.logger.info("First admin created: %s", user.username)
+            flash("Your admin is ready. Sign in with your password and the next code from your phone.", "ok")
+            return redirect(url_for("admin.login"))
+    uri = totp_uri(secret, "admin", current_app.config["TOTP_ISSUER"])
+    return render_template("admin/setup.html", form=form, qr=qr_data_uri(uri), secret=secret)
 
 
 @bp.post("/logout")

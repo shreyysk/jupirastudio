@@ -1,4 +1,4 @@
-"""Turn the published site into plain files for a static host such as Netlify.
+"""Turn the published site into plain files for a static host such as Vercel or Netlify.
 
 The pages are rendered by the app itself (same templates, same design), from the
 published version only. Bookings and stats still go to the Flask server at
@@ -7,6 +7,7 @@ PUBLIC_API_URL, so the admin keeps working where it is hosted.
     flask export-static --out site
 """
 import io
+import json
 import os
 import re
 import shutil
@@ -28,7 +29,7 @@ class ExportError(RuntimeError):
 
 
 def _pages(snap):
-    """(url, file) pairs. Netlify serves /work/x from work/x.html and /work/ from work/index.html."""
+    """(url, file) pairs. Vercel (cleanUrls) and Netlify serve /work/x from work/x.html and /work/ from work/index.html."""
     works = [w for w in snap["works"] if w.get("is_published")]
     pages = [("/", "index.html"), ("/robots.txt", "robots.txt"), ("/sitemap.xml", "sitemap.xml")]
     cases = [w for w in works if w.get("has_case_study") and w.get("slug")]
@@ -93,6 +94,21 @@ def headers_file(api):
             "/media/*\n  Cache-Control: public, max-age=31536000, immutable\n")
 
 
+def vercel_json(api):
+    """The same headers for Vercel, plus addresses without .html (Netlify does that by itself)."""
+    headers, source = [], None
+    for line in headers_file(api).splitlines():
+        if line.startswith("/"):
+            source = {"source": line.replace("*", "(.*)"), "headers": []}
+            headers.append(source)
+        else:
+            key, value = line.strip().split(": ", 1)
+            source["headers"].append({"key": key, "value": value})
+    return json.dumps({"$schema": "https://openapi.vercel.sh/vercel.json", "framework": None, "buildCommand": None,
+                       "installCommand": None, "outputDirectory": ".", "cleanUrls": True, "headers": headers},
+                      indent=2) + "\n"
+
+
 def build(write, api=None, require_published=True):
     """Render every public page and hand (path, bytes) to `write`. Returns a short summary."""
     app = current_app._get_current_object()
@@ -143,6 +159,7 @@ def build(write, api=None, require_published=True):
 
     write("netlify.toml", netlify_toml(api).encode())
     write("_headers", headers_file(api).encode())
+    write("vercel.json", vercel_json(api).encode())
     return {"pages": count, "media": n_media, "api": api}
 
 

@@ -111,8 +111,14 @@ def register_cli(app):
         click.echo(f"{user.username} is now {'active' if active else 'turned off'}.")
 
     @app.cli.command("seed")
-    def seed():
+    @click.option("--first-run", is_flag=True, help="Only if the site was never published (safe on every start).")
+    def seed(first_run):
         """Fill empty tables with the sample content from the design."""
+        if first_run:
+            from .site import published_version
+            if published_version() is not None:
+                click.echo("Already published before; sample content not added.")
+                return
         added = seed_starter_content()
         if added:
             from .site import publish, published_version
@@ -157,7 +163,7 @@ def register_cli(app):
         from .content import load_settings
         from .mailer import alert_recipients, mail_configured, send_mail
         if not mail_configured():
-            raise click.ClickException("MAIL_SERVER / MAIL_FROM are not set.")
+            raise click.ClickException("MAIL_FROM and MAIL_SERVER (or RESEND_API_KEY) are not set.")
         people = [to] if to else alert_recipients(load_settings())
         send_mail(people, "Test email from your Jupira Studio website", "It works.", wait=True)
         click.echo("Sent to " + ", ".join(people))
@@ -201,7 +207,7 @@ def register_cli(app):
             row(True, "File storage", store.name + (f" bucket {c['S3_BUCKET']}" if store.name == "s3" else f" folder {c['UPLOAD_FOLDER']}"))
         except Exception as e:  # noqa: BLE001
             row(False, "File storage", str(e))
-        row(mail_configured(), "Email alerts", "MAIL_SERVER, MAIL_FROM, MAIL_USERNAME, MAIL_PASSWORD")
+        row(mail_configured(), "Email alerts", "MAIL_FROM and RESEND_API_KEY, or MAIL_SERVER, MAIL_USERNAME, MAIL_PASSWORD")
         row(bool(c.get("SITE_URL")), "SITE_URL", "the public site address, e.g. https://jupirastudio.com")
         row(bool(c.get("PUBLIC_API_URL")), "PUBLIC_API_URL", "this server's address, needed for the Netlify copy")
         row(c.get("ENV_NAME") == "production", "APP_ENV=production", "on the live server only")
