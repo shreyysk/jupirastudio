@@ -15,28 +15,70 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
   const cv=document.getElementById('jup'), box=document.getElementById('planet'), 
         pbox=box.parentElement, moons=[...pbox.querySelectorAll('.moon')], orbit=pbox.querySelector('.orbit'), hint=document.getElementById('dragHint');
   const ctx=cv.getContext('2d');
-  // ---- texture (equirectangular) ----
-  const TW=512, TH=256, tex=new Float32Array(TW*TH*3);
-  const bands=[[0,"#7d6c5a"],[.08,"#a68a6c"],[.16,"#d9c4a0"],[.22,"#b5785a"],[.27,"#e8dcc4"],[.33,"#c8a97e"],[.40,"#8c7660"],
-    [.45,"#ece2cc"],[.50,"#d4b892"],[.56,"#a76a4e"],[.60,"#e4d4b4"],[.66,"#b89470"],[.72,"#ecdcc0"],[.78,"#9c8068"],[.86,"#cdb48e"],[.93,"#8a7a68"],[1,"#6e604f"]];
+  // ---- texture (equirectangular): the clouds, and the studio's name as city lights that glow on the dark side ----
+  const TW=TOUCH&&box.clientWidth<300?1024:2048, TH=TW/2, U=TW/2048;     // U: the sizes below are for a 2048 px wide map
+  let tex=null, lights=null, painting=null;     // painted once, a little at a time so the page never stops
+  let since=0; const breathe=()=>performance.now()-since<10?null:new Promise(r=>setTimeout(()=>{since=performance.now();r()}));
+  const bands=[[0,"#6b5747"],[.08,"#9a7c5e"],[.15,"#d6bd95"],[.21,"#b06f4e"],[.25,"#8f5138"],[.29,"#ecdfc6"],[.35,"#d2b286"],[.40,"#96684a"],
+    [.43,"#a9603f"],[.47,"#9c5437"],[.52,"#8f4a30"],[.565,"#b3714d"],[.61,"#c98a5e"],[.655,"#ead9b9"],[.71,"#b98a63"],[.75,"#ecdcc0"],[.80,"#96694e"],[.87,"#cdb08a"],[.93,"#836a56"],[1,"#5d4c3f"]];
   const hx=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
-  const B=bands.map(b=>[b[0],hx(b[1])]);
-  function bandCol(v){v=Math.max(0,Math.min(1,v));let i=0;while(i<B.length-2&&v>B[i+1][0])i++;
-    const a=B[i],b=B[i+1],t=(v-a[0])/(b[0]-a[0]),s=t*t*(3-2*t);return [a[1][0]+(b[1][0]-a[1][0])*s,a[1][1]+(b[1][1]-a[1][1])*s,a[1][2]+(b[1][2]-a[1][2])*s];}
-  for(let y=0;y<TH;y++)for(let x=0;x<TW;x++){
-    const u=x/TW, v=y/TH;
-    const w=v+.010*Math.sin(u*Math.PI*2*3+v*38)+.006*Math.sin(u*Math.PI*2*7-v*90)+.004*Math.sin(u*Math.PI*2*13+v*150);
-    let c=bandCol(w);
-    const dx=(u-.32)/.075, dy=(v-.61)/.04, d=dx*dx+dy*dy;            // great red spot
-    if(d<1.6){const k=Math.max(0,1-d/1.6), k2=k*k, sp=d<1?[168,96,70]:[226,206,176];
-      c=[c[0]+(sp[0]-c[0])*k2*1.1,c[1]+(sp[1]-c[1])*k2*1.1,c[2]+(sp[2]-c[2])*k2*1.1];}
-    const n=1+.025*Math.sin(u*40+v*9)*Math.sin(v*31);
-    const i=(y*TW+x)*3; tex[i]=c[0]*n; tex[i+1]=c[1]*n; tex[i+2]=c[2]*n;
+  const random=s=>()=>(s=(s*16807)%2147483647)/2147483647;               // the same planet on every visit
+  function layer(){const c=document.createElement('canvas');c.width=TW;c.height=TH;const g=c.getContext('2d',{willReadFrequently:true});g.scale(U,U);return g;}
+  function word(g,color){               // the name as in the logo, written on both sides of the planet
+    const y=546, px=186, q=px*.235; g.fillStyle=color;
+    for(const x of [1024,0,2048]){
+      g.textAlign='center'; g.font=`700 ${px}px Inter, sans-serif`; g.fillText('jupira',x,y);
+      const right=x+g.measureText('jupira').width/2;
+      g.textAlign='left'; g.font=`600 ${q}px Inter, sans-serif`;
+      let sx=right-[...'STUDIO'].reduce((t,c)=>t+g.measureText(c).width+q*.42,-q*.42);
+      for(const c of 'STUDIO'){g.fillText(c,sx,y+px*.40);sx+=g.measureText(c).width+q*.42;}
+    }
+  }
+  async function clouds(){                  // painted at half size, the clouds are soft anyway
+    const W=TW/2, H=TH/2, im=new ImageData(W,H), p=im.data, ramp=new Uint8Array(4096*3), B=bands.map(b=>[b[0],hx(b[1])]);
+    for(let k=0,i=0;k<4096;k++){const v=k/4095; while(i<B.length-2&&v>B[i+1][0])i++;
+      const a=B[i],b=B[i+1],t=(v-a[0])/(b[0]-a[0]),e=t*t*(3-2*t); for(let j=0;j<3;j++)ramp[k*3+j]=a[1][j]+(b[1][j]-a[1][j])*e;}
+    const rnd=random(7), HASH=new Float32Array(65536).map(()=>rnd()*2-1);
+    const noise=(x,y,per)=>{            // smooth noise that meets itself after one turn
+      const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,a=fx*fx*(3-2*fx),b=fy*fy*(3-2*fy);
+      const h=(i,j)=>HASH[(((i%per)+per)%per*131+(j+512)*977)&65535], p=h(xi,yi),q=h(xi+1,yi),r=h(xi,yi+1),s=h(xi+1,yi+1);
+      return p+(q-p)*a+(r-p)*b+(p-q-r+s)*a*b;};
+    for(let y=0;y<H;y++){await breathe(); const v=y/H, calm=Math.sin(v*Math.PI);
+      for(let x=0;x<W;x++){
+        const u=x/W, n1=noise(u*10,v*26,10), n2=noise(u*32+n1*1.4,v*62,32), n3=noise(u*72+n2*2,v*170+n1*3,72);
+        const du=(u-.30)/.045, dv=(v-.665)/.036, d=Math.sqrt(du*du+dv*dv);     // great red spot
+        let w=v+calm*(.0095*n1+.0065*n2+.0026*n3);
+        if(d>=1&&d<2.4)w-=Math.sign(dv)*.020*Math.pow((2.4-d)/1.4,2)*Math.min(1,Math.abs(dv)*2);   // the bands bend around it
+        const k=Math.max(0,Math.min(4095,w*4095|0))*3, m=1+.05*n3+.035*n2, c=[ramp[k]*m,ramp[k+1]*m,ramp[k+2]*m];
+        if(d<1.12){
+          const ring=.5+.5*Math.sin(d*17+Math.atan2(dv,du)*2+n2*1.6), f=Math.min(1,(1.12-d)/.14)*.94, rim=Math.max(0,1-Math.abs(d-1)/.11)*.75;
+          [158+22*ring,70+20*ring,44+16*ring].forEach((q,j)=>{c[j]+=(q*(1+.05*n3)-c[j])*f; c[j]+=([244,226,196][j]-c[j])*rim;});
+        }
+        const i=(y*W+x)*4; p[i]=c[0];p[i+1]=c[1];p[i+2]=c[2];p[i+3]=255;
+      }}
+    const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(im,0,0);return c;
+  }
+  async function paint(){
+    since=performance.now();
+    // the name needs the logo's font, but a slow font must not keep the planet away
+    if(document.fonts)await Promise.race([Promise.all(['700 100px Inter','600 40px Inter'].map(f=>document.fonts.load(f))).catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);
+    const sky=await clouds(), g=layer(); g.imageSmoothingQuality='high'; g.drawImage(sky,0,0,2048,1024);
+    g.globalAlpha=.34; word(g,'#5b2f1d');                                  // by day the name is only a faint trace
+    await breathe(); const m=layer(); word(m,'#fff'); const inside=m.getImageData(0,0,TW,TH).data;
+    await breathe(); const l=layer(), rnd=random(11), dot=(x,y,a,r)=>{l.globalAlpha=a;l.beginPath();l.arc(x,y,r,0,7);l.fill();};
+    const tiny=document.createElement('canvas'); tiny.width=128; tiny.height=64;    // drawn tiny and stretched: a soft glow around the letters
+    const tg=tiny.getContext('2d'); tg.scale(1/16,1/16); word(tg,'#fff');
+    l.imageSmoothingQuality='high'; l.globalAlpha=.32; l.drawImage(tiny,0,0,2048,1024); l.globalAlpha=.36; word(l,'#fff');
+    for(let y=380;y<640;y+=6.2){l.getImageData(0,0,1,1); await breathe(); for(let x=0;x<2048;x+=6.2){   // one small light at a time
+      const a=x+rnd()*4-2, b=y+rnd()*4-2; if(inside[((b*U|0)*TW+((a+2048)%2048*U|0))*4+3]>120)dot(a,b,.55+rnd()*.45,1.5+rnd()*1.6);}}
+    for(let i=0;i<620;i++)dot(rnd()*2048,512+(rnd()+rnd()+rnd()-1.5)*420,.12+rnd()*.4,.8+rnd()*1.3);   // small towns
+    await breathe(); const lamp=l.getImageData(0,0,TW,TH).data; const only=new Uint8Array(TW*TH); for(let i=0;i<only.length;i++)only[i]=lamp[i*4+3]; lights=only; await breathe(); tex=g.getImageData(0,0,TW,TH).data;
   }
   // ---- tables, so each frame needs no slow maths ----
-  const LAT=new Uint8Array(4200), LIT=new Float32Array(1100);
-  for(let i=0;i<4200;i++)LAT[i]=Math.min(TH-1,(Math.asin(Math.min(1,(i+.5)/2048-1))/Math.PI+.5)*TH|0);
+  const LAT=new Float32Array(4200), LIT=new Float32Array(1100), RIM=new Float32Array(256);
+  for(let i=0;i<4200;i++)LAT[i]=Math.min(TH-.01,(Math.asin(Math.min(1,(i+.5)/2048-1))/Math.PI+.5)*TH);
   for(let i=0;i<1100;i++)LIT[i]=Math.pow((i+.5)/1024,.8);
+  for(let i=0;i<256;i++)RIM[i]=70*Math.pow(1-i/255,3.2);   // thin air glowing at the edge
   // ---- per-pixel sphere normals ----
   let S,img,N,Q=1,box0=0;               // Q = sharpness, lowered by itself on slow phones
   function setup(q){
@@ -52,7 +94,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
     N=new Float32Array(arr);
   }
   // ---- rotation as a 3x3 matrix (any axis) ----
-  let M=[1,0,0, 0,Math.cos(.2),-Math.sin(.2), 0,Math.sin(.2),Math.cos(.2)];   // slight starting tilt
+  let M=mul(rotM([.2,0,0]),rotM([0,-.7,0]));   // slight starting tilt, with the name on the dark side
   const BASE=.004;                      // gentle auto-spin speed
   let W=[0,BASE,0];                     // angular velocity vector: its direction is the spin axis
   function rotM(w){const a=Math.hypot(w[0],w[1],w[2]); if(a<1e-9)return null;
@@ -68,7 +110,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
   function spin(w){const R=rotM(w); if(R)M=ortho(mul(R,M));}
   // ---- the two founders' moons, always opposite each other; the one touched last is the light ----
   let lead=0, lightOff=0;
-  let glowKey='', phi=-.75, omega=(2*Math.PI)/(18*60), mDrag=false, mLast=0, mT=0;   // angle, angular speed per frame
+  let phi=-.75, omega=(2*Math.PI)/(18*60), mDrag=false, mLast=0, mT=0;   // angle, angular speed per frame
   const MBASE=(2*Math.PI)/(18*60);
   function orbitR(){return orbit.clientWidth/2}
   function placeMoon(){const r=orbitR();moons.forEach((el,i)=>{const x=Math.cos(phi+i*Math.PI), y=Math.sin(phi+i*Math.PI);
@@ -78,29 +120,34 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
   // ---- draw ----
   function draw(){
     const d=img.data; d.fill(0);
-    const m=M, L=light();
-    for(let k=0;k<N.length;k+=7){
-      const px=N[k],py=N[k+1],x=N[k+2],y=N[k+3],z=N[k+4];
+    const m=M, L=light(), sky=tex, city=lights, n=N, len=n.length;
+    for(let k=0;k<len;k+=7){
+      const px=n[k],py=n[k+1],x=n[k+2],y=n[k+3],z=n[k+4];
       // body coords = M^T * n
       const bx=m[0]*x+m[3]*y+m[6]*z, by=m[1]*x+m[4]*y+m[7]*z, bz=m[2]*x+m[5]*y+m[8]*z;
       // fast atan2 (error under 0.0002, far below one texture pixel)
       const ax=bx<0?-bx:bx, az=bz<0?-bz:bz, q=ax<az?ax/az:az/(ax||1), q2=q*q;
       let an=((-.0464964749*q2+.15931422)*q2-.327622764)*q2*q+q;
       if(ax>=az)an=1.57079637-an; if(bz<0)an=3.14159274-an; if(bx<0)an=-an;
-      const tx=((an/6.2831853+.5)*TW|0)%TW, ti=(LAT[(by+1)*2048|0]*TW+tx)*3;
+      const tx=(an/6.2831853+.5)*TW, ty=LAT[(by+1)*2048|0], ti=((ty|0)*TW+(tx|0)%TW)*4, o=(py*S+px)*4;
       let lit=x*L[0]+y*L[1]+z*L[2]; lit=lit>0?LIT[lit*1024|0]:0;
       // soft terminator + faint ambient on the dark side
-      const s=(.05+1.02*lit)*N[k+5];
-      const o=(py*S+px)*4;
-      d[o]=tex[ti]*s; d[o+1]=tex[ti+1]*s; d[o+2]=tex[ti+2]*s; d[o+3]=255*N[k+6];
+      const s=(.05+1.02*lit)*n[k+5], rim=RIM[z*255|0]*(.12+lit);
+      let r=sky[ti]*s+rim*.95, g=sky[ti+1]*s+rim*.8, b=sky[ti+2]*s+rim*.58;
+      if(lit<.34&&city[ti>>2]){           // the city lights, blended from the four texture pixels around so the letters stay smooth
+        const fu=tx-.5+TW, fv=ty>.5?ty-.5:0, u0=fu|0, au=fu-u0, v0=fv|0, av=fv-v0, r0=v0*TW, r1=(v0<TH-1?v0+1:v0)*TW, x0=u0%TW, x1=(u0+1)%TW;
+        const top=city[r0+x0]*(1-au)+city[r0+x1]*au, low=city[r1+x0]*(1-au)+city[r1+x1]*au;
+        const glow=(top+(low-top)*av)*(1-lit*2.94)*n[k+5]; r+=glow; g+=glow*.78; b+=glow*.42;
+      }
+      d[o]=r; d[o+1]=g; d[o+2]=b;
+      d[o+3]=255*n[k+6];
     }
     ctx.putImageData(img,0,0);
     const hx2=S/2+L[0]*S*.2, hy2=S/2+L[1]*S*.2;          // highlight follows the moon
     const g=ctx.createRadialGradient(hx2,hy2,0,hx2,hy2,S*.45);
     g.addColorStop(0,'rgba(255,248,235,.15)');g.addColorStop(1,'rgba(255,248,235,0)');
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(S/2,S/2,S/2,0,7);ctx.fill();
-    const k=TOUCH?10:40, key=(L[0]*k|0)+','+(L[1]*k|0); if(key!==glowKey){glowKey=key;   // repainting a big glow is slow, so only when it moved
-    box.style.boxShadow=`${L[0]*-30}px ${L[1]*-30}px 140px rgba(200,169,126,.10), ${L[0]*40}px ${L[1]*40}px 120px rgba(255,236,200,.10)`;}
+    box.style.setProperty('--gx',L[0]*16+'px'); box.style.setProperty('--gy',L[1]*16+'px');   // the glow behind leans towards the light
   }
   // ---- loop ----
   let pDrag=false, visible=false, raf=0, prev=0, slow=0, seen=0;
@@ -125,9 +172,10 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
     slow=slow*.9+(performance.now()-t)*.1;
     if(++seen>40&&slow>8&&Q>.5){slow=seen=0;setup(Math.max(.5,Q-.15))}
   }
-  new IntersectionObserver(e=>{visible=e[e.length-1].isIntersecting;
-    if(visible){ if(!N)setup(); if(!raf){prev=0;raf=requestAnimationFrame(loop)} }},{rootMargin:TOUCH?'0px':'150px'}).observe(pbox);
-  if(TOUCH&&window.requestIdleCallback) requestIdleCallback(()=>{if(!N){setup();placeMoon();draw()}},{timeout:6000});   // ready before it scrolls into view
+  const ready=then=>(painting=painting||paint()).then(then);
+  const start=()=>{if(visible){ if(!N)setup(); if(!raf){prev=0;raf=requestAnimationFrame(loop)} }};
+  new IntersectionObserver(e=>{visible=e[e.length-1].isIntersecting; if(visible)ready(start);},{rootMargin:TOUCH?'0px':'150px'}).observe(pbox);
+  if(TOUCH&&window.requestIdleCallback) requestIdleCallback(()=>ready(()=>{if(!N){setup();placeMoon();draw()}}),{timeout:6000});   // ready before it scrolls into view
   // ---- drag Jupiter (any direction = any axis) ----
   let lx=0,ly=0,lt=0,used=false;
   const hideHint=()=>{if(!used){used=true;hint.style.opacity=.35}};

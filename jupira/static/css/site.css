@@ -121,9 +121,10 @@ body.intro.ready #nav .links{opacity:1}
 #about{padding:150px 0 130px}
 .about{display:grid;grid-template-columns:1fr 1.1fr;gap:90px;align-items:center}
 .planet-box{user-select:none;-webkit-user-select:none;position:relative;--orbit:500px;height:calc(var(--orbit) + 22px);margin-bottom:96px;display:flex;align-items:center;justify-content:center}   /* room for the whole orbit, the two hints go below it */
-.planet{width:360px;height:360px;border-radius:50%;position:relative;z-index:2;cursor:grab;touch-action:none;
-  box-shadow:0 0 140px rgba(200,169,126,.16);transition:box-shadow .4s}
-.planet:hover{box-shadow:0 0 170px rgba(200,169,126,.28)}
+.planet{width:360px;height:360px;border-radius:50%;position:relative;z-index:2;cursor:grab;touch-action:none}
+.planet:before{content:"";position:absolute;inset:-34%;z-index:-1;border-radius:50%;pointer-events:none;opacity:.8;transition:opacity .4s;transform:translate(var(--gx,0),var(--gy,0));
+  background:radial-gradient(closest-side,rgba(200,169,126,.2) 55%,rgba(200,169,126,.07) 76%,transparent)}   /* the glow behind */
+.planet:hover:before{opacity:1}
 .planet.drag{cursor:grabbing}
 .planet canvas{width:100%;height:100%;display:block;border-radius:50%}
 .drag-hint{position:absolute;top:calc(100% + 40px);left:50%;transform:translateX(-50%);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);display:flex;gap:10px;align-items:center;white-space:nowrap;transition:opacity .5s}
@@ -407,7 +408,7 @@ html[data-theme=light] .tile .ttl{color:#ECE6DA}
 html[data-theme=light] .tile .ttl span{color:#cfc6b6!important}
 html[data-theme=light] .wa svg{stroke:#fffaf1}
 html[data-theme=light] .step.lit .c svg{stroke:#fffaf1}
-html[data-theme=light] .planet{box-shadow:0 0 120px rgba(168,129,77,.18)}
+html[data-theme=light] .planet:before{background:radial-gradient(closest-side,rgba(168,129,77,.26) 55%,rgba(168,129,77,.09) 76%,transparent)}
 html[data-theme=light] .moon{box-shadow:0 0 18px 5px rgba(168,129,77,.35)}
 html[data-theme=light] .star{background:var(--sand)}
 
