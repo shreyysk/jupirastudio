@@ -83,7 +83,7 @@
     box.addEventListener('focusin', e => hold('focus', e.target !== stop && e.target.matches(':focus-visible')));
     box.addEventListener('focusout', () => hold('focus', false));
     document.addEventListener('visibilitychange', () => hold('hidden', document.hidden));
-    new IntersectionObserver(es => hold('away', !es[es.length - 1].isIntersecting), { threshold: .3 }).observe(sky);
+    new IntersectionObserver(es => hold('away', !es[es.length - 1].isIntersecting), { rootMargin: '-15% 0px' }).observe(box);
     let x = null, y;                                                   // swipe, on the sky or on the words
     box.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; x = e.clientX; y = e.clientY; hold('touch', true); });
     box.addEventListener('pointerup', e => {
