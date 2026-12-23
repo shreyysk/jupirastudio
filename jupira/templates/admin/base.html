@@ -46,6 +46,11 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path }}">
     <button class="link dim">Discard changes</button>
   </form>
+  {% elif config.PUBLIC_API_URL %}
+  <form method="post" action="{{ url_for('admin.update_public_site') }}" class="inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path }}">
+    <button class="btn sm" title="Copies the live version to the public site again, for example after an update to the site itself">Update public site</button>
+  </form>
   {% endif %}
   <span class="spacer"></span>
   <a href="{{ url_for('admin.versions') }}" class="{{ 'on' if ep and ep.startswith('admin.version') }}">History</a>

@@ -78,3 +78,17 @@ def test_no_key_or_no_static_copy_asks_nothing(site):
     app.config["PUBLIC_API_URL"] = ""
     assert "It is now live." in publish(c)
     assert calls == []
+
+
+def test_public_site_can_be_updated_with_nothing_to_publish(site):
+    app, c, calls, _ = site
+    page = publish(c)
+    assert "Update public site" in page and ">Publish</button>" not in page
+    with app.app_context():
+        before = SiteVersion.query.count()
+    page = c.post("/studio-door-test/update-public-site", follow_redirects=True).get_data(as_text=True)
+    assert "The public site is updating" in page and len(calls) == 2
+    with app.app_context():
+        assert SiteVersion.query.count() == before
+    app.config["PUBLIC_API_URL"] = ""
+    assert "Update public site" not in c.get("/studio-door-test/").get_data(as_text=True)
