@@ -1,5 +1,5 @@
 <!-- FOOTER -->
-<footer>
+<footer class="has-jup">
   <div class="wrap">
     <div class="fbig rv-up">
       <h2>{{ s.footer_title|rich }}</h2>
@@ -16,7 +16,16 @@
       <span style="color:var(--dim);font-size:13px">{{ s.footer_note }}</span>
     </div>
   </div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs><linearGradient id="Jm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6F0E6"/><stop offset="1" stop-color="#D8C3A2"/></linearGradient>
+    <radialGradient id="Jsh" cx=".32" cy=".28" r=".85"><stop offset=".45" stop-color="#141413" stop-opacity="0"/><stop offset="1" stop-color="#141413" stop-opacity=".5"/></radialGradient>
+    <symbol id="jmoon-shape" viewBox="-11 -11 22 22"><g clip-path="url(#Jmc0)"><circle cx="0" cy="0" r="11" fill="url(#Jm)"/><circle cx="-3.85" cy="-2.75" r="3.08" fill="#B08A62" opacity=".55"/><circle cx="-4.62" cy="-3.52" r="1.69" fill="#fff" opacity=".18"/><circle cx="3.52" cy="1.98" r="2.20" fill="#B08A62" opacity=".55"/><circle cx="2.97" cy="1.43" r="1.21" fill="#fff" opacity=".18"/><circle cx="-0.55" cy="4.95" r="1.65" fill="#B08A62" opacity=".55"/><circle cx="-0.96" cy="4.54" r="0.91" fill="#fff" opacity=".18"/><circle cx="4.18" cy="-4.18" r="1.21" fill="#B08A62" opacity=".55"/><circle cx="3.88" cy="-4.48" r="0.67" fill="#fff" opacity=".18"/><circle cx="-5.28" cy="2.42" r="0.99" fill="#B08A62" opacity=".55"/><circle cx="-5.53" cy="2.17" r="0.54" fill="#fff" opacity=".18"/><circle cx="0" cy="0" r="11" fill="url(#Jsh)"/></g>
+    <defs><clipPath id="Jmc0"><circle cx="0" cy="0" r="11"/></clipPath></defs></symbol></defs></svg>
+  <div class="jup"><canvas aria-hidden="true"></canvas><p class="jhint">Pick up a moon and place it on Jupiter</p>
+  <button class="jmoon" type="button" aria-label="Nikhil's moon. Use the arrow keys to place it on Jupiter"><svg viewBox="-11 -11 22 22" aria-hidden="true"><use href="#jmoon-shape" x="-11" y="-11" width="22" height="22"/></svg><span>Nikhil</span></button>
+  <button class="jmoon" type="button" aria-label="Prasanna's moon. Use the arrow keys to place it on Jupiter"><svg viewBox="-11 -11 22 22" aria-hidden="true"><use href="#jmoon-shape" x="-11" y="-11" width="22" height="22"/></svg><span>Prasanna</span></button></div>
 </footer>
+<script src="{{ asset('js/jupiter.js') }}" defer></script>
 
 <a href="{{ whatsapp_link or '#' }}" class="wa" title="WhatsApp us" aria-label="WhatsApp us"{% if whatsapp_link %} target="_blank" rel="noopener"{% endif %}><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12z"/></svg></a>
 

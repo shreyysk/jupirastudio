@@ -204,6 +204,21 @@ footer{padding:110px 0 40px;border-top:1px solid var(--line)}
 .fbot{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin-top:90px;padding-top:30px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 .fbot .l{display:flex;gap:28px;flex-wrap:wrap}
 .fbot .l a:hover{color:var(--sand)}
+/* the end of the page: Jupiter turns, the partners' moons can be placed on it (js/jupiter.js) */
+footer.has-jup{padding-bottom:0;overflow:hidden}
+.jup{position:relative;height:380px;margin-top:10px;overflow:hidden;user-select:none;-webkit-user-select:none}
+.jup canvas{position:absolute;inset:0;width:100%;height:100%}
+.jhint{position:absolute;left:0;right:0;top:30px;text-align:center;font-size:13px;color:var(--dim);transition:opacity .6s}
+.jhint.gone{opacity:0}
+.jmoon{position:absolute;left:0;top:0;width:0;height:0;cursor:grab;touch-action:none;-webkit-touch-callout:none;outline:0}
+.jmoon:before{content:"";position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%}
+.jmoon svg{position:absolute;left:-15px;top:-15px;width:30px;height:30px;transform:rotate(var(--turn,0));transition:scale .25s;pointer-events:none}
+.jmoon:hover svg{scale:1.1}.jmoon.held{cursor:grabbing;z-index:2}.jmoon.held svg{scale:1.22}
+.jmoon:focus-visible svg{outline:2px solid var(--sand);outline-offset:3px;border-radius:50%}
+.jmoon span{position:absolute;left:0;bottom:21px;transform:translateX(-50%);white-space:nowrap;font-size:14px;font-weight:500;line-height:1;padding:5px 9px;border-radius:20px;color:var(--muted);transition:background .3s,color .3s}
+.jmoon.on span{background:rgba(20,20,19,.72);color:#ECE6DA}
+.jup:not(.live) .jmoon{left:calc(50% - 95px);top:124px}   /* before the script runs */
+.jup:not(.live) .jmoon+.jmoon{left:calc(50% + 95px)}
 .wa{position:fixed;right:28px;bottom:28px;width:60px;height:60px;border-radius:50%;background:var(--sand);display:flex;align-items:center;justify-content:center;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:transform .3s}
 .wa:hover{transform:scale(1.08)}
 .wa:before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--sand);animation:ping 2.4s ease-out infinite}
