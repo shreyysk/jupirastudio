@@ -76,7 +76,7 @@
   <div class="wrap about">
     <div class="planet-box rv-up">
       <div class="orbit"></div>
-      <div class="planet" id="planet"><canvas id="jup"></canvas></div>
+      <div class="planet" id="planet"><canvas id="jup" role="img" aria-label="Jupiter turning, with the name Jupira Studio in city lights on its dark side"></canvas></div>
       {%- for f in founders %}
       <a class="moon{{ ' lit' if loop.first }}" href="{{ f.url }}" target="_blank" rel="noopener" draggable="false" aria-label="{{ f.name }} on {{ f.site }}"><span>{{ f.name }}<em> on {{ f.site }}</em><i>↗</i></span></a>
       {%- endfor %}
@@ -89,7 +89,7 @@
       <h2 style="margin-top:16px">{{ s.about_title|rich }}</h2>
       <blockquote>{{ s.about_text|rich }}</blockquote>
       <div class="pills">{% for p in lines(s.about_pills) %}<span class="pill">{{ p }}</span>{% endfor %}</div>
-      {{ founder_links("Jupiter has many moons. Jupira has two.") }}
+      {{ founder_links("Earth has one moon. Jupira has two.") }}
     </div>
   </div>
 </section>
