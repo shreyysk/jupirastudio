@@ -3,6 +3,9 @@
 {%- set palettes = [["#5A4E3F","#25221E","#C8A97E"],["#5F6B55","#262A22","#8C9A80"],["#7A5443","#2B201B","#B5785A"],
   ["#66615A","#232120","#ECE6DA"],["#45524C","#1C211E","#8C9A80"],["#7A6A4F","#2A251E","#C8A97E"]] %}
 {%- set cat_icons = {"Songs":"i-song","Micro Dramas":"i-drama","Ads":"i-ad","3D":"i-3d","AI Films":"i-ai","Others":"i-more"} %}
+{#- the planet of each video type: its colour, its bands, its glow #}
+{%- set cat_planets = {"Songs":["#D08A66","#8A4A33"],"Micro Dramas":["#DDBE92","#94714A"],"Ads":["#F1EADC","#A79A84"],
+  "3D":["#A9B89A","#5E6E54"],"AI Films":["#C9A3A0","#77504F"],"Others":["#C2B7A3","#716653"]} %}
 <div id="intro" aria-hidden="true"{% if page_data.preview %} data-skip{% endif %}><canvas class="sky"></canvas></div>
 <div class="skip" id="skip">Click to skip</div>
 
@@ -13,6 +16,11 @@
  <symbol id="i-3d" viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 12l9-5M12 12v10M12 12L3 7"/></symbol>
  <symbol id="i-ai" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
  <symbol id="i-more" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
+ <defs>
+  <clipPath id="globe-cut"><circle cx="50" cy="50" r="50"/></clipPath>
+  <radialGradient id="globe-shade" cx=".34" cy=".28" r=".8"><stop offset="0" stop-color="#fff6e4" stop-opacity=".5"/><stop offset=".4" stop-color="#fff6e4" stop-opacity="0"/><stop offset="1" stop-color="#0e0b08" stop-opacity=".72"/></radialGradient>
+  <g id="globe-bands"><path opacity=".42" d="M-60 14q25-6 50 0t50 0 50 0 50 0 50 0v12q-25 5-50 0t-50 0-50 0-50 0-50 0z"/><path opacity=".3" d="M-60 40q25 5 50 0t50 0 50 0 50 0 50 0v7q-25-4-50 0t-50 0-50 0-50 0-50 0z"/><path opacity=".5" d="M-60 66q25-6 50 0t50 0 50 0 50 0 50 0v14q-25 6-50 0t-50 0-50 0-50 0-50 0z"/></g>
+ </defs>
 </svg>
 
 {% include "public/_nav.html" %}
@@ -62,8 +70,12 @@
   </div>
   <div class="dockwrap fade-in" style="animation-delay:1.7s">
     <div class="dock" id="dock">
-      {%- for c in categories %}
-      <button class="ic" data-cat="{{ c }}" aria-label="{{ c }}"><svg aria-hidden="true"><use href="#{{ cat_icons[c] }}"/></svg><span class="lbl">{{ c }}</span></button>
+      {%- for c in categories %}{% set p = cat_planets.get(c, cat_planets.Others) %}
+      <button type="button" class="ic" data-cat="{{ c }}" style="--i:{{ loop.index0 }};--glow:{{ p[0] }}73" aria-label="{{ c }}"><span class="ball">
+        <svg class="ring" viewBox="0 0 160 160" aria-hidden="true"><ellipse cx="80" cy="80" rx="76" ry="20"/></svg>
+        <svg class="globe" viewBox="0 0 100 100" aria-hidden="true"><g clip-path="url(#globe-cut)"><rect width="100" height="100" fill="{{ p[0] }}"/><g transform="rotate(-16 50 50)"><use class="bands" href="#globe-bands" fill="{{ p[1] }}"/></g><rect width="100" height="100" fill="url(#globe-shade)"/></g></svg>
+        <svg class="ring front" viewBox="0 0 160 160" aria-hidden="true"><ellipse cx="80" cy="80" rx="76" ry="20"/></svg>
+        <svg class="sign" aria-hidden="true"><use href="#{{ cat_icons[c] }}"/></svg></span><span class="lbl">{{ c }}</span></button>
       {%- endfor %}
     </div>
   </div>
