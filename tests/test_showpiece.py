@@ -4,7 +4,7 @@ from PIL import Image
 
 from jupira.content import save_setting
 from jupira.extensions import db
-from jupira.models import MediaFile, Work
+from jupira.models import Review, MediaFile, Work
 
 from .conftest import PREFIX
 
@@ -88,3 +88,16 @@ def test_opening_and_new_logo(client):
 
 def test_opening_is_skipped_in_the_admin_preview(logged_in):
     assert "data-skip" in logged_in.get(f"{PREFIX}/preview/site").get_data(as_text=True)
+
+
+def test_every_visible_review_reaches_the_homepage(app, logged_in):
+    with app.app_context():
+        Review.query.delete()
+        db.session.add_all([Review(quote="Lovely work.", author="Asha", role="Ad film"),
+                            Review(quote="word " * 80, author="Ben"),
+                            Review(quote="Hidden words.", author="Cy", is_visible=False)])
+        db.session.commit()
+    html = logged_in.get(f"{PREFIX}/preview/site").get_data(as_text=True)
+    assert "Lovely work." in html and "Asha" in html and "Hidden words." not in html
+    assert html.count('class="rv rv-up"') == 2 and html.count('class="t long"') == 1
+    assert "js/reviews.js" in html
