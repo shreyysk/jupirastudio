@@ -107,19 +107,8 @@
       () => { b.textContent = 'Copied'; }, () => { document.execCommand('copy'); b.textContent = 'Copied'; });
   }));
 
-  // ---------- upload box with progress ----------
-  const zone = document.getElementById('dropzone'), input = document.getElementById('filesInput');
-  if (zone && input) {
-    const text = document.getElementById('dropText');
-    const show = () => { text.textContent = input.files.length ? `📎 ${input.files.length} file(s) ready: ${[...input.files].map(f => f.name).join(', ')}` : text.dataset.empty; };
-    text.dataset.empty = text.textContent;
-    input.addEventListener('change', show);
-    ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.add('over'); }));
-    ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, () => zone.classList.remove('over')));
-    zone.addEventListener('drop', e => { e.preventDefault(); input.files = e.dataTransfer.files; show(); });
-  }
-  // Show upload progress for any form with a file in it (videos can be big).
-  document.querySelectorAll('form[enctype="multipart/form-data"]').forEach(form => form.addEventListener('submit', e => {
+  // ---------- upload progress for plain file forms (restoring a backup); the rest is in upload.js ----------
+  document.querySelectorAll('form[enctype="multipart/form-data"]:not([data-smart-upload])').forEach(form => form.addEventListener('submit', e => {
     if (e.defaultPrevented || !window.FormData) return;
     const files = [...form.querySelectorAll('input[type=file]')].some(i => i.files && i.files.length);
     if (!files) return;

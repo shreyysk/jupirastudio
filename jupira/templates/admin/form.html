@@ -1,10 +1,10 @@
 {% extends "admin/base.html" %}
-{% from "admin/_macros.html" import field, delete_button %}
+{% from "admin/_macros.html" import field, delete_button, upload_box %}
 {% block title %}{{ 'Edit' if obj else 'Add' }} {{ sec.singular }}{% endblock %}
 {% block content %}
 <p class="crumb"><a href="{{ url_for('admin.item_list', section=sec.name) }}">← {{ sec.title }}</a></p>
 <h1>{{ 'Edit' if obj else 'Add' }} {{ sec.singular }}</h1>
-<form method="post" class="card" enctype="multipart/form-data">
+<form method="post" class="card" enctype="multipart/form-data"{% if rules %} data-smart-upload{% endif %}>
   {{ form.csrf_token }}
   {% set case_fields = ['has_case_study', 'slug', 'summary', 'challenge', 'approach', 'result', 'credits', 'year', 'tags'] %}
   {% for f in form if f.name != 'csrf_token' and f.name not in sec.media_fields and f.name != 'sort_order' and f.name not in case_fields %}{{ field(f) }}{% endfor %}
@@ -27,7 +27,8 @@
     </div>
     {% endif %}
     <div class="fld"><label for="{{ slot }}_file">Upload {{ "an image" if kind == "image" else "a video" }}</label>
-      <input type="file" id="{{ slot }}_file" name="{{ slot }}_file" accept="{{ 'video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v' if kind == 'video' else 'image/jpeg,image/png,image/webp,image/gif,image/avif' }}"></div>
+      <input type="file" id="{{ slot }}_file" name="{{ slot }}_file" accept="{{ 'video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v' if kind == 'video' else 'image/jpeg,image/png,image/webp,image/gif,image/avif' }}" data-kind="{{ kind }}" data-place="{{ slot }}">
+      <small>{{ {'preview': '6 to 10 seconds, no sound, MP4, under 6 MB.', 'video': 'MP4 (H.264), 1080p, about 40 MB per minute.', 'poster': '1920×1080 JPG or WebP. Big photos are made smaller for you.', 'logo': 'Square, at least 400×400, PNG or JPG.', 'avatar': 'Square, at least 400×400, JPG.'}[slot] }} <a href="{{ url_for('admin.file_guide') }}" target="_blank">How to prepare it</a></small></div>
     <div class="fld"><label for="{{ slot }}_pick">…or choose from Files</label>
       <select id="{{ slot }}_pick" name="{{ slot }}_pick">
         <option value="">{{ 'Keep as it is' if cur and cur.url else 'Nothing chosen' }}</option>
@@ -46,5 +47,6 @@
   {% endif %}
   <div class="btns"><button class="btn">{{ 'Save' if obj else 'Add' }}</button><a class="btn ghost" href="{{ url_for('admin.item_list', section=sec.name) }}">Cancel</a></div>
 </form>
+{% if rules %}{{ upload_box(rules) }}{% endif %}
 {% if obj %}<div class="danger-zone">{{ delete_button(url_for('admin.item_delete', section=sec.name, item_id=obj.id), 'this ' ~ sec.singular) }}</div>{% endif %}
 {% endblock %}

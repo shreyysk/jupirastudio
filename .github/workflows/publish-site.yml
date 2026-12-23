@@ -1,0 +1,35 @@
+# Copies what was last published in the admin into site/, which Cloudflare Pages then puts on jupirastudio.in.
+# Free: GitHub does not charge for this on a public repository. No passwords or tokens to set up.
+# To publish at once: GitHub > Actions > Publish site > Run workflow.
+name: Publish site
+
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-site
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Fetch the published site
+        run: python3 scripts/pull_site.py https://api.jupirastudio.in site
+      - name: Save it
+        run: |
+          git add -A site
+          if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
+          git config user.name "Shreyas S Kumar"
+          git config user.email "130917349+shreyysk@users.noreply.github.com"
+          git commit -m "Update the public site from the admin"
+          git pull --rebase origin main
+          git push origin HEAD:main

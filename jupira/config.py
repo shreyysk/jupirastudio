@@ -93,6 +93,9 @@ class Config:
 
     # Uploaded files are stored here and served at /media/...
     STORAGE_BACKEND = os.environ.get("STORAGE_BACKEND", "local").strip().lower() or "local"
+    # Free storage allowance. The admin shows a meter and refuses uploads just before it is full, because
+    # Cloudflare R2 has no off switch of its own: past the free 10 GB it starts charging. 0 = no limit.
+    STORAGE_LIMIT_GB = float(os.environ.get("STORAGE_LIMIT_GB", "").strip() or (10 if STORAGE_BACKEND == "s3" else 0))
     # Only for STORAGE_BACKEND=s3 (Cloudflare R2, AWS S3, Backblaze B2, Wasabi, MinIO...).
     S3_BUCKET = os.environ.get("S3_BUCKET", "").strip()
     S3_ENDPOINT_URL = os.environ.get("S3_ENDPOINT_URL", "").strip()  # R2: https://<account id>.r2.cloudflarestorage.com
@@ -147,6 +150,7 @@ class TestConfig(Config):
     SESSION_COOKIE_SECURE = False
     MAIL_SEND_ASYNC = False
     STORAGE_BACKEND = "local"
+    STORAGE_LIMIT_GB = 0
     MAIL_SERVER = ""
     RESEND_API_KEY = ""
     MAIL_ALERT_TO = []

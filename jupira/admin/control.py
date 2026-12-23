@@ -8,6 +8,7 @@ from flask import abort, current_app, flash, redirect, render_template, request,
 from flask_login import current_user
 
 from ..extensions import db
+from ..media import check_room
 from ..models import BookingAttachment, BookingRequest, MediaFile, SiteVersion
 from ..public.routes import home_context
 from ..security import CSP
@@ -89,7 +90,8 @@ def preview_site():
 def publish_now():
     _check_csrf()
     v = publish(request.form.get("note", ""), user=current_user)
-    flash(f"Published. Version {v.id} is now live.", "ok")
+    flash(f"Published version {v.id}." + (" The public site picks it up by itself, usually within the hour."
+                                          if current_app.config.get("PUBLIC_API_URL") else " It is now live."), "ok")
     return redirect(_safe_next(url_for("admin.versions")))
 
 
@@ -237,6 +239,11 @@ def backup_restore():
     if "files" in parts and "files.json" in names:
         store = get_storage()
         added = 0
+        try:
+            check_room(sum(i.file_size for i in z.infolist() if i.filename.startswith("uploads/")), up.filename)
+        except UploadError as e:
+            flash(str(e), "error")
+            return redirect(url_for("admin.backup"))
         for m in json.loads(z.read("files.json")):
             key = m.get("key") or ""
             if not key or MediaFile.query.filter_by(key=key).first():

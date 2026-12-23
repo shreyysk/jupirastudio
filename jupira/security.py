@@ -84,9 +84,15 @@ CSP = "; ".join([
 ])
 
 
-def apply_security_headers(response, is_admin=False):
+def admin_csp(upload_origin=None):
+    """The admin also checks files before they are sent (blob:) and may send them straight to the bucket."""
+    csp = CSP.replace("img-src 'self'", "img-src 'self' blob:").replace("media-src 'self'", "media-src 'self' blob:")
+    return csp.replace("connect-src 'self'", f"connect-src 'self' {upload_origin}") if upload_origin else csp
+
+
+def apply_security_headers(response, is_admin=False, upload_origin=None):
     h = response.headers
-    h.setdefault("Content-Security-Policy", CSP)
+    h.setdefault("Content-Security-Policy", admin_csp(upload_origin) if is_admin else CSP)
     h.setdefault("X-Content-Type-Options", "nosniff")
     h.setdefault("X-Frame-Options", "DENY")
     h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
