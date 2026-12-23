@@ -135,7 +135,7 @@ def notify_new_request(req, settings, admin_link=None):
         f"Budget: {req.budget} ({req.currency})",
         "",
         "Their plan:",
-        req.plan,
+        req.plan or "-",
     ]
     if req.reference_links:
         parts += ["", "References:", req.reference_links]

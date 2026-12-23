@@ -189,6 +189,7 @@ def home_context(snap, preview=False):
         steps=snap["steps"],
         video_types=VIDEO_TYPES,
         page_data=page_data,
+        extra_css=["css/book.css"],
     )
     return ctx
 
@@ -419,6 +420,20 @@ def _clean(value, max_len):
     return (value or "").strip()[:max_len]
 
 
+def typed_amount(value, currency):
+    """An amount the visitor typed instead of picking a range, written one way ("₹1,50,000"). None if it isn't one."""
+    if not re.fullmatch(r"[₹$]?\s?[0-9][0-9,]*", value):
+        return None
+    number = int(re.sub(r"[^0-9]", "", value))
+    if not 0 < number < 10**9:
+        return None
+    if currency == "USD":
+        return f"${number:,}"
+    head, tail = str(number)[:-3], str(number)[-3:]
+    head = re.sub(r"(?<=[0-9])(?=(?:[0-9]{2})+$)", ",", head)  # Indian grouping: 12,34,567
+    return "₹" + (f"{head},{tail}" if head else tail)
+
+
 @bp.route("/book", methods=["POST", "OPTIONS"])
 @csrf.exempt
 @limiter.limit(lambda: current_app.config["BOOKING_RATE_LIMIT"], exempt_when=lambda: request.method == "OPTIONS")
@@ -466,10 +481,10 @@ def book():
         missing.append("email or WhatsApp")
     if video_type not in VIDEO_TYPES:
         missing.append("video type")
-    if not plan:
-        missing.append("your plan")
     budgets = lines(s["budget_inr"]) if currency == "INR" else lines(s["budget_usd"])
-    if currency not in {"INR", "USD"} or budget not in budgets:
+    if budget not in budgets:
+        budget = typed_amount(budget, currency)
+    if currency not in {"INR", "USD"} or not budget:
         missing.append("budget")
     if missing:
         return jsonify(ok=False, error="Please add: " + ", ".join(missing)), 400

@@ -51,6 +51,25 @@ def test_booking_validation(client):
     assert "name" in resp.get_json()["error"] and "budget" in resp.get_json()["error"]
 
 
+def test_booking_with_a_typed_amount_and_no_plan(app, client):
+    for sent, currency, saved in [("₹1,50,000", "INR", "₹1,50,000"), ("35000", "INR", "₹35,000"),
+                                  ("₹500", "INR", "₹500"), ("₹123456789", "INR", "₹12,34,56,789"),
+                                  ("$1,500", "USD", "$1,500")]:
+        with app.app_context():
+            BookingRequest.query.delete()
+            db.session.commit()
+        resp = client.post("/book", json=_booking(budget=sent, currency=currency, plan=""))
+        assert resp.status_code == 200, resp.get_json()
+        with app.app_context():
+            assert BookingRequest.query.one().budget == saved
+
+
+def test_booking_refuses_amounts_that_are_not_numbers(client):
+    for bad in ["", "0", "₹0", "₹", "-5", "35k", "₹1,00,00,00,000", "<b>1</b>"]:
+        resp = client.post("/book", json=_booking(budget=bad))
+        assert resp.status_code == 400 and "budget" in resp.get_json()["error"], bad
+
+
 def test_booking_honeypot_is_silently_dropped(app, client):
     resp = client.post("/book", json=_booking(company_site="spam.example"))
     assert resp.status_code == 200

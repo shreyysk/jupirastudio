@@ -140,58 +140,81 @@
 </section>
 {%- elif key == "book" %}
 <!-- BOOK -->
+{%- set type_icons = {
+  "Song":'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  "Micro Drama":'<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 9v6l4.5-3z"/>',
+  "Ad":'<path d="M3 10v4h4l9 5V5l-9 5z"/><path d="M7 14l1.5 6H11l-1-4.5M19 9.5a4 4 0 0 1 0 5"/>',
+  "3D":'<path d="M12 2.5l8.5 4.75v9.5L12 21.5l-8.5-4.75v-9.5z"/><path d="M3.5 7.25L12 12l8.5-4.75M12 12v9.5"/>',
+  "AI Film":'<path d="M11 4l1.9 5.1L18 11l-5.1 1.9L11 18l-1.9-5.1L4 11l5.1-1.9z"/><path d="M19 3v4M17 5h4M19 17v3M17.5 18.5h3"/>',
+  "Other":'<circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/>'} %}
 <section id="book">
-  <div class="wrap book">
+  <div class="bk">
     <div class="rv-up">
-      <div class="eyebrow">{{ s.book_eyebrow }}</div>
-      <h2 style="margin-top:16px">{{ s.book_title|rich }}</h2>
-      <p style="font-size:17px;margin-top:22px">{{ s.book_text }}</p>
-      <div class="mini">
-        {%- for st in lines(s.book_steps) %}
-        <div><b>{{ loop.index }}</b>{{ st }}</div>
-        {%- endfor %}
-      </div>
+      <h2>{{ s.book_eyebrow }}</h2>
+      <p class="bk-lead">{{ s.book_lead }}</p>
     </div>
 
-    <form id="form" class="rv-up" novalidate action="{{ api_base }}{{ url_for('public.book') }}">
-      <div id="formBody">
-        <div class="grp">1 · About you</div>
-        <div class="two">
-          <div><label for="fname">Your name</label><input id="fname" placeholder="e.g. Rohan Mehta" maxlength="120" autocomplete="name"></div>
-          <div><label for="femail">Email</label><input id="femail" type="email" placeholder="you@email.com" maxlength="254" autocomplete="email"></div>
-          <div><label for="fwa">WhatsApp number</label><input id="fwa" type="tel" placeholder="+91" maxlength="40" autocomplete="tel"></div>
-          <div><label>Contact me on</label><div class="chips" data-group="contact"><button type="button" class="chip on">WhatsApp</button><button type="button" class="chip">Email</button></div></div>
+    <div class="bk-orbit" id="bkOrbit">
+      <svg viewBox="0 0 640 104" preserveAspectRatio="none" aria-hidden="true"><path id="bkArc" d="M40 78 Q320 -30 600 52"/><path id="bkTrail" pathLength="1" stroke-dasharray="0 2" d="M40 78 Q320 -30 600 52"/></svg>
+      <img class="bk-jup" id="bkJup" alt="" src="{{ asset('img/book-jupiter.svg') }}">
+      <button type="button" class="bk-stop">Type</button><button type="button" class="bk-stop">Budget</button><button type="button" class="bk-stop">Contact</button>
+      <i class="bk-moon" id="bkMoon"></i>
+    </div>
+
+    <form id="bkForm" novalidate action="{{ api_base }}{{ url_for('public.book') }}">
+      <div class="bk-stage" id="bkStage">
+        <div class="bk-pane" data-step="0">
+          <h3 tabindex="-1" data-a>What do you want to make?</h3>
+          <div class="bk-tiles" id="bkTypes">
+            {%- for t in video_types %}
+            <button type="button" class="bk-tile" data-a data-t="{{ t }}"><svg viewBox="0 0 24 24" aria-hidden="true">{{ (type_icons.get(t) or type_icons["Other"])|safe }}</svg>{{ t }}</button>
+            {%- endfor %}
+          </div>
         </div>
-        <div class="hp" aria-hidden="true"><label for="fsite">Company website</label><input id="fsite" tabindex="-1" autocomplete="off"></div>
 
-        <div class="grp">2 · Your video</div>
-        <label>Type of video</label>
-        <div class="chips" data-group="type">{% for t in video_types %}<button type="button" class="chip">{{ t }}</button>{% endfor %}</div>
-        <div class="two">
-          <div><label for="flen">Length</label><select id="flen">{% for o in lines(s.video_lengths) %}<option{% if loop.index0 == 1 %} selected{% endif %}>{{ o }}</option>{% endfor %}</select></div>
-          <div><label for="fdate">Deadline <span class="opt">(optional)</span></label><input id="fdate" type="date"></div>
+        <div class="bk-pane" data-step="1" hidden>
+          <h3 tabindex="-1" data-a>What's your budget?</h3>
+          <div class="bk-seg" id="bkCur" data-a><button type="button" data-c="inr">₹ Rupees</button><button type="button" data-c="usd">$ Dollars</button></div>
+          <div class="bk-tiles bk-budgets" id="bkBudgets"></div>
+          <div class="bk-own" data-a><label for="bkAmount">Or type your own amount</label>
+            <div class="bk-amt" id="bkAmt"><span id="bkSign">₹</span><input id="bkAmount" inputmode="numeric" autocomplete="off" maxlength="14"><button type="button" id="bkNext" disabled>Next</button></div></div>
+          <button type="button" class="bk-back" data-back data-a>← Back</button>
         </div>
 
-        <div class="grp">3 · Your plan</div>
-        <label for="fplan">What do you want to make, and what do you want to achieve?</label>
-        <textarea id="fplan" maxlength="5000" placeholder="Write freely: the story, the feeling, who will watch it, and what result you want…"></textarea>
-        <label>Reference videos <span class="opt">(links from anywhere, optional)</span></label>
-        <div id="refs"><div class="refrow"><input type="url" inputmode="url" placeholder="https://…" maxlength="500" aria-label="Reference video link"><button type="button" class="addref" id="addref" aria-label="Add another link">+</button></div></div>
-        <label>Upload files <span class="opt">(script, images, brand files, optional)</span></label>
-        <div class="drop" id="drop">⇪ Drop files here or <u>browse</u></div>
-        <input type="file" id="file" multiple hidden>
+        <div class="bk-pane" data-step="2" hidden>
+          <div class="bk-last">
+            <h3 tabindex="-1" data-a>Where can we reach you?</h3>
+            <p class="bk-sum" id="bkSum" data-a></p>
+            <div data-a><label for="bkName">Your name</label>
+              <input id="bkName" maxlength="120" autocomplete="name" placeholder="e.g. Rohan Mehta">
+              <p class="bk-err" id="bkEName" role="alert" hidden></p></div>
+            <div data-a><div class="bk-row"><label for="bkContact" id="bkContactLabel">WhatsApp number</label>
+              <div class="bk-seg" id="bkVia"><button type="button" data-v="WhatsApp">WhatsApp</button><button type="button" data-v="Email">Email</button></div></div>
+              <input id="bkContact" type="tel">
+              <p class="bk-err" id="bkEContact" role="alert" hidden></p></div>
+            <div class="hp" aria-hidden="true"><label for="bkSite">Company website</label><input id="bkSite" tabindex="-1" autocomplete="off"></div>
+            <div data-a><label for="bkPlan">Your idea <span>(optional, one line is enough)</span></label>
+              <textarea id="bkPlan" maxlength="5000" placeholder="e.g. A 30-second ad for my new café"></textarea></div>
+            <details id="bkMore" data-a><summary>Add length, deadline, link or files</summary>
+              <div class="bk-two">
+                <div><label for="bkLen">Length</label><select id="bkLen"><option value="">Not sure yet</option>{% for o in lines(s.video_lengths) %}<option>{{ o }}</option>{% endfor %}</select></div>
+                <div><label for="bkDate">Deadline</label><input id="bkDate" type="date"></div>
+              </div>
+              <label for="bkRef">Link to a video you like</label><input id="bkRef" type="url" inputmode="url" maxlength="490" placeholder="https://…">
+              <label for="bkFile">Files <span>(up to {{ page_data.maxFiles }}, {{ page_data.maxFileMb }} MB each)</span></label><input id="bkFile" type="file" multiple>
+              <p class="bk-err" id="bkEFile" role="alert" hidden></p>
+            </details>
+            <button class="bk-send" id="bkSend" data-a>Send request</button>
+            <p class="bk-err bk-fail" id="bkESend" role="alert" hidden></p>
+            <button type="button" class="bk-back" data-back data-a>← Back</button>
+          </div>
+        </div>
 
-        <div class="grp">4 · Budget</div>
-        <label>Your budget <span class="cur" id="cur"><button type="button" class="on" data-c="inr">₹ INR</button><button type="button" data-c="usd">$ USD</button></span></label>
-        <div class="chips" data-group="budget" id="budget"></div>
-
-        <div class="submit"><button type="submit" class="btn" id="sendBtn">Send request →</button><span class="err" id="err" role="alert"></span></div>
-      </div>
-      <div class="thanks" id="thanks">
-        <div class="ok">✓</div>
-        <h3>Request received</h3>
-        <p id="thxText" style="margin-top:10px"></p>
-        <div class="nx"><div><b>✓</b>Request sent</div><div><b>2</b>We study it</div><div><b>3</b>We reach out and set a meeting</div></div>
+        <div class="bk-pane bk-done" data-step="3" hidden>
+          <h3 tabindex="-1" id="bkThanks" data-a></h3>
+          <p data-a>We'll study your <b id="bkThxType"></b> request and message you on <b id="bkThxVia"></b> to set up a meeting.</p>
+          <button type="button" class="bk-back" id="bkAgain" data-a>Send another request</button>
+        </div>
       </div>
     </form>
   </div>
@@ -202,5 +225,6 @@
 {% include "public/_footer.html" %}
 <script type="application/json" id="page-data">{{ page_data|tojson }}</script>
 <script src="{{ asset('js/site.js') }}"></script>
+<script src="{{ asset('js/book.js') }}"></script>
 </body>
 </html>

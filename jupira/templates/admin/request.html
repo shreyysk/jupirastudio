@@ -24,7 +24,7 @@
     {% if item.source %}<dt>Came from</dt><dd>{{ item.source }}{% if item.landing %} <span class="muted">(first page {{ item.landing }})</span>{% endif %}</dd>{% endif %}
   </dl>
   <h2>Plan</h2>
-  <p class="pre">{{ item.plan }}</p>
+  <p class="pre">{{ item.plan or "No details given." }}</p>
   {% if item.reference_links %}<h2>References</h2><ul>{% for r in item.reference_links.splitlines() %}<li><a href="{{ r }}" target="_blank" rel="noopener noreferrer">{{ r }}</a></li>{% endfor %}</ul>{% endif %}
   {% if item.attachments %}
   <h2>Files they sent</h2>

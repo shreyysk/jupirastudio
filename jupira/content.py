@@ -48,12 +48,8 @@ SETTINGS = [
     Setting("clients_title", "Title", "People we've worked with", section="Clients"),
     Setting("clients_open_slots", "Open 'Your name here' slots", "3", kind="number", section="Clients"),
     # Book
-    Setting("book_eyebrow", "Eyebrow", "Book your project", section="Book"),
-    Setting("book_title", "Title", "If you can dream it,\n*we can show it.*", kind="textarea", section="Book"),
-    Setting("book_text", "Text", "Share your plan, your references and your budget. We'll study it and reach out on WhatsApp "
-            "or email, whichever you choose.", kind="textarea", section="Book"),
-    Setting("book_steps", "Steps (one per line)", "You send the request\nWe study it and reach out\nWe set a meeting together",
-            kind="lines", section="Book"),
+    Setting("book_eyebrow", "Title", "Book your project", section="Book"),
+    Setting("book_lead", "Line under the title", "Two taps and your contact. That's all we need to start.", section="Book"),
     Setting("video_lengths", "Length options (one per line)",
             "Up to 30 seconds\n30–60 seconds\n1–3 minutes\n3–10 minutes\nLonger / series", kind="lines", section="Book"),
     Setting("budget_inr", "Budget options in ₹ (one per line)", "₹10k – 25k\n₹25k – 50k\n₹50k – 1L\n₹1L+",
