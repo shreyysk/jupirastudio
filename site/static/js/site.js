@@ -9,54 +9,11 @@ const SAVE = !!(navigator.connection && navigator.connection.saveData);   // the
 const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-/* ---------- INTRO: logo first, then it flies to the top-left ---------- */
-(function(){
-  const intro=document.getElementById('intro'), il=document.getElementById('ilogo'), skip=document.getElementById('skip');
-  const navLogo=document.querySelector('#nav .logo');
-  // split letters
-  const wm=il.querySelector('.wm'), small=wm.querySelector('small');
-  wm.innerHTML='JUPIRA'.split('').map((c,i)=>`<span class="l" style="animation-delay:${.55+i*.09}s">${c}</span>`).join('');
-  wm.appendChild(small);
-  function place(){
-    const r=navLogo.getBoundingClientRect();
-    il.style.left=r.left+'px'; il.style.top=r.top+'px';
-    const S=innerWidth<700?2.2:3.4;
-    const w=r.width*S, h=r.height*S;
-    il.dataset.s=S;
-    il.style.transition='none';
-    il.style.transform=`translate(${innerWidth/2-w/2-r.left}px,${innerHeight/2-h/2-r.top}px) scale(${S})`;
-  }
-  place(); addEventListener('resize',()=>{ if(!done) place(); });
-  let done=false, t1, t2;
-  function fly(){
-    if(done)return; done=true; clearTimeout(t1);
-    skip.remove();
-    il.offsetWidth; // reflow
-    il.style.transition='';
-    intro.classList.add('fly');
-    il.style.transform='translate(0,0) scale(1)';
-    t2=setTimeout(finish,1000);
-  }
-  function finish(){
-    document.body.classList.remove('intro');
-    document.body.classList.add('ready');
-    intro.remove();
-    window.dispatchEvent(new Event('jupira-ready'));
-  }
-  t1=setTimeout(fly,2500);
-  intro.addEventListener('click',()=>{ // skip: finish letters instantly
-    il.querySelectorAll('*').forEach(e=>{e.style.animationDelay='0s';e.style.animationDuration='.01s'});
-    fly();
-  });
-  skip.addEventListener('click',()=>intro.click());
-  if(DATA.preview || REDUCE) intro.click();   // admin preview / reduced motion: skip the intro
-})();
-
 /* ---------- JUPITER: 3D sphere you can spin, lit by a moon you can move ---------- */
 (function(){
   if(!document.getElementById('jup'))return;
-  const cv=document.getElementById('jup'), box=document.getElementById('planet'), moon=document.getElementById('moon'),
-        pbox=box.parentElement, orbit=pbox.querySelector('.orbit'), hint=document.getElementById('dragHint');
+  const cv=document.getElementById('jup'), box=document.getElementById('planet'), 
+        pbox=box.parentElement, moons=[...pbox.querySelectorAll('.moon')], orbit=pbox.querySelector('.orbit'), hint=document.getElementById('dragHint');
   const ctx=cv.getContext('2d');
   // ---- texture (equirectangular) ----
   const TW=512, TH=256, tex=new Float32Array(TW*TH*3);
@@ -109,12 +66,15 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
     const c=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
     return [a[0],b[0],c[0],a[1],b[1],c[1],a[2],b[2],c[2]];}
   function spin(w){const R=rotM(w); if(R)M=ortho(mul(R,M));}
-  // ---- moon (the light) ----
+  // ---- the two founders' moons, always opposite each other; the one touched last is the light ----
+  let lead=0, lightOff=0;
   let glowKey='', phi=-.75, omega=(2*Math.PI)/(18*60), mDrag=false, mLast=0, mT=0;   // angle, angular speed per frame
   const MBASE=(2*Math.PI)/(18*60);
   function orbitR(){return orbit.clientWidth/2}
-  function placeMoon(){const r=orbitR();moon.style.transform=`translate(${Math.cos(phi)*r}px,${Math.sin(phi)*r}px)`;}
-  function light(){const L=[Math.cos(phi),Math.sin(phi),.45],l=Math.hypot(...L);return [L[0]/l,L[1]/l,L[2]/l];}
+  function placeMoon(){const r=orbitR();moons.forEach((el,i)=>{const x=Math.cos(phi+i*Math.PI), y=Math.sin(phi+i*Math.PI);
+    el.style.transform=`translate(${x*r}px,${y*r}px)`; el.style.setProperty('--in',x*-16+'px'); el.classList.toggle('low',y>0);});}
+  function lightFrom(i){lead=i;still=false;moons.forEach((el,k)=>el.classList.toggle('lit',k===i));}
+  function light(){const a=phi+lightOff, L=[Math.cos(a),Math.sin(a),.45],l=Math.hypot(...L);return [L[0]/l,L[1]/l,L[2]/l];}
   // ---- draw ----
   function draw(){
     const d=img.data; d.fill(0);
@@ -148,6 +108,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
     raf=visible?requestAnimationFrame(loop):0;   // nothing runs while the planet is off screen
     // steps of 1/60 s, so it spins at the same speed on 60, 90 and 120 Hz screens
     const f=prev?Math.min(3,(now-prev)/16.667):1; prev=now;
+    lightOff+=(lead*Math.PI-lightOff)*(REDUCE?1:1-Math.pow(.93,f));
     if(REDUCE&&!pDrag&&!mDrag&&Math.hypot(...W)<=BASE*1.5&&Math.abs(omega)<=MBASE*1.5){placeMoon();if(!still){draw();still=true}return}
     still=false;
     if(!pDrag){
@@ -187,16 +148,26 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
   box.addEventListener('pointerup',endP); box.addEventListener('pointercancel',endP);
   // ---- drag the moon around its orbit ----
   function angleAt(e){const r=pbox.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2));}
-  moon.addEventListener('pointerdown',e=>{e.stopPropagation();mDrag=true;moon.classList.add('drag');moon.setPointerCapture(e.pointerId);mLast=angleAt(e);mT=performance.now();omega=0;hideHint()});
-  moon.addEventListener('pointermove',e=>{
-    if(!mDrag)return;
-    const a=angleAt(e), now=performance.now(); let da=a-mLast;
-    if(da>Math.PI)da-=2*Math.PI; if(da<-Math.PI)da+=2*Math.PI;
-    phi+=da; omega=da/(Math.max(8,now-mT)/16.7); mLast=a; mT=now;
+  moons.forEach((moon,i)=>{
+    let far=0;   // how far this press has moved: a drag moves the light, a click opens the founder's profile
+    let px=0,py=0;
+    moon.addEventListener('pointerenter',()=>{if(!mDrag)lightFrom(i)});
+    moon.addEventListener('focus',()=>lightFrom(i));
+    moon.addEventListener('dragstart',e=>e.preventDefault());
+    moon.addEventListener('click',e=>{if(far>6)e.preventDefault();far=0});
+    moon.addEventListener('pointerdown',e=>{if(e.button)return;e.stopPropagation();mDrag=true;far=0;px=e.clientX;py=e.clientY;lightFrom(i);moon.classList.add('drag');moon.setPointerCapture(e.pointerId);mLast=angleAt(e);mT=performance.now();omega=0});
+    moon.addEventListener('pointermove',e=>{
+      if(!mDrag)return;
+      far=Math.max(far,Math.hypot(e.clientX-px,e.clientY-py)); if(far<=6)return;
+      hideHint();
+      const a=angleAt(e), now=performance.now(); let da=a-mLast;
+      if(da>Math.PI)da-=2*Math.PI; if(da<-Math.PI)da+=2*Math.PI;
+      phi+=da; omega=da/(Math.max(8,now-mT)/16.7); mLast=a; mT=now;
+    });
+    const endM=()=>{if(!mDrag)return;mDrag=false;moon.classList.remove('drag');
+      if(Math.abs(omega)<1e-4)omega=MBASE; omega=Math.max(-.15,Math.min(.15,omega));};
+    moon.addEventListener('pointerup',endM); moon.addEventListener('pointercancel',endM);
   });
-  const endM=()=>{if(!mDrag)return;mDrag=false;moon.classList.remove('drag');
-    if(Math.abs(omega)<1e-4)omega=MBASE; omega=Math.max(-.15,Math.min(.15,omega));};
-  moon.addEventListener('pointerup',endM); moon.addEventListener('pointercancel',endM);
   placeMoon();
   addEventListener('resize',()=>{ still=false; placeMoon(); if(N&&box.clientWidth!==box0)setup(); });
 })();
@@ -273,30 +244,40 @@ function goTo(id){
 }
 
 let timer=null;
-function startPlay(id){
+function startPlay(id,tile){
   const W=grid.getBoundingClientRect(), cx=W.left+W.width/2;
-  let tile=null,bd=1e9;
-  grid.querySelectorAll(`.tile[data-id="${id}"]`).forEach(t=>{const b=t.getBoundingClientRect();const d=Math.abs(b.left+b.width/2-cx);if(d<bd){bd=d;tile=t}});
+  let bd=1e9;
+  if(!tile) grid.querySelectorAll(`.tile[data-id="${id}"]`).forEach(t=>{const b=t.getBoundingClientRect();const d=Math.abs(b.left+b.width/2-cx);if(d<bd){bd=d;tile=t}});
+  const v=VIDEOS[id];
+  if(v.src){openFilm(id,tile);return}
   mode='play'; playing=tile; grid.classList.add('focus'); tile.classList.add('playing');
-  const v=VIDEOS[id], bar=tile.querySelector('.bar i');
+  const bar=tile.querySelector('.bar i');
   setHint(`Now playing: ${v.title} · ${v.client}`,true);
   if(window.jtrack) jtrack('play', v.title);
   if(caseLink){ if(v.page){caseLink.href=v.page;caseLink.textContent=DATA.caseLabel||'See the full story →';caseLink.hidden=false}else{caseLink.hidden=true} }
-  if(v.src){
-    const vid=document.createElement('video'); vid.src=v.src; vid.playsInline=true; vid.className='full';
-    tile.prepend(vid); vid.play().catch(()=>{});
-    vid.ontimeupdate=()=>bar.style.width=(vid.currentTime/vid.duration*100||0)+'%';
-    vid.onended=()=>stopPlay();
-  }else{
-    const t0=performance.now(), D=PLACEHOLDER_SECONDS*1000;
-    (function step(){ if(playing!==tile)return; const k=(performance.now()-t0)/D; bar.style.width=Math.min(100,k*100)+'%';
-      if(k>=1){stopPlay();return} timer=requestAnimationFrame(step) })();
-  }
+  const t0=performance.now(), D=PLACEHOLDER_SECONDS*1000;
+  (function step(){ if(playing!==tile)return; const k=(performance.now()-t0)/D; bar.style.width=Math.min(100,k*100)+'%';
+    if(k>=1){stopPlay();return} timer=requestAnimationFrame(step) })();
+}
+/* the full film opens in the popup (player.js); the wall waits behind it */
+let filmOpen=false;
+function openFilm(id,tile){
+  holdWall(VIDEOS[id].cat);
+  playFilm(VIDEOS[id],tile,tile.querySelector('video.loop'),freeWall);
+}
+function playFilm(v,el,loop,done){
+  if(window.jtrack) jtrack('play', v.title);
+  jplayer.open({src:v.src,title:v.title,cat:[v.cat,v.client].filter(Boolean).join(' · '),poster:loop?loop.poster:'',page:v.page,pageLabel:DATA.caseLabel,
+    tall:!!loop&&loop.videoHeight>loop.videoWidth},el,done);
+}
+function holdWall(cat){ mode='play'; filmOpen=true; setActiveIcon(cat); grid.querySelectorAll('video.loop').forEach(l=>l.pause()); }
+function freeWall(){
+  filmOpen=false; stopPlay();
+  grid.querySelectorAll('video.loop').forEach(l=>{if(vio){vio.unobserve(l);vio.observe(l)}});   // the loops near the screen play again
 }
 function stopPlay(silent){
   if(timer)cancelAnimationFrame(timer);
-  if(playing){ const f=playing.querySelector('video.full'); if(f)f.remove();
-    playing.querySelector('.bar i').style.width='0'; playing.classList.remove('playing'); playing=null; }
+  if(playing){ playing.querySelector('.bar i').style.width='0'; playing.classList.remove('playing'); playing=null; }
   grid.classList.remove('focus'); seek=null; mode='run';
   if(caseLink && !silent) caseLink.hidden=true;
   if(!silent){ setHint(DEFAULT_HINT,false); setActiveIcon(null); }
@@ -347,7 +328,8 @@ grid.addEventListener('click',e=>{
   if(e.target.closest('.x')){e.stopPropagation();stopPlay();return}
   const t=e.target.closest('.tile'); if(!t)return;
   if(t.classList.contains('playing'))return;
-  goTo(+t.dataset.id);
+  const id=+t.dataset.id;
+  if(VIDEOS[id].src){stopPlay(true);startPlay(id,t)}else goTo(id);
 });
 
 /* dock */
@@ -355,6 +337,12 @@ const catIdx={};
 document.querySelectorAll('#dock .ic').forEach(b=>b.addEventListener('click',()=>{
   const cat=b.dataset.cat, list=VIDEOS.map((v,i)=>v.cat===cat?i:-1).filter(i=>i>=0);
   if(!list.length)return;
+  const films=list.map(i=>VIDEOS[i]).filter(v=>v.src);
+  if(films.length>1){                       // many films of this type: show them all as planets (space.js)
+    stopPlay(true); holdWall(cat);
+    jspace.open({cat,items:films,pick:(i,el,done)=>playFilm(films[i],el,el,done)},b,freeWall);
+    return;
+  }
   catIdx[cat]=catIdx[cat]===undefined?0:(catIdx[cat]+1)%list.length;
   goTo(list[catIdx[cat]]);
 }));
@@ -369,10 +357,14 @@ new IntersectionObserver(es=>{onScreen=es[es.length-1].isIntersecting;if(onScree
 vio=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;
   if(e.isIntersecting){ if(v.dataset.poster){v.poster=v.dataset.poster;delete v.dataset.poster}
     if(REDUCE||SAVE&&v.poster)return;                       // the picture is enough
-    if(!v.src&&v.dataset.src)v.src=v.dataset.src; v.play().catch(()=>{}); } else if(v.src){ v.pause(); } }),{rootMargin:'300px'});
+    if(!v.src&&v.dataset.src)v.src=v.dataset.src; if(!filmOpen)v.play().catch(()=>{}); } else if(v.src){ v.pause(); } }),{rootMargin:'300px'});
 grid.querySelectorAll('video.loop').forEach(v=>vio.observe(v));
+/* the wall shows 10 seconds at most, even if a longer clip was uploaded */
+grid.addEventListener('timeupdate',e=>{ if(e.target.currentTime>=10) e.target.currentTime=0; },true);
+/* right-click offers "save video": not on our films */
+grid.addEventListener('contextmenu',e=>e.preventDefault());
 let lastW=innerWidth;
-window.addEventListener('resize',()=>{ if(innerWidth===lastW)return; lastW=innerWidth; stopPlay();measure() });   // phones resize when the address bar hides: ignore that
+window.addEventListener('resize',()=>{ if(innerWidth===lastW)return; lastW=innerWidth; if(filmOpen){measure();return} stopPlay();measure() });   // phones resize when the address bar hides: ignore that
 measure();
 }
 
@@ -404,73 +396,4 @@ stepEls.forEach((el,i)=>{
 });
 paint();
 })();
-
-/* ---------- form ---------- */
-if(document.getElementById('form')){
-document.querySelectorAll('.chips').forEach(g=>g.addEventListener('click',e=>{
-  const c=e.target.closest('.chip'); if(!c)return;
-  g.querySelectorAll('.chip').forEach(x=>x.classList.remove('on')); c.classList.add('on');}));
-const BUD=Object.assign({inr:[],usd:[]},DATA.budgets||{});
-const budget=document.getElementById('budget');
-function setBudget(c){budget.innerHTML=BUD[c].map(b=>`<button type="button" class="chip">${esc(b)}</button>`).join('')}
-setBudget('inr');
-document.getElementById('cur').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  document.querySelectorAll('#cur button').forEach(x=>x.classList.toggle('on',x===b));setBudget(b.dataset.c)});
-document.getElementById('addref').onclick=()=>{const d=document.createElement('div');d.className='refrow';
-  d.innerHTML='<input type="url" inputmode="url" placeholder="https://…" maxlength="500" aria-label="Reference video link">';document.getElementById('refs').appendChild(d);d.querySelector('input').focus()};
-const drop=document.getElementById('drop'), file=document.getElementById('file');
-const MAXF=DATA.maxFiles||5, MAXMB=DATA.maxFileMb||25;
-let picked=[];
-const showFiles=()=>{drop.textContent=picked.length?`📎 ${picked.length} file(s) added`:'⇪ Drop files here or browse';};
-const addFiles=list=>{
-  const ok=[...list].filter(f=>f.size<=MAXMB*1024*1024);
-  picked=ok.slice(0,MAXF); showFiles();
-  err.textContent = ok.length<list.length ? `Each file can be up to ${MAXMB} MB.` : (list.length>MAXF ? `Up to ${MAXF} files.` : '');
-};
-drop.onclick=()=>file.click();
-file.onchange=()=>addFiles(file.files);
-drop.ondragover=e=>{e.preventDefault();drop.style.borderColor='var(--sand)'};
-drop.ondragleave=()=>drop.style.borderColor='';
-drop.ondrop=e=>{e.preventDefault();drop.style.borderColor='';addFiles(e.dataTransfer.files)};
-
-
-const form=document.getElementById('form'), err=document.getElementById('err'), sendBtn=document.getElementById('sendBtn');
-const $=id=>document.getElementById(id);
-const csrf=(document.querySelector('meta[name=csrf-token]')||{}).content||'';
-form.addEventListener('submit',async e=>{
-  e.preventDefault();
-  const name=$('fname').value.trim(), em=$('femail').value.trim(), wa=$('fwa').value.trim(), plan=$('fplan').value.trim();
-  const type=document.querySelector('[data-group=type] .on'), bud=document.querySelector('#budget .on');
-  const miss=[]; if(!name)miss.push('name'); if(!em&&!wa)miss.push('email or WhatsApp'); if(!type)miss.push('video type');
-  if(!plan)miss.push('your plan'); if(!bud)miss.push('budget');
-  if(miss.length){err.textContent='Please add: '+miss.join(', ');return}
-  err.textContent='';
-  const via=document.querySelector('[data-group=contact] .on').textContent;
-  const cur=document.querySelector('#cur button.on').dataset.c.toUpperCase();
-  const payload={name,email:em,whatsapp:wa,contact_via:via,video_type:type.textContent,length:$('flen').value,
-    deadline:$('fdate').value,plan,references:[...document.querySelectorAll('#refs input')].map(i=>i.value.trim()).filter(Boolean),
-    currency:cur,budget:bud.textContent,company_site:$('fsite').value,
-    ...(window.jsource?jsource():{})};
-  if(DATA.preview){ err.textContent='Preview: requests are not sent from here.'; return; }
-  sendBtn.disabled=true;
-  try{
-    const body=new FormData(); body.append('payload',JSON.stringify(payload)); picked.forEach(f=>body.append('files',f,f.name));
-    if(picked.length) sendBtn.textContent='Sending files…';
-    // On the static copy (Netlify) the form posts to the Flask server: no cookies, no CSRF header (CORS-simple request).
-    const r=await fetch(form.getAttribute('action'),csrf?{method:'POST',credentials:'same-origin',headers:{'X-CSRFToken':csrf},body}
-      :{method:'POST',credentials:'omit',mode:'cors',body});
-    let j={}; try{j=await r.json()}catch(_){}
-    if(!r.ok||!j.ok){
-      err.textContent = r.status===429 ? 'Too many requests. Please try again in a while.' :
-        (j.error || 'Something went wrong. Please try again, or write to us directly.');
-      return;
-    }
-  }catch(_){ err.textContent='Could not send. Please check your connection and try again.'; return; }
-  finally{ sendBtn.disabled=false; sendBtn.textContent='Send request →'; }
-  $('thxText').innerHTML=`Thanks, ${esc(name.split(' ')[0])}. We're going through your plan now.<br>We'll message you on <b style="color:var(--text)">${esc(via)}</b> soon.`;
-  $('formBody').style.display='none';
-  $('thanks').style.display='block';
-  form.scrollIntoView({behavior:REDUCE?'auto':'smooth',block:'center',inline:'nearest'});
-});
-}
 })();
