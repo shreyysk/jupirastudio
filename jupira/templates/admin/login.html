@@ -3,17 +3,17 @@
 {% block title %}Sign in{% endblock %}
 {% block main_class %}auth{% endblock %}
 {% block content %}
-<form method="post" class="card narrow" autocomplete="off">
+<form method="post" class="card narrow">
   <div class="logo center"><span class="ring"></span><span class="wm">JUPIRA<small>STUDIO</small></span></div>
   <h1>Sign in</h1>
   {{ form.csrf_token }}
   {{ field(form.username) }}
   {{ field(form.password) }}
-  <div class="fld{{ ' bad' if form.code.errors }}">
-    {{ form.code.label() }}
-    {{ form.code(inputmode="numeric", autocomplete="one-time-code", maxlength=7, placeholder="123 456") }}
-    <small>The 6-digit code from your authenticator app.</small>
+  <div class="auth-row">
+    <label class="remember">{{ form.remember() }} {{ form.remember.label.text }}</label>
+    <a href="{{ url_for('admin.forgot') }}">Forgot password?</a>
   </div>
   <button class="btn wide">Sign in</button>
+  <p class="auth-note">Remembered devices stay signed in for {{ config.REMEMBER_DEVICE_DAYS }} days. Leave it off on a shared computer.</p>
 </form>
 {% endblock %}

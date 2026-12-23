@@ -21,7 +21,7 @@
   {% for it in items %}
   <tr data-id="{{ it.id }}" draggable="true">
     <td class="grip-col"><span class="grip" title="Drag to reorder">⠿</span><span class="updown"><button type="button" class="mv" data-dir="-1" title="Move up" aria-label="Move up">↑</button><button type="button" class="mv" data-dir="1" title="Move down" aria-label="Move down">↓</button></span></td>
-    {% if sec.media %}<td class="thumb">{% if thumbs.get(it.id) %}<img src="{{ thumbs[it.id] }}" alt="">{% else %}<span></span>{% endif %}</td>{% endif %}
+    {% if sec.media %}<td class="thumb"><a href="{{ url_for('admin.item_edit', section=sec.name, item_id=it.id) }}{{ '#cover' if sec.name == 'works' }}" title="Change the picture" aria-label="Change the picture of {{ it[sec.columns[0][0]] }}">{% if thumbs.get(it.id) %}<img src="{{ thumbs[it.id] }}" alt="">{% else %}<span></span>{% endif %}</a></td>{% endif %}
     {% for key, label in sec.columns %}{% set v = it[key] %}
     <td{% if loop.first %} class="main"{% else %} data-label="{{ label }}"{% endif %}>{% if key == sec.visible_field %}
       <form method="post" action="{{ url_for('admin.item_toggle', section=sec.name, item_id=it.id) }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="tag toggle {{ 's-won' if v else '' }}" title="Click to {{ 'hide' if v else 'show' }}">{{ 'shown' if v else 'hidden' }}</button></form>

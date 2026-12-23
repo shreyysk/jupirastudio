@@ -1,16 +1,17 @@
-"""Command line tools: `flask create-admin`, `flask seed`, `flask reset-2fa`, ..."""
+"""Command line tools: `flask create-admin`, `flask seed`, `flask set-password`, ..."""
 import getpass
-import io
 import sys
 
 import click
-import qrcode
+from email_validator import EmailNotValidError, validate_email
 from flask import current_app
 
+from .accounts import adopt_admin_email, email_taken, end_all_sessions, normalize
+from .accounts import set_password as change_password
 from .content import seed_starter_content
 from .extensions import db
 from .models import AdminUser
-from .security import MIN_PASSWORD_LENGTH, hash_password, new_totp_secret, totp_uri
+from .security import MIN_PASSWORD_LENGTH, hash_password
 
 
 def _ask_password():
@@ -25,20 +26,14 @@ def _ask_password():
         return pw
 
 
-def _show_totp(user):
-    uri = totp_uri(user.totp_secret, user.username, current_app.config["TOTP_ISSUER"])
-    click.echo("\nScan this QR code with an authenticator app (Google Authenticator, 1Password, Authy...):\n")
-    qr = qrcode.QRCode(border=1)
-    qr.add_data(uri)
-    buf = io.StringIO()
+def _clean_email(email, user=None):
     try:
-        qr.print_ascii(out=buf, invert=True)
-        click.echo(buf.getvalue())
-    except UnicodeEncodeError:  # very old terminals
-        pass
-    click.echo(f"Or enter this key by hand: {user.totp_secret}")
-    click.echo(f"Setup link: {uri}\n")
-    click.echo("Keep the key private. Anyone with it and the password can sign in.")
+        email = normalize(validate_email(email, check_deliverability=False).normalized)
+    except EmailNotValidError as e:
+        raise click.ClickException(str(e))
+    if email_taken(email, user):
+        raise click.ClickException("Another admin already uses that email.")
+    return email
 
 
 def _admin_login_url():
@@ -51,26 +46,29 @@ def _admin_login_url():
 def register_cli(app):
     @app.cli.command("create-admin")
     @click.option("--username", prompt=True, help="Login name for the admin.")
+    @click.option("--email", default=None, help="For signing in and password resets.")
     @click.option("--password-stdin", is_flag=True, help="Read the password from standard input (for scripts).")
-    def create_admin(username, password_stdin):
-        """Create an admin user with a password and an authenticator (TOTP) key."""
+    def create_admin(username, email, password_stdin):
+        """Create an admin user with a password."""
         username = username.strip().lower()
         if not username:
             raise click.UsageError("Username cannot be empty.")
         if AdminUser.query.filter_by(username=username).first():
             raise click.ClickException(f"An admin called {username!r} already exists.")
+        if email is None and not password_stdin:
+            email = click.prompt("Email (for password resets; Enter to skip)", default="", show_default=False)
+        email = _clean_email(email) if email else None
         if password_stdin:
             password = sys.stdin.readline().rstrip("\n")
             if len(password) < MIN_PASSWORD_LENGTH:
                 raise click.ClickException(f"Password must be at least {MIN_PASSWORD_LENGTH} characters.")
         else:
             password = _ask_password()
-        user = AdminUser(username=username, password_hash=hash_password(password), totp_secret=new_totp_secret())
+        user = AdminUser(username=username, email=email, password_hash=hash_password(password))
         db.session.add(user)
         db.session.commit()
         click.echo(f"\nAdmin {username!r} created.")
-        _show_totp(user)
-        click.echo(f"\nSign in at: {_admin_login_url()}")
+        click.echo(f"Sign in at: {_admin_login_url()}")
 
     @app.cli.command("set-password")
     @click.argument("username")
@@ -79,23 +77,20 @@ def register_cli(app):
         user = AdminUser.query.filter_by(username=username.strip().lower()).first()
         if not user:
             raise click.ClickException("No such admin.")
-        user.password_hash = hash_password(_ask_password())
-        user.session_version += 1
-        db.session.commit()
+        change_password(user, _ask_password())
         click.echo("Password changed.")
 
-    @app.cli.command("reset-2fa")
+    @app.cli.command("set-email")
     @click.argument("username")
-    def reset_2fa(username):
-        """Give an admin a new authenticator key (e.g. lost phone)."""
+    @click.argument("email")
+    def set_email(username, email):
+        """Set the email an admin signs in with and gets password reset codes at."""
         user = AdminUser.query.filter_by(username=username.strip().lower()).first()
         if not user:
             raise click.ClickException("No such admin.")
-        user.totp_secret = new_totp_secret()
-        user.last_totp_step = None
-        user.session_version += 1
+        user.email = _clean_email(email, user)
         db.session.commit()
-        _show_totp(user)
+        click.echo(f"{user.username} now uses {user.email}.")
 
     @app.cli.command("set-active")
     @click.argument("username")
@@ -106,8 +101,7 @@ def register_cli(app):
         if not user:
             raise click.ClickException("No such admin.")
         user.is_active_flag = active
-        user.session_version += 1
-        db.session.commit()
+        end_all_sessions(user)
         click.echo(f"{user.username} is now {'active' if active else 'turned off'}.")
 
     @app.cli.command("seed")
@@ -115,6 +109,9 @@ def register_cli(app):
     def seed(first_run):
         """Fill empty tables with the sample content from the design."""
         if first_run:
+            # Runs on every start of the live server, which has no command line of its own.
+            if adopt_admin_email():
+                click.echo("Gave the admin the ADMIN_EMAIL address.")
             from .site import published_version
             if published_version() is not None:
                 click.echo("Already published before; sample content not added.")

@@ -344,7 +344,7 @@ e.g. https://jupira-production.up.railway.app . Type later if it isn't deployed 
                               "app.app_context().push(); print(AdminUser.query.count())"],
                              cwd=ROOT, env={**os.environ, "JUPIRA_ENV_FILE": ENV_FILE}, capture_output=True, text=True)
         if out.returncode == 0 and out.stdout.strip().splitlines()[-1] == "0":
-            info("Now make your admin login. Have your phone's authenticator app ready (Google Authenticator, Authy…).")
+            info("Now make your admin login.")
             flask("create-admin")
         else:
             ok("An admin account already exists.")

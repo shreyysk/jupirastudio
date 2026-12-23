@@ -5,7 +5,7 @@ This is a beginner's guide. You don't need to know any code.
 ## What you have
 
 - **Your website**: the Jupira Studio portfolio, with the same design, text and animations as the file you gave. Visitors can watch your work and send a booking request, and they never need to log in.
-- **A private admin panel**: a secret web address, opened with a password and a 6-digit code from your phone. From there you can:
+- **A private admin panel**: a secret web address, opened with your username or email and a password. From there you can:
   - add, change, reorder or hide videos, clients, reviews and process steps
   - upload files
   - edit any text on the site
@@ -24,27 +24,24 @@ You can run all of this on your own computer first. It needs **no accounts and n
 3. **Important:** on the first screen, tick **"Add python.exe to PATH"**, then click **Install Now**.
 4. When it finishes, click **Close**.
 
-### Step 2. Get an authenticator app on your phone (one time)
-Install **Google Authenticator**, or **Microsoft Authenticator**, from your phone's app store. It gives you the 6-digit code for signing in to your admin.
-
-### Step 3. Download the project
+### Step 2. Download the project
 1. Go to **https://github.com/shreyysk/jupirastudio** and sign in.
 2. If the pull request isn't merged yet, open **Pull requests**, click the open one, then **Merge pull request** › **Confirm merge**.
 3. Back on the main page, click the green **Code** button › **Download ZIP**.
 4. Find the ZIP in your Downloads folder. Right-click it › **Extract All…** › **Extract**.
 
-### Step 4. Double-click `start.bat`
+### Step 3. Double-click `start.bat`
 1. Open the extracted folder (`jupirastudio-main`) and double-click **start.bat**.
    - If Windows shows "Windows protected your PC", click **More info** › **Run anyway**. It's your own file.
 2. The first time, it sets everything up. This takes 1–3 minutes. Then it asks you to:
    - type an **admin name**, e.g. `shreyas`, and press Enter
+   - type your **email** and press Enter
    - type a **password** twice. It must be at least 12 characters. Nothing appears on screen while you type; that's normal.
-   - **scan the QR code** with your authenticator app: tap **+** › **Scan a QR code**. If the QR code looks broken, choose **Enter a setup key** and type in the key shown under it.
 3. Your browser opens your website at `http://127.0.0.1:5000/`.
 4. The black window shows **"Your admin: http://127.0.0.1:5000/studio-…/login"**. Write that address down. It is your secret admin door.
 
-### Step 5. Try the admin
-1. Open your admin address, then type your name, your password and the 6-digit code from your phone.
+### Step 4. Try the admin
+1. Open your admin address, then type your name (or email) and your password. Tick **Remember this device** to stay signed in for 30 days.
 2. Try changing something, for example **Page text** › change a heading › **Save**.
 3. Click **Preview** at the top to see it, then **Publish** to make it live.
 4. To stop the site, close the black window. To start it again later, double-click `start.bat`. It skips the setup from then on.
@@ -72,6 +69,5 @@ Follow **[GO-LIVE.md](GO-LIVE.md)**. In short:
 | "Python is not installed yet" | Do Step 1 again, and make sure you tick **Add python.exe to PATH**. |
 | The window closes straight away | Right-click inside the folder › **Open in Terminal**, type `py scripts\start.py`, and read the message. |
 | "Address already in use" | The site is already running in another window. Use that one, or close it first. |
-| The 6-digit code is refused | Check that your phone's time is set automatically, then wait for a fresh code. |
 | You forgot the admin address | In the project folder, open the `.env` file with Notepad. It's the `ADMIN_URL_PREFIX=` line. |
-| You lost your phone | In a terminal in the project folder: `.venv\Scripts\flask reset-2fa shreyas`, then scan the new QR code. |
+| You forgot your password | In a terminal in the project folder: `.venv\Scripts\flask set-password shreyas`. On the live site, use **Forgot password?** instead. |

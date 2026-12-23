@@ -11,7 +11,7 @@ from .conftest import PREFIX, login, make_app
 
 from jupira.extensions import db
 from jupira.models import AdminUser, BookingRequest, MediaFile
-from jupira.security import hash_password, new_totp_secret
+from jupira.security import hash_password
 
 
 def _jpeg():
@@ -32,11 +32,9 @@ def s3app(monkeypatch):
                        S3_PUBLIC_URL="https://media.jupira.example", S3_PRIVATE_BUCKET="jupira-private",
                        PUBLIC_API_URL="https://api.jupira.example")
         with app.app_context():
-            secret = new_totp_secret()
-            db.session.add(AdminUser(username="boss", password_hash=hash_password("a-very-long-test-password"),
-                                     totp_secret=secret))
+            db.session.add(AdminUser(username="boss", password_hash=hash_password("a-very-long-test-password")))
             db.session.commit()
-        yield app, s3, {"username": "boss", "secret": secret}
+        yield app, s3, {"username": "boss"}
 
 
 def test_uploads_go_to_the_bucket(s3app):

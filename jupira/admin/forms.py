@@ -1,6 +1,6 @@
 from flask_wtf import FlaskForm
-from wtforms import BooleanField, DateField, IntegerField, PasswordField, SelectField, StringField, TextAreaField
-from wtforms.validators import URL, DataRequired, EqualTo, Length, NumberRange, Optional, Regexp, ValidationError
+from wtforms import BooleanField, DateField, EmailField, IntegerField, PasswordField, SelectField, StringField, TextAreaField
+from wtforms.validators import URL, DataRequired, Email, EqualTo, Length, NumberRange, Optional, Regexp, ValidationError
 
 from ..models import CATEGORIES, PROCESS_ICONS, BookingRequest
 from ..security import MIN_PASSWORD_LENGTH
@@ -18,18 +18,52 @@ def _media_url(form, field):
         raise ValidationError("Use an https:// link (or a /static/... path).")
 
 
+def _code_field():
+    return StringField("6-digit code", validators=[DataRequired(), Regexp(r"^\s*\d{3}\s?\d{3}\s*$", message="Type the 6 digits.")],
+                       render_kw={"inputmode": "numeric", "autocomplete": "one-time-code", "maxlength": 7, "placeholder": "123 456"})
+
+
+def _new_password_field(label="New password"):
+    return PasswordField(label, validators=[DataRequired(), Length(min=MIN_PASSWORD_LENGTH, max=256)],
+                         description=f"At least {MIN_PASSWORD_LENGTH} characters.", render_kw={"autocomplete": "new-password"})
+
+
+def _current_password_field():
+    return PasswordField("Current password", validators=[DataRequired(), Length(max=256)],
+                         render_kw={"autocomplete": "current-password"})
+
+
+def _username_field(label="Username or email"):
+    return StringField(label, validators=[DataRequired(), Length(max=254)],
+                       render_kw={"autocomplete": "username", "autocapitalize": "none", "spellcheck": "false"})
+
+
 class LoginForm(FlaskForm):
-    username = StringField("Username", validators=[DataRequired(), Length(max=64)])
-    password = PasswordField("Password", validators=[DataRequired(), Length(max=256)])
-    code = StringField("Authenticator code", validators=[DataRequired(), Regexp(r"^\s*\d{3}\s?\d{3}\s*$", message="6 digits")])
+    username = _username_field()
+    password = PasswordField("Password", validators=[DataRequired(), Length(max=256)],
+                             render_kw={"autocomplete": "current-password"})
+    remember = BooleanField("Remember this device")
+
+
+class ForgotForm(FlaskForm):
+    username = _username_field()
+
+
+class ResetForm(FlaskForm):
+    code = _code_field()
+    password = _new_password_field()
+    repeat = PasswordField("Repeat new password", validators=[DataRequired(), EqualTo("password", "Passwords do not match.")],
+                           render_kw={"autocomplete": "new-password"})
 
 
 class FirstAdminForm(FlaskForm):
-    username = StringField("Username", validators=[DataRequired(), Length(max=64)])
-    password = PasswordField("Password", validators=[DataRequired(), Length(min=MIN_PASSWORD_LENGTH, max=256)],
-                             description=f"At least {MIN_PASSWORD_LENGTH} characters.")
-    repeat = PasswordField("Repeat password", validators=[DataRequired(), EqualTo("password", "Passwords do not match.")])
-    code = StringField("Authenticator code", validators=[DataRequired(), Regexp(r"^\s*\d{3}\s?\d{3}\s*$", message="6 digits")])
+    username = StringField("Username", validators=[DataRequired(), Length(max=64)],
+                           render_kw={"autocomplete": "username", "autocapitalize": "none", "spellcheck": "false"})
+    email = EmailField("Email", validators=[DataRequired(), Length(max=254), Email("That does not look like an email address.")],
+                       description="For signing in and resetting your password.", render_kw={"autocomplete": "email"})
+    password = _new_password_field("Password")
+    repeat = PasswordField("Repeat password", validators=[DataRequired(), EqualTo("password", "Passwords do not match.")],
+                           render_kw={"autocomplete": "new-password"})
 
 
 class WorkForm(FlaskForm):
@@ -89,9 +123,18 @@ class RequestForm(FlaskForm):
 
 
 class PasswordChangeForm(FlaskForm):
-    current_password = PasswordField("Current password", validators=[DataRequired()])
-    new_password = PasswordField("New password", validators=[DataRequired(), Length(min=MIN_PASSWORD_LENGTH, max=256)])
-    code = StringField("Authenticator code", validators=[DataRequired(), Regexp(r"^\s*\d{3}\s?\d{3}\s*$", message="6 digits")])
+    current_password = _current_password_field()
+    new_password = _new_password_field()
+
+
+class EmailChangeForm(FlaskForm):
+    email = EmailField("Email", validators=[DataRequired(), Length(max=254), Email("That does not look like an email address.")],
+                       render_kw={"autocomplete": "email"})
+    email_password = _current_password_field()
+
+
+class CodeForm(FlaskForm):
+    code = _code_field()
 
 
 class MediaUploadForm(FlaskForm):

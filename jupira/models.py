@@ -29,12 +29,15 @@ class AdminUser(UserMixin, TimestampMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(64), unique=True, nullable=False, index=True)
     password_hash = db.Column(db.String(255), nullable=False)
-    totp_secret = db.Column(db.String(64), nullable=False)
+    # Lowercase. Signs in like the username does, and receives password reset codes.
+    email = db.Column(db.String(254), nullable=True)
+    __table_args__ = (db.UniqueConstraint("email", name="uq_admin_users_email"),)
     is_active_flag = db.Column("is_active", db.Boolean, nullable=False, default=True)
     # Bumped on password change / logout-everywhere; part of the session id so old sessions die.
     session_version = db.Column(db.Integer, nullable=False, default=1)
-    # Last TOTP time-step used, so one code cannot be replayed.
-    last_totp_step = db.Column(db.BigInteger, nullable=True)
+    # Wrong passwords since the last sign-in; too many pause the account until locked_until.
+    failed_logins = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    locked_until = db.Column(db.DateTime(timezone=True), nullable=True)
     last_login_at = db.Column(db.DateTime(timezone=True), nullable=True)
 
     @property
@@ -43,6 +46,37 @@ class AdminUser(UserMixin, TimestampMixin, db.Model):
 
     def get_id(self):
         return f"{self.id}:{self.session_version}"
+
+
+class AdminDevice(db.Model):
+    """A browser that ticked "Remember this device". Deleting the row signs it out."""
+
+    __tablename__ = "admin_devices"
+
+    id = db.Column(db.Integer, primary_key=True)
+    admin_id = db.Column(db.Integer, db.ForeignKey("admin_users.id", ondelete="CASCADE"), nullable=False, index=True)
+    token_hash = db.Column(db.String(64), nullable=False, unique=True)
+    label = db.Column(db.String(80), nullable=False, default="")
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+    last_used_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+    expires_at = db.Column(db.DateTime(timezone=True), nullable=False)
+
+
+class AdminCode(db.Model):
+    """A one-time code sent by email. Only hashes are stored."""
+
+    __tablename__ = "admin_codes"
+
+    id = db.Column(db.Integer, primary_key=True)
+    admin_id = db.Column(db.Integer, db.ForeignKey("admin_users.id", ondelete="CASCADE"), nullable=False, index=True)
+    purpose = db.Column(db.String(16), nullable=False)  # reset | email
+    email = db.Column(db.String(254), nullable=False)  # where it was sent
+    request_hash = db.Column(db.String(64), nullable=False, unique=True)  # the browser that asked for it
+    code_hash = db.Column(db.String(64), nullable=False)
+    attempts = db.Column(db.Integer, nullable=False, default=0)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+    expires_at = db.Column(db.DateTime(timezone=True), nullable=False)
+    used_at = db.Column(db.DateTime(timezone=True), nullable=True)
 
 
 class Work(TimestampMixin, db.Model):
@@ -228,7 +262,7 @@ class MediaFile(TimestampMixin, db.Model):
 MEDIA_SLOTS = {
     "works": [("preview", "video", "Preview loop (silent, shown in the moving grid)"),
               ("video", "video", "Full video (plays when the tile is selected)"),
-              ("poster", "image", "Poster image (shown while the preview loads)")],
+              ("poster", "image", "Cover picture (the thumbnail)")],
     "clients": [("logo", "image", "Logo (round avatar; initials are shown without it)")],
     "reviews": [("avatar", "image", "Photo")],
 }

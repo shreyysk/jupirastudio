@@ -3,18 +3,51 @@
 {% block title %}Account{% endblock %}
 {% block content %}
 <h1>Your account</h1>
-<p class="muted">Signed in as <b>{{ current_user.username }}</b>{% if current_user.last_login_at %} · last sign-in {{ current_user.last_login_at.strftime('%d %b %Y, %H:%M') }} UTC{% endif %}. Sessions end after {{ (config.PERMANENT_SESSION_LIFETIME.total_seconds() // 60)|int }} minutes without activity.</p>
-<form method="post" class="card narrow-left">
+<p class="muted">Signed in as <b>{{ current_user.username }}</b>{% if current_user.last_login_at %} · last sign-in {{ current_user.last_login_at.strftime('%d %b %Y, %H:%M') }} UTC{% endif %}. {% if not this_device %}This session ends after {{ (config.PERMANENT_SESSION_LIFETIME.total_seconds() // 60)|int }} minutes without activity.{% endif %}</p>
+<section class="card narrow-left" id="your-email">
+  <h2>Email</h2>
+  {% if current_user.email %}<p class="muted">You can sign in with <b>{{ current_user.email }}</b>, and password reset codes go there.</p>
+  {% else %}<p class="muted">Add an email to sign in with it and to reset your password if you forget it.</p>{% endif %}
+  {% if pending_email %}
+  <p>We sent a 6-digit code to <b>{{ pending_email }}</b>. Type it here to confirm the address.</p>
+  <form method="post" action="{{ url_for('admin.confirm_email') }}">
+    {{ code_form.csrf_token }}
+    {{ field(code_form.code) }}
+    <div class="btns"><button class="btn">Confirm email</button><button class="btn ghost" name="cancel" value="1" formnovalidate>Cancel</button></div>
+  </form>
+  {% else %}
+  <form method="post" action="{{ url_for('admin.change_email') }}">
+    {{ email_form.csrf_token }}
+    {{ field(email_form.email) }}
+    {{ field(email_form.email_password) }}
+    <button class="btn">{{ 'Change email' if current_user.email else 'Add email' }}</button>
+  </form>
+  {% endif %}
+</section>
+<form method="post" action="{{ url_for('admin.change_password') }}" class="card narrow-left">
   <h2>Change password</h2>
+  <p class="muted">Signs you out on every device.</p>
   {{ form.csrf_token }}
   {{ field(form.current_password) }}
   {{ field(form.new_password) }}
-  {{ field(form.code) }}
   <button class="btn">Change password</button>
 </form>
 <section class="card narrow-left">
+  <h2>Remembered devices</h2>
+  {% if devices %}
+  <ul class="device-list">
+    {% for d in devices %}
+    <li><span><b>{{ d.label }}</b>{% if d.id == this_device %} <span class="tag s-won">this device</span>{% endif %}<small>Last used {{ d.last_used_at.strftime('%d %b %Y') }} · until {{ d.expires_at.strftime('%d %b %Y') }}</small></span>
+      <form method="post" action="{{ url_for('admin.remove_device', device_id=d.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link" aria-label="Remove {{ d.label }}">Remove</button></form></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">None. Tick "Remember this device" when you sign in to stay signed in for {{ config.REMEMBER_DEVICE_DAYS }} days.</p>
+  {% endif %}
+</section>
+<section class="card narrow-left">
   <h2>Sign out everywhere</h2>
-  <p class="muted">Ends every session of this account, on all devices.</p>
+  <p class="muted">Ends every session of this account and forgets all remembered devices.</p>
   <form method="post" action="{{ url_for('admin.sign_out_everywhere') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost">Sign out everywhere</button></form>
 </section>
 <section class="card narrow-left">
@@ -26,5 +59,5 @@
   {% endif %}
   <form method="post" action="{{ url_for('admin.email_test') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost">Send a test email</button></form>
 </section>
-<p class="muted">New admins, lost phones and turning accounts off are handled from the server command line (see the README).</p>
+<p class="muted">New admins and turning accounts off are handled from the server command line (see the README).</p>
 {% endblock %}

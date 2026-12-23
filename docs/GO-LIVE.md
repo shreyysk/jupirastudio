@@ -10,7 +10,7 @@ Visitors ──> Netlify (public site: plain files from the site/ folder on GitH
                                                        └─> Cloudflare R2 (videos, images, files)
 ```
 
-**What you need:** a computer with Python 3.11 or newer and git, an authenticator app on your phone (Google Authenticator, Authy…), and accounts on GitHub (you have it), Neon, Cloudflare, Railway and Netlify, plus a Gmail account for the alerts. All have free plans. Cloudflare R2 asks for a card, but 10 GB is free.
+**What you need:** a computer with Python 3.11 or newer and git, and accounts on GitHub (you have it), Neon, Cloudflare, Railway and Netlify, plus a Gmail account for the alerts. All have free plans. Cloudflare R2 asks for a card, but 10 GB is free.
 
 ---
 
@@ -112,4 +112,4 @@ Netlify itself needs no settings. Everything it needs is inside the exported `si
 - `flask check-config` lists what is set and what is missing. To check the live settings: `JUPIRA_ENV_FILE=.env.production flask check-config` (Windows PowerShell: `$env:JUPIRA_ENV_FILE=".env.production"; flask check-config`).
 - **The booking form on Netlify says "Could not send"**: check that `SITE_URL` on Railway is exactly the Netlify address, and that you exported after setting `PUBLIC_API_URL`.
 - **No emails**: use **Send a test email** on the admin's account page, which shows Gmail's error.
-- **Lost phone**: on your computer run `JUPIRA_ENV_FILE=.env.production flask reset-2fa <username>`.
+- **Forgot your password**: use **Forgot password?** on the sign-in page. If email isn't set up, on your computer run `JUPIRA_ENV_FILE=.env.production flask set-password <username>`.

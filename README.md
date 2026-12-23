@@ -5,13 +5,13 @@
 The Jupira Studio portfolio site: songs, micro dramas, ads, 3D and AI films.
 
 - **Visitors** see the portfolio and can send a booking request. There is no public sign-in.
-- **Admins** sign in through a hidden URL with a password **and** a 6-digit authenticator code, then edit works, clients, reviews, process steps, page text and booking requests.
+- **Admins** sign in through a hidden URL with their username or email and a password, then edit works, clients, reviews, process steps, page text and booking requests.
 
 Built with Flask, SQLAlchemy, Alembic (Flask-Migrate) and Jinja. SQLite by default; switch to Postgres by setting `DATABASE_URL`.
 
 ## Run it locally
 
-Needs Python 3.11 or newer. One command does everything (virtual environment, packages, `.env` with a random secret and hidden admin address, database, sample content, first admin with its authenticator QR code):
+Needs Python 3.11 or newer. One command does everything (virtual environment, packages, `.env` with a random secret and hidden admin address, database, sample content, first admin):
 
 ```bash
 python scripts/setup.py
@@ -24,7 +24,7 @@ source .venv/bin/activate            # Windows: .venv\Scripts\activate
 flask run                            # http://127.0.0.1:5000
 ```
 
-Scan the QR code it printed with an authenticator app (Google Authenticator, 1Password, Authy, Microsoft Authenticator...), or type in the key. Sign in at `http://127.0.0.1:5000<ADMIN_URL_PREFIX>/login`; `flask admin-url` prints the path if you forget it. `flask check-config` lists what is set up and what is still missing for going live.
+Sign in at `http://127.0.0.1:5000<ADMIN_URL_PREFIX>/login`; `flask admin-url` prints the path if you forget it. `flask check-config` lists what is set up and what is still missing for going live.
 
 <details><summary>The same steps by hand</summary>
 
@@ -43,9 +43,9 @@ flask run
 
 | Command | What it does |
 | --- | --- |
-| `flask create-admin` | Add an admin (password + authenticator key). Use `--password-stdin` in scripts. |
-| `flask set-password NAME` | Change a password. Also signs that admin out everywhere. |
-| `flask reset-2fa NAME` | New authenticator key, e.g. after a lost phone. |
+| `flask create-admin` | Add an admin (username, email, password). Use `--password-stdin` in scripts. |
+| `flask set-password NAME` | Change a password. Also signs that admin out everywhere and lifts a sign-in pause. |
+| `flask set-email NAME EMAIL` | Set the email an admin signs in with and gets reset codes at. |
 | `flask set-active NAME false` | Turn an admin account off (`true` turns it back on). |
 | `flask seed` | Fill empty tables with the sample content from the design. |
 | `flask sample-content` | Add labelled sample works, case studies, clients and reviews to the draft, to check the design (`--remove` takes them out). Also a button on the admin's Overview page. |
@@ -59,7 +59,7 @@ flask run
 
 ## What admins can change
 
-- **Works**: the videos in the moving grid. Title, client, category (one of the six dock buttons), length label, and three media slots: a short silent preview loop, the full video and a poster. For each slot you can upload a file, pick one already in Files, paste a link, or remove it. A work without videos shows the animated placeholder, like the design.
+- **Works**: the videos in the moving grid. Title, client, category (one of the six dock buttons), length label, and three media slots: a short silent preview loop, the full video and a cover picture (thumbnail). For each slot you can upload a file, pick one already in Files, paste a link, or remove it. A work without videos shows the animated placeholder, like the design. For the cover you can also pick a frame from the video on the edit page. In the homepage grid the loop plays over the cover; leave the loop empty to show the cover there.
 - **Order**: drag rows by ⠿ (or use ↑ ↓) in Works, Clients, Reviews and Process. The order saves by itself and the site follows it. Works can be filtered by category and reordered inside that category without moving the others. New items can go at the start or the end.
 - **Show / hide**: click "shown" / "hidden" in a list to switch a work, client or review on or off without deleting it.
 - **Files**: upload many videos, images and documents at once. Each file is checked before it is sent (type, size, HEVC/ProRes, resolution, bitrate, sound in a loop) with a plain explanation, big photos are made smaller in the browser, and every upload shows progress, time left, cancel and try again. A meter shows how much free storage is used. "How to prepare videos and photos" is a guide with HandBrake presets and ffmpeg commands. You can also rename them, see where each one is used, copy its link, replace it with a new version everywhere at once, or delete it.
@@ -79,11 +79,15 @@ flask run
 ## Security
 
 - The admin only exists under `ADMIN_URL_PREFIX`. Nothing on the site links to it, `/admin` returns 404, and admin pages return 404 (not a redirect to sign in) until you are signed in. If the variable is empty or too easy to guess (`/admin`, `/login`...), the admin is turned off.
-- Passwords are hashed with argon2id. Sign-in needs the password **and** a TOTP code, and a code can't be used twice.
+- Passwords are hashed with argon2id and need at least 12 characters. Wrong details always get the same answer, so nobody can find out which accounts exist.
+- After `LOGIN_MAX_FAILURES` (10) wrong passwords in a row, an account pauses for `LOGIN_LOCK_MINUTES` (15), whichever addresses the tries come from. A password reset lifts the pause.
+- "Remember this device" keeps a browser signed in for `REMEMBER_DEVICE_DAYS` (30). The database only holds a hash of the device's token, and the account page lists the devices and can remove them.
+- "Forgot password?" emails a 6-digit code. It works once, for 10 minutes, for 5 tries, and only in the browser that asked. An account gets at most 3 codes an hour and 10 a day. Codes are stored as keyed hashes.
+- A new or changed account email is confirmed with a code too. On a host without a command line, set `ADMIN_EMAIL` and the only admin gets that address at the next start if they have none.
 - Sign-in attempts are rate limited (`LOGIN_RATE_LIMIT`, default 5 a minute and 20 an hour per IP), and so is the booking form (`BOOKING_RATE_LIMIT`).
 - Every form, including the booking form, is CSRF protected. The one exception: the static copy of the site (Netlify) can't carry a CSRF token, so the booking form is also accepted from the origins in `SITE_URL` / `BOOKING_ALLOWED_ORIGINS`, and only from them.
 - Files visitors attach are checked against the same type list as admin uploads, size limited (`BOOKING_MAX_FILES`, `BOOKING_MAX_FILE_MB`), never served publicly, and always download (never open) in the admin.
-- Admin sessions expire after `ADMIN_SESSION_MINUTES` (default 30) without activity. Cookies are HttpOnly and SameSite=Lax, and Secure in production. Changing the password or "Sign out everywhere" ends all other sessions.
+- Admin sessions expire after `ADMIN_SESSION_MINUTES` (default 30) without activity. Cookies are HttpOnly and SameSite=Lax, and Secure in production. Changing or resetting the password, or "Sign out everywhere", ends every session and forgets every remembered device.
 - Security headers on every response: a Content-Security-Policy (no inline scripts), X-Frame-Options, nosniff, Referrer-Policy. Admin pages are also `no-store` and `noindex`.
 - Everything admins type is escaped before it is shown on the site.
 
@@ -116,7 +120,7 @@ Only these types are accepted, and the server decides the type, not the browser:
 
 **Staying free.** R2 has no hard stop at its free 10 GB; it just starts charging. So the admin counts what is in the buckets and refuses uploads at 95% of `STORAGE_LIMIT_GB` (10 by default with `s3`, `0` = no limit). Booking files are accepted up to 100%.
 
-**Direct uploads.** With `s3`, the browser sends videos and documents straight to the bucket through a signed one-hour link, so they don't use the app server's traffic (5 GB a month on Render's free plan). The bucket must allow it once: the admin's upload guide shows the CORS policy to paste. Until then the upload falls back to going through the app. Images always go through the app, which makes their small copies.
+**Direct uploads.** With `s3`, the browser sends videos and documents straight to the bucket through a signed one-hour link, so they don't use the app server's traffic (5 GB a month on Render's free plan). The bucket must allow it once: the admin's upload guide shows the CORS policy to paste. Until then the upload falls back to going through the app. Images always go through the app, which makes their small copies. Allow `GET` as well, so that picking a cover frame from a saved video doesn't pass through the app server either (without it the app streams small pieces).
 
 ## Email alerts
 
@@ -172,7 +176,8 @@ jupira/
   config.py          settings from environment variables
   models.py          database tables
   content.py         editable page text: keys, defaults, sample content
-  security.py        argon2, TOTP, security headers
+  security.py        argon2, security headers
+  accounts.py        sign-in checks, remembered devices, emailed codes
   storage.py         file storage (local folder)
   media.py           uploading, finding and deleting files
   site.py            layout, draft/publish snapshots, version history

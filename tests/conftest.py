@@ -1,4 +1,3 @@
-import pyotp
 import pytest
 
 from jupira import create_app
@@ -6,7 +5,7 @@ from jupira.config import TestConfig
 from jupira.content import seed_starter_content
 from jupira.extensions import db
 from jupira.models import AdminUser
-from jupira.security import hash_password, new_totp_secret
+from jupira.security import hash_password
 
 PASSWORD = "a-very-long-test-password"
 PREFIX = TestConfig.ADMIN_URL_PREFIX
@@ -37,15 +36,14 @@ def client(app):
 @pytest.fixture
 def admin(app):
     with app.app_context():
-        user = AdminUser(username="boss", password_hash=hash_password(PASSWORD), totp_secret=new_totp_secret())
+        user = AdminUser(username="boss", email="boss@example.com", password_hash=hash_password(PASSWORD))
         db.session.add(user)
         db.session.commit()
-        return {"username": "boss", "secret": user.totp_secret}
+        return {"username": "boss", "email": "boss@example.com"}
 
 
-def login(client, admin, code=None, password=PASSWORD):
-    code = code or pyotp.TOTP(admin["secret"]).now()
-    return client.post(f"{PREFIX}/login", data={"username": admin["username"], "password": password, "code": code})
+def login(client, admin, password=PASSWORD, **extra):
+    return client.post(f"{PREFIX}/login", data={"username": admin["username"], "password": password, **extra})
 
 
 @pytest.fixture
