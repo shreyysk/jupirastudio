@@ -619,6 +619,16 @@ def file_view(file_id):
                            live=mf.key in _live_keys(), rules=upload_rules())
 
 
+@bp.get("/files/<int:file_id>/play")
+@admin_required
+def file_play(file_id):
+    """The video for the cover picker."""
+    mf = db.session.get(MediaFile, file_id) or abort(404)
+    if mf.kind != "video":
+        abort(404)
+    return get_storage().play(mf.key, mf.content_type, direct=request.args.get("direct") == "1")
+
+
 @bp.post("/files/<int:file_id>/replace")
 @admin_required
 def file_replace(file_id):

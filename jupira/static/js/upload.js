@@ -207,6 +207,11 @@
       if (c.warnings.length || c.errors.length) {
         const a = el('a', '', 'How to fix it'); a.href = R.guide; a.target = '_blank'; notes.append(a);
       } else if (kindOf(c.file.name)) notes.append(el('p', 'good', '✓ Ready to upload'));
+      if (kindOf(c.file.name) === 'image' && !c.errors.length) {
+        const pic = el('img', 'up-thumb'); pic.alt = '';
+        pic.onload = pic.onerror = () => URL.revokeObjectURL(pic.src);
+        pic.src = URL.createObjectURL(c.file); info.after(pic);
+      }
     };
     item.job = {
       progress(p, left) {
@@ -326,4 +331,99 @@
       if (fine) HTMLFormElement.prototype.submit.call(form);
     });
   });
+
+  // ---------- cover picture: copy a frame out of the video ----------
+
+  const pick = document.getElementById('coverPick');
+  if (pick) {
+    const $ = id => document.getElementById(id), form = pick.closest('form');
+    const video = $('coverVideo'), panel = $('coverPanel'), strip = $('coverStrip'), time = $('coverTime'), open = $('coverOpen'), use = $('coverUse');
+    let from = '', blobUrl = '', round = 0;
+    const say = t => { $('coverNote').textContent = t; $('coverNote').hidden = !t; };
+
+    // The video chosen in this form (new file, then one from Files), else the saved one; the loop is second best.
+    function source() {
+      for (const slot of ['video', 'preview']) {
+        const f = form.querySelector(`input[name=${slot}_file]`).files[0], sel = form.querySelector(`select[name=${slot}_pick]`).value;
+        if (f) return { file: f, key: f.name + f.size + f.lastModified };
+        const id = sel === '__none__' ? '' : sel || pick.dataset[slot];
+        if (id) return { url: pick.dataset.play.replace('/0/', `/${id}/`), key: 'file' + id };
+      }
+      return null;
+    }
+    const until = (v, name) => new Promise((ok, no) => {
+      const t = setTimeout(() => end(no), 30000);
+      const good = () => end(ok), bad = () => end(no);
+      function end(f) { clearTimeout(t); v.removeEventListener(name, good); v.removeEventListener('error', bad); f(); }
+      v.addEventListener(name, good); v.addEventListener('error', bad);
+    });
+    async function seek(v, s) { const there = until(v, 'seeked'); v.currentTime = s; await there; }
+    const shown = () => { $('coverClock').textContent = clock(video.currentTime) + ' / ' + clock(video.duration); };
+
+    async function load() {
+      const src = source();
+      if (!src) { panel.hidden = true; from = ''; say('Choose or upload a video above first. Frames can’t be taken from a pasted link.'); return; }
+      panel.hidden = false;
+      if (src.key === from) return;
+      const mine = ++round;
+      from = src.key; strip.replaceChildren(); use.disabled = true; say('Loading the video…');
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+      blobUrl = src.file ? URL.createObjectURL(src.file) : '';
+      try {
+        // Straight from the bucket when it allows that; otherwise through the server, with fewer suggestions to spare its traffic.
+        let frames = 6;
+        const start = async (url, cors) => {
+          video.crossOrigin = cors; const ready = until(video, 'loadedmetadata');
+          video.src = url; video.load(); await ready;
+        };
+        if (blobUrl) await start(blobUrl, null);
+        else {
+          try { await start(src.url + '?direct=1', 'anonymous'); } catch (_) {
+            if (mine !== round) return;
+            frames = 3; await start(src.url, null);
+          }
+        }
+        if (mine !== round) return;
+        const end = Math.max(0, video.duration - .1);
+        time.max = end; say(''); use.disabled = false;
+        for (let i = 0; i < frames; i++) {
+          const at = end * (i + .5) / frames;
+          await seek(video, at);
+          if (mine !== round) return;
+          const b = el('button'), c = el('canvas');
+          b.type = 'button'; b.setAttribute('aria-label', 'Frame at ' + clock(at));
+          c.width = 320; c.height = Math.round(320 * video.videoHeight / video.videoWidth);
+          c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+          b.append(c); strip.append(b);
+          b.addEventListener('click', () => { round++; go(at); [...strip.children].forEach(x => x.classList.toggle('on', x === b)); });
+        }
+        go(end / frames / 2);
+      } catch (_) {
+        if (mine !== round) return;
+        from = ''; panel.hidden = true;
+        say('This video could not be opened here. Upload your own picture below, or convert the video to H.264 MP4 first.');
+      }
+    }
+    function go(s) { s = Math.min(Math.max(s, 0), +time.max); time.value = s; video.currentTime = s; }
+    video.addEventListener('seeked', shown);
+    time.addEventListener('input', () => { round++; go(+time.value); });
+    pick.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => { round++; go(video.currentTime + +b.dataset.step); }));
+    open.addEventListener('click', load);
+    form.querySelectorAll('[name=video_file],[name=video_pick],[name=preview_file],[name=preview_pick]').forEach(i => i.addEventListener('change', () => { if (!panel.hidden) load(); }));
+    use.addEventListener('click', async () => {
+      if (video.seeking) await until(video, 'seeked').catch(() => {});
+      const c = el('canvas');
+      c.width = video.videoWidth; c.height = video.videoHeight;
+      c.getContext('2d').drawImage(video, 0, 0);
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .9));
+      if (!blob) { say('That frame could not be saved. Try another one.'); return; }
+      const title = (form.querySelector('[name=title]').value || 'video').trim().replace(/[\\/:*?"<>|.]+/g, '').slice(0, 80);
+      const box = new DataTransfer(), input = form.querySelector('[name=poster_file]');
+      box.items.add(new File([blob], `Cover ${title} ${clock(video.currentTime).replace(':', '-')}.jpg`, { type: 'image/jpeg' }));
+      input.files = box.files;
+      input.dispatchEvent(new Event('change'));
+      say('Done. This frame becomes the cover when you save.');
+    });
+    if (location.hash === '#cover') pick.closest('fieldset').scrollIntoView();
+  }
 })();

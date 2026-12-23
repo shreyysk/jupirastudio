@@ -228,7 +228,7 @@ class MediaFile(TimestampMixin, db.Model):
 MEDIA_SLOTS = {
     "works": [("preview", "video", "Preview loop (silent, shown in the moving grid)"),
               ("video", "video", "Full video (plays when the tile is selected)"),
-              ("poster", "image", "Poster image (shown while the preview loads)")],
+              ("poster", "image", "Cover picture (the thumbnail)")],
     "clients": [("logo", "image", "Logo (round avatar; initials are shown without it)")],
     "reviews": [("avatar", "image", "Photo")],
 }

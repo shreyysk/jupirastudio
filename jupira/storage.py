@@ -19,6 +19,7 @@ otherwise the pasted link is used.
 import contextlib
 import io
 import os
+import re
 import time
 import uuid
 from urllib.parse import quote, urlsplit
@@ -95,6 +96,9 @@ class LocalStorage:
 
     def url(self, key):
         return url_for("public.media", key=key)
+
+    def play(self, key, mimetype, direct=False):
+        return self.send(key, mimetype)
 
     def exists(self, key):
         try:
@@ -192,6 +196,33 @@ class S3Storage:
             raise
         self._seen[key] = (True, time.time())
         return size, start
+
+    PLAY_CHUNK = 1024 * 1024
+
+    def play(self, key, mimetype, direct=False):
+        """A video for the cover picker, which copies a frame out of it.
+
+        direct: a signed link to the bucket. Browsers allow the copy only when the bucket's CORS policy has GET.
+        Otherwise the video comes through this app, a small piece at a time to keep the server's traffic low.
+        """
+        from botocore.exceptions import ClientError
+        from flask import Response, abort, redirect, request
+        if direct:
+            return redirect(self.client.generate_presigned_url(
+                "get_object", Params={"Bucket": self._bucket_for(self._check(key)), "Key": key,
+                                      "ResponseContentType": mimetype}, ExpiresIn=self.SIGNED_SECONDS))
+        self._check(key)
+        m = re.fullmatch(r"bytes=(\d+)-(\d*)", request.headers.get("Range", ""))
+        start = int(m.group(1)) if m else 0
+        end = start + self.PLAY_CHUNK - 1
+        if m and m.group(2):
+            end = min(end, int(m.group(2)))
+        try:
+            obj = self.client.get_object(Bucket=self._bucket_for(key), Key=key, Range=f"bytes={start}-{end}")
+        except ClientError as e:
+            abort(416 if e.response.get("Error", {}).get("Code") == "InvalidRange" else 404)
+        return Response(obj["Body"].read(), 206, {"Content-Range": obj["ContentRange"], "Accept-Ranges": "bytes"},
+                        mimetype=mimetype)
 
     def used_bytes(self):
         """Everything in the bucket(s), counted by the bucket itself. Remembered for a few minutes."""
