@@ -1,5 +1,6 @@
 # Copies what was last published in the admin into site/, which Cloudflare Pages then puts on jupirastudio.in.
-# Free: GitHub does not charge for this on a public repository. The admin's Publish button starts it.
+# Free: GitHub does not charge for this on a public repository. The admin's Publish button starts it, and so does
+# merging a code change: it then waits until the admin server runs the new code. Drafts are never copied.
 # The schedule is a backup: GitHub may start it hours late. By hand: GitHub > Actions > Publish site > Run workflow.
 name: Publish site
 
@@ -7,15 +8,36 @@ on:
   schedule:
     - cron: "11,41 * * * *"
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["site/**", "docs/**", "tests/**", ".github/**", "**.md"]
 
 permissions:
   contents: write
 
-concurrency:
-  group: publish-site
-
 jobs:
+  # A job of its own, so that a Publish in the admin never has to wait behind it.
+  wait:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    concurrency:
+      group: wait-for-deploy
+      cancel-in-progress: true  # a newer merge brings this one along
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Wait until the server runs the new code
+        run: python3 scripts/wait_for_deploy.py https://api.jupirastudio.in "$GITHUB_SHA"
+
   publish:
+    needs: wait
+    if: ${{ !cancelled() && (needs.wait.result == 'success' || needs.wait.result == 'skipped') }}
+    concurrency:
+      group: publish-site
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

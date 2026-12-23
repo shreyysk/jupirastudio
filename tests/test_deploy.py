@@ -1,7 +1,10 @@
 """Publish in the admin starts the GitHub workflow that updates the public site."""
+import importlib.util
 import io
 import json
+import subprocess
 import urllib.error
+from pathlib import Path
 
 import pytest
 
@@ -92,3 +95,39 @@ def test_public_site_can_be_updated_with_nothing_to_publish(site):
         assert SiteVersion.query.count() == before
     app.config["PUBLIC_API_URL"] = ""
     assert "Update public site" not in c.get("/studio-door-test/").get_data(as_text=True)
+
+
+def test_server_tells_which_commit_it_runs(site):
+    app, c, _, _ = site
+    publish(c)
+    app.config["GIT_COMMIT"] = "abc123"
+    assert c.get("/site-feed/version").get_json()["commit"] == "abc123"
+
+
+def test_waiting_for_a_deploy(tmp_path, monkeypatch, capsys):
+    path = Path(__file__).parent.parent / "scripts" / "wait_for_deploy.py"
+    spec = importlib.util.spec_from_file_location("wait_for_deploy", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    monkeypatch.chdir(tmp_path)
+
+    def git(*args):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                              check=True, capture_output=True, text=True).stdout.strip()
+    git("init", "-q")
+    commits = []
+    for n in range(3):
+        git("commit", "-q", "--allow-empty", "-m", str(n))
+        commits.append(git("rev-parse", "HEAD"))
+    old, wanted, newer = commits
+    assert mod.includes(wanted, wanted) and mod.includes(newer, wanted)
+    assert not mod.includes(old, wanted) and not mod.includes("", wanted) and not mod.includes("0" * 40, wanted)
+
+    slept, answers = [], iter(["", old, newer])
+    monkeypatch.setattr(mod.time, "sleep", slept.append)
+    monkeypatch.setattr(mod, "live_commit", lambda server: next(answers))
+    mod.main("https://api.example.com", wanted)
+    assert len(slept) == 2 and "has this change" in capsys.readouterr().out
+    monkeypatch.setattr(mod, "live_commit", lambda server: old)
+    with pytest.raises(SystemExit, match="did not get this change"):
+        mod.main("https://api.example.com", wanted)
