@@ -6,7 +6,6 @@
   const scene = document.querySelector('.jup'); if (!scene) return;
   const canvas = scene.querySelector('canvas'), g = canvas.getContext('2d');
   const moons = [...scene.querySelectorAll('.jmoon')].map((el, i) => ({ el, side: i ? 1 : -1, state: 'float' }));
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const SPEED = 16, TOP = 150, TAU = Math.PI * 2;         // px a second at the edge; where the planet starts
   let W, H, R, LOOP, dpr, tex, texTop, turn = 0, last = 0, clock = 0, visible = false, raf = 0;
 
@@ -125,7 +124,7 @@
   function tick(now) {
     raf = visible ? requestAnimationFrame(tick) : 0;
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; clock += dt;
-    if (!calm.matches) turn = wrap(turn + SPEED * dt);
+    turn = wrap(turn + SPEED * dt);
     draw();
   }
   function place(m, x, y) {

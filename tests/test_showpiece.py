@@ -1,5 +1,6 @@
 import io
 import json
+from pathlib import Path
 
 from PIL import Image
 
@@ -115,3 +116,10 @@ def test_every_visible_review_reaches_the_homepage(app, logged_in):
     assert "Lovely work." in html and "Asha" in html and "Hidden words." not in html
     assert html.count('class="rv rv-up"') == 2 and html.count('class="t long"') == 1
     assert "js/reviews.js" in html
+
+
+def test_animations_ignore_the_reduce_motion_setting(app):
+    static = Path(app.static_folder)
+    public = [f for f in [*static.glob("js/*.js"), *static.glob("css/*.css")] if f.name != "admin.css"]
+    assert len(public) > 5
+    assert [f.name for f in public if "(prefers-reduced-motion" in f.read_text(encoding="utf-8")] == []

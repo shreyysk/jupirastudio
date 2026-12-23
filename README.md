@@ -72,7 +72,7 @@ flask run
 - **History**: every publish is saved. Look at an old version, publish it again, or copy it back into the draft.
 - **Backup**: download everything (content, requests, files) as one zip, and restore from one.
 - **Case studies**: tick "has a case study" on a work to give it its own page (`/work/<slug>`) with summary, challenge, approach, result, credits and tags. While that work plays in the grid, a "See the full story" link appears. `/work/` lists all of them; `/reels` is a full-screen vertical reel of every work.
-- **Look**: dark (the original), light, or let visitors switch with a sun/moon button. Motion respects the visitor's "reduce motion" setting.
+- **Look**: dark (the original), light, or let visitors switch with a sun/moon button. Animations always play, also on devices set to "reduce motion".
 - **Search & sharing**: the page title, description, site address, share-card picture, whether Google may list the site, and who gets the new-request emails.
 - **Stats**: visitors per day, pages, where visitors came from, devices, most-played videos and how many visitors sent a request.
 

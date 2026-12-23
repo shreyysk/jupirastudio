@@ -58,7 +58,8 @@ def test_sign_in_with_username_or_email(client, admin, who):
 
 def test_wrong_details_all_look_the_same(app, client, admin):
     def page(**data):
-        return re.sub(r'value="[^"]*"', "", client.post(f"{PREFIX}/login", data=data).get_data(as_text=True))
+        # the CSRF token holds the time, so it can differ between two requests
+        return re.sub(r'(?:value|name="csrf-token" content)="[^"]*"', "", client.post(f"{PREFIX}/login", data=data).get_data(as_text=True))
     bad_password = page(username="boss", password="wrong-password-123")
     assert bad_password == page(username="nobody", password="wrong-password-123")
     with app.app_context():

@@ -6,7 +6,6 @@ const $=id=>document.getElementById(id), all=q=>[...document.querySelectorAll('#
 const DATA=JSON.parse($('page-data').textContent||'{}');
 const BUDGETS=Object.assign({inr:[],usd:[]},DATA.budgets);
 const MAXF=DATA.maxFiles||5, MAXMB=DATA.maxFileMb||25;
-const STILL=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const csrf=(document.querySelector('meta[name=csrf-token]')||{}).content||'';
 const blank=()=>({step:0,type:'',cur:'inr',tier:-1,own:'',via:'WhatsApp'});   // step 3 is the thank-you
 let S=blank(), timer=0;
@@ -43,7 +42,7 @@ put($('bkJup'),1);
 let at=0, raf=0;
 const place=k=>{at=k;put($('bkMoon'),k);$('bkTrail').style.strokeDasharray=`${k} 2`};
 function fly(to){
-  cancelAnimationFrame(raf); if(STILL)return place(to);
+  cancelAnimationFrame(raf);
   const from=at, t0=performance.now();
   const f=t=>{const k=Math.min(1,Math.max(0,(t-t0)/800)), e=k<.5?4*k*k*k:1-Math.pow(2-2*k,3)/2;
     place(from+(to-from)*e); if(k<1)raf=requestAnimationFrame(f)};
@@ -73,14 +72,14 @@ function show(){
     const on=+p.dataset.step===S.step; p.hidden=!on; p.classList.remove('in','out');
     if(on){p.classList.add('in');p.querySelector('h3').focus({preventScroll:true})}});
   const top=$('bkOrbit').getBoundingClientRect().top;
-  if(top<90)scrollBy({top:top-110,behavior:STILL?'auto':'smooth'});   // keep the orbit clear of the menu
+  if(top<90)scrollBy({top:top-110,behavior:'smooth'});   // keep the orbit clear of the menu
 }
 function go(n){
   clearTimeout(timer); if(n===S.step||sending)return;
   const old=form.querySelector(`.bk-pane[data-step="${S.step}"]`);
   $('bkStage').style.setProperty('--d',n<S.step?-1:1);
   S.step=n; fly(STOPS[n]); paint(); old.classList.remove('in'); old.classList.add('out');
-  timer=setTimeout(show,STILL?0:190);
+  timer=setTimeout(show,190);
 }
 const next=n=>{paint();clearTimeout(timer);timer=setTimeout(()=>go(n),240)};   // let the choice light up first
 
