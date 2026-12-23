@@ -73,3 +73,18 @@ def test_theme_modes(app, client):
 def test_static_files_are_versioned(client):
     html = client.get("/").get_data(as_text=True)
     assert "/static/css/site.css?v=" in html and "/static/js/site.js?v=" in html
+
+
+def test_opening_and_new_logo(client):
+    home = client.get("/").get_data(as_text=True)
+    assert '<body class="intro">' in home and 'class="sky"' in home and "data-skip" not in home
+    nav = home[home.index('<nav id="nav">'):home.index("</nav>")]
+    assert "img/logo-dark.svg" in nav and "img/logo-light.svg" in nav and "JUPIRA" not in nav
+    # the opening needs the header's logo, and starts before the rest of the page
+    assert home.index("</nav>") < home.index("js/intro.js") < home.index('id="headline"') < home.index("js/site.js")
+    for name in ("js/intro.js", "img/logo-dark.svg", "img/logo-light.svg"):
+        assert client.get(f"/static/{name}").status_code == 200
+
+
+def test_opening_is_skipped_in_the_admin_preview(logged_in):
+    assert "data-skip" in logged_in.get(f"{PREFIX}/preview/site").get_data(as_text=True)

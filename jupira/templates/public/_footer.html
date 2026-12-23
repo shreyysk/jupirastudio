@@ -6,7 +6,7 @@
       <div style="display:flex;gap:14px;flex-wrap:wrap"><a href="{{ book_href }}" class="btn">Book Now</a><a href="{{ whatsapp_link or '#' }}" class="btn ghost"{% if whatsapp_link %} target="_blank" rel="noopener"{% endif %}>WhatsApp us</a></div>
     </div>
     <div class="fbot">
-      <a href="{{ home }}#top" class="logo"><span class="ring"></span><span class="wm" style="font-size:15px">JUPIRA<small>STUDIO</small></span></a>
+      <a href="{{ home }}#top" class="logo"><img class="on-dark" src="{{ asset('img/logo-dark.svg') }}" width="307" height="195" alt="Jupira Studio"><img class="on-light" src="{{ asset('img/logo-light.svg') }}" width="307" height="195" alt="Jupira Studio"></a>
       <div class="l">
         {%- if s.contact_email %}<a href="mailto:{{ s.contact_email }}">{{ s.contact_email }}</a>{% endif %}
         {%- for label, url in [("YouTube", s.youtube_url), ("Instagram", s.instagram_url), ("LinkedIn", s.linkedin_url)] %}
