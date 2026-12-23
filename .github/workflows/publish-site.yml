@@ -1,6 +1,6 @@
 # Copies what was last published in the admin into site/, which Cloudflare Pages then puts on jupirastudio.in.
-# Free: GitHub does not charge for this on a public repository. No passwords or tokens to set up.
-# To publish at once: GitHub > Actions > Publish site > Run workflow.
+# Free: GitHub does not charge for this on a public repository. The admin's Publish button starts it.
+# The schedule is a backup: GitHub may start it hours late. By hand: GitHub > Actions > Publish site > Run workflow.
 name: Publish site
 
 on:
