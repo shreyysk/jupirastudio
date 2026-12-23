@@ -218,6 +218,8 @@ def register_cli(app):
         row(mail_configured(), "Email alerts", "MAIL_FROM and RESEND_API_KEY, or MAIL_SERVER, MAIL_USERNAME, MAIL_PASSWORD")
         row(bool(c.get("SITE_URL")), "SITE_URL", "the public site address, e.g. https://jupirastudio.com")
         row(bool(c.get("PUBLIC_API_URL")), "PUBLIC_API_URL", "this server's address, needed for the Netlify copy")
+        if c.get("PUBLIC_API_URL"):
+            row(bool(c["GITHUB_PUBLISH_KEY"]), "GITHUB_PUBLISH_KEY", "lets Publish update the public site at once")
         row(c.get("ENV_NAME") == "production", "APP_ENV=production", "on the live server only")
         for status, name, hint in rows:
             click.echo(f"[{status}] {name:<18} {hint}")

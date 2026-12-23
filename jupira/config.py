@@ -143,6 +143,10 @@ class Config:
     # Static copy of the public site (e.g. on Netlify), made with `flask export-static`.
     # PUBLIC_API_URL is this Flask server's public address; the static booking form posts there.
     PUBLIC_API_URL = os.environ.get("PUBLIC_API_URL", "").strip().rstrip("/")
+    # Lets the admin's Publish button start the "Publish site" workflow, which updates the static copy.
+    # A fine-grained GitHub key for this repository only, with the Actions permission (read and write).
+    GITHUB_PUBLISH_KEY = os.environ.get("GITHUB_PUBLISH_KEY", "").strip()
+    GITHUB_REPO = os.environ.get("GITHUB_REPO", "shreyysk/jupirastudio").strip()
     # Other sites allowed to send bookings here, comma separated (SITE_URL is always allowed).
     BOOKING_ALLOWED_ORIGINS = [x.strip().rstrip("/") for x in os.environ.get("BOOKING_ALLOWED_ORIGINS", "").split(",")
                                if x.strip()]
@@ -161,5 +165,7 @@ class TestConfig(Config):
     STORAGE_LIMIT_GB = 0
     MAIL_SERVER = ""
     RESEND_API_KEY = ""
+    GITHUB_PUBLISH_KEY = ""
+    PUBLIC_API_URL = ""
     ADMIN_EMAIL = ""
     MAIL_ALERT_TO = []

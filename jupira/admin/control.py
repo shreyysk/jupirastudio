@@ -7,6 +7,7 @@ from datetime import date, datetime, timezone
 from flask import abort, current_app, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user
 
+from ..deploy import start_site_update
 from ..extensions import db
 from ..media import check_room
 from ..models import BookingAttachment, BookingRequest, MediaFile, SiteVersion
@@ -85,13 +86,20 @@ def preview_site():
 
 # ---------- publish & versions ----------
 
+def _flash_live(text, here=""):
+    """Say what was published and, when the public site is a separate copy, start its update."""
+    if not current_app.config["PUBLIC_API_URL"]:
+        return flash(text + here, "ok")
+    started, told = start_site_update()
+    flash(f"{text} {told}", "ok" if started or not current_app.config["GITHUB_PUBLISH_KEY"] else "error")
+
+
 @bp.post("/publish")
 @admin_required
 def publish_now():
     _check_csrf()
     v = publish(request.form.get("note", ""), user=current_user)
-    flash(f"Published version {v.id}." + (" The public site picks it up by itself, usually within the hour."
-                                          if current_app.config.get("PUBLIC_API_URL") else " It is now live."), "ok")
+    _flash_live(f"Published version {v.id}.", " It is now live.")
     return redirect(_safe_next(url_for("admin.versions")))
 
 
@@ -118,7 +126,7 @@ def version_publish(vid):
     _check_csrf()
     v = db.session.get(SiteVersion, vid) or abort(404)
     new = publish_existing(v, user=current_user)
-    flash(f"Version {v.id} is live again (saved as version {new.id}). Your draft was not changed.", "ok")
+    _flash_live(f"Version {v.id} is published again (saved as version {new.id}). Your draft was not changed.")
     return redirect(url_for("admin.versions"))
 
 
