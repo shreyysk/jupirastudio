@@ -14,6 +14,9 @@
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
   document.querySelectorAll('.rv-up').forEach(el => io.observe(el));
 
+  // right-click offers "save video": not on our films
+  document.addEventListener('contextmenu', e => { if (e.target.tagName === 'VIDEO') e.preventDefault(); });
+
   // all-work filter
   const filter = document.getElementById('workFilter');
   if (filter) filter.addEventListener('click', e => {
