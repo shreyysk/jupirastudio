@@ -37,7 +37,7 @@ flask run
 ```
 </details>
 
-**Going live:** follow [docs/GO-LIVE.md](docs/GO-LIVE.md). `python scripts/golive.py` asks for each value (database, R2, Gmail, addresses), tests it and saves `.env.production`; `python scripts/golive.py export` sends the published site to Netlify.
+**Live site:** [docs/GO-LIVE.md](docs/GO-LIVE.md) says where jupirastudio.in runs, how changes reach it, and how to set it up again.
 
 ## Admin commands
 
