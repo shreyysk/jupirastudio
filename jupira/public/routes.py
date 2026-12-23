@@ -336,7 +336,8 @@ def site_feed_version():
     version = _feed_version()
     if not version:
         return jsonify(ok=False, error="Nothing is published yet."), 503
-    resp = jsonify(ok=True, version=version)
+    # the commit lets the "Publish site" workflow see that a new release has started
+    resp = jsonify(ok=True, version=version, commit=current_app.config["GIT_COMMIT"])
     resp.headers["Cache-Control"] = "no-store"
     return resp
 

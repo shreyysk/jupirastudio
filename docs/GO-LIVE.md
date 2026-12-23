@@ -34,7 +34,7 @@ Never put the key in a file, a chat or this repository. It lasts a year; when it
 
 ## Updating the code
 
-Merging to `main` updates the server by itself: Render's Auto-Deploy is on, through its GitHub app. Changes to only `site/`, `docs/` or `tests/` don't restart it. If a deploy didn't start: Render › `jupira-api` › **Manual Deploy** › **Deploy latest commit**. The public pages follow when you press **Publish** in the admin, or **Update public site** when there are no content changes to publish. Database updates run by themselves when it starts. Don't merge or deploy during a video upload, because the restart cuts it off.
+Merging to `main` updates the server by itself: Render's Auto-Deploy is on, through its GitHub app. Changes to only `site/`, `docs/` or `tests/` don't restart it. If a deploy didn't start: Render › `jupira-api` › **Manual Deploy** › **Deploy latest commit**. The public pages then follow by themselves, usually within about 10 minutes; unpublished drafts stay private. If that fails, GitHub › **Actions** › **Publish site** shows why, and **Update public site** in the admin starts it again. Database updates run by themselves when it starts. Don't merge or deploy during a video upload, because the restart cuts it off.
 
 ## Email
 

@@ -146,6 +146,7 @@ class Config:
     # Lets the admin's Publish button start the "Publish site" workflow, which updates the static copy.
     # A fine-grained GitHub key for this repository only, with the Actions permission (read and write).
     GITHUB_PUBLISH_KEY = os.environ.get("GITHUB_PUBLISH_KEY", "").strip()
+    GIT_COMMIT = os.environ.get("RENDER_GIT_COMMIT", "").strip()  # set by Render: what this server was built from
     GITHUB_REPO = os.environ.get("GITHUB_REPO", "shreyysk/jupirastudio").strip()
     # Other sites allowed to send bookings here, comma separated (SITE_URL is always allowed).
     BOOKING_ALLOWED_ORIGINS = [x.strip().rstrip("/") for x in os.environ.get("BOOKING_ALLOWED_ORIGINS", "").split(",")

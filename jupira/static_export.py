@@ -32,7 +32,7 @@ class ExportError(RuntimeError):
 
 @functools.lru_cache(maxsize=1)
 def code_stamp():
-    """Changes when the design files change, so a new design reaches the static copy too."""
+    """Changes when the design or the code behind the pages changes, so that reaches the static copy too."""
     here = os.path.dirname(__file__)
     digest = hashlib.sha256()
     for folder in ("static", os.path.join("templates", "public")):
@@ -40,6 +40,11 @@ def code_stamp():
             dirs.sort()
             for name in sorted(files):
                 with open(os.path.join(root, name), "rb") as fh:
+                    digest.update(name.encode() + fh.read())
+    for folder in ("", "public"):
+        for name in sorted(os.listdir(os.path.join(here, folder))):
+            if name.endswith(".py"):
+                with open(os.path.join(here, folder, name), "rb") as fh:
                     digest.update(name.encode() + fh.read())
     return digest.hexdigest()[:10]
 
