@@ -1,0 +1,16 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import field %}
+{% block title %}Choose a new password{% endblock %}
+{% block main_class %}auth{% endblock %}
+{% block content %}
+<form method="post" class="card narrow">
+  <h1>Check your email</h1>
+  <p class="muted">If that account exists, a 6-digit code is on its way. It works for {{ config.CODE_MINUTES }} minutes, in this browser only.</p>
+  {{ form.csrf_token }}
+  {{ field(form.code) }}
+  {{ field(form.password) }}
+  {{ field(form.repeat) }}
+  <button class="btn wide">Change password</button>
+  <p class="auth-note">Nothing after a minute or two? Check spam, or <a href="{{ url_for('admin.forgot') }}">ask for a new code</a>.</p>
+</form>
+{% endblock %}

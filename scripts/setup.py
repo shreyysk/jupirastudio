@@ -7,7 +7,7 @@ It will:
 1. make a virtual environment in .venv and install the requirements,
 2. write .env with a random SECRET_KEY and a random hidden admin address (only if .env is missing),
 3. create the database (SQLite by default, or DATABASE_URL from .env) and load the sample content,
-4. ask for your admin name and password and show the authenticator QR code.
+4. ask for your admin name, email and password.
 
 Run it again any time: it skips what is already done.
 """

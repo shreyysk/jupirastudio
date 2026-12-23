@@ -3,30 +3,30 @@ from functools import wraps
 
 from flask import (abort, current_app, flash, jsonify, redirect, render_template, request, send_from_directory, session,
                    url_for)
-from flask_login import current_user, login_required, login_user, logout_user
+from flask_login import current_user, login_required
 from flask_wtf.csrf import generate_csrf
 
 from email_validator import EmailNotValidError, validate_email
 
+from ..accounts import touch_device
 from ..content import SETTINGS, SETTINGS_BY_KEY, lines, load_settings, save_setting, seed_starter_content
-from ..extensions import db, limiter
+from ..extensions import db
 from ..media import (ADVICE, KIND_MAX_MB, delete_media, finish_direct, in_use, max_mb, save_upload, start_direct,
                      storage_status, usage, usage_map)
-from ..models import CATEGORIES, MEDIA_SLOTS, AdminUser, BookingRequest, Client, MediaFile, ProcessStep, Review, Work, utcnow
+from ..models import CATEGORIES, MEDIA_SLOTS, BookingRequest, Client, MediaFile, ProcessStep, Review, Work
 from ..sample import sample_state
 from ..storage import UploadError, get_storage
 from ..text import slugify
-from ..security import (check_totp, hash_password, new_totp_secret, password_needs_rehash, qr_data_uri, totp_uri,
-                        verify_password)
 from . import bp
-from .forms import (ClientForm, ConfirmForm, FirstAdminForm, LoginForm, MediaEditForm, MediaUploadForm, PasswordChangeForm, ProcessStepForm,
-                    ReviewForm, WorkForm)
+from .forms import (ClientForm, ConfirmForm, MediaEditForm, MediaUploadForm, ProcessStepForm, ReviewForm, WorkForm)
 
 
 @bp.before_request
 def keep_session_short():
     # Every admin request refreshes the 30-minute (configurable) idle timeout.
     session.permanent = True
+    if current_user.is_authenticated:
+        touch_device()
 
 
 def admin_required(view):
@@ -36,109 +36,6 @@ def admin_required(view):
         return view(*args, **kwargs)
 
     return wrapper
-
-
-# ---------- sign in / out ----------
-
-@bp.route("/login", methods=["GET", "POST"])
-@limiter.limit(lambda: current_app.config["LOGIN_RATE_LIMIT"], methods=["POST"])
-def login():
-    if current_user.is_authenticated:
-        return redirect(url_for("admin.dashboard"))
-    form = LoginForm()
-    if form.validate_on_submit():
-        username = form.username.data.strip().lower()
-        user = AdminUser.query.filter_by(username=username).first()
-        password_ok = verify_password(user.password_hash if user else None, form.password.data)
-        step = check_totp(user.totp_secret, form.code.data, user.last_totp_step) if (user and password_ok) else None
-        if user and user.is_active and password_ok and step is not None:
-            if password_needs_rehash(user.password_hash):
-                user.password_hash = hash_password(form.password.data)
-            user.last_totp_step = step
-            user.last_login_at = utcnow()
-            db.session.commit()
-            session.clear()  # new session id-like state; drops anything set before sign-in
-            session.permanent = True
-            login_user(user, remember=False)
-            current_app.logger.info("Admin sign-in: %s from %s", user.username, request.remote_addr)
-            return redirect(url_for("admin.dashboard"))
-        current_app.logger.warning("Failed admin sign-in for %r from %s", username, request.remote_addr)
-        # Same message whatever was wrong, so it does not reveal which part failed.
-        flash("Those details did not work. Check the username, password and code.", "error")
-    return render_template("admin/login.html", form=form)
-
-
-@bp.route("/setup", methods=["GET", "POST"])
-@limiter.limit(lambda: current_app.config["LOGIN_RATE_LIMIT"], methods=["POST"])
-def first_admin():
-    """Make the first admin in the browser, for hosts without a command line.
-
-    Needs ADMIN_SETUP=on and closes for good as soon as one admin exists.
-    """
-    if not current_app.config.get("ADMIN_SETUP") or AdminUser.query.count():
-        abort(404)
-    form = FirstAdminForm()
-    secret = session.get("setup_totp")
-    if not secret:
-        secret = session["setup_totp"] = new_totp_secret()
-    if form.validate_on_submit():
-        step = check_totp(secret, form.code.data)
-        if step is None:
-            form.code.errors = ["That code did not match. Scan the picture again and use a fresh code."]
-        else:
-            user = AdminUser(username=form.username.data.strip().lower(), password_hash=hash_password(form.password.data),
-                             totp_secret=secret)
-            db.session.add(user)
-            db.session.commit()
-            session.clear()
-            current_app.logger.info("First admin created: %s", user.username)
-            flash("Your admin is ready. Sign in with your password and the next code from your phone.", "ok")
-            return redirect(url_for("admin.login"))
-    uri = totp_uri(secret, "admin", current_app.config["TOTP_ISSUER"])
-    return render_template("admin/setup.html", form=form, qr=qr_data_uri(uri), secret=secret)
-
-
-@bp.post("/logout")
-@admin_required
-def logout():
-    if not ConfirmForm().validate_on_submit():
-        abort(400)
-    logout_user()
-    session.clear()
-    return redirect(url_for("admin.login"))
-
-
-@bp.route("/account", methods=["GET", "POST"])
-@admin_required
-def account():
-    form = PasswordChangeForm()
-    if form.validate_on_submit():
-        user = current_user._get_current_object()
-        step = check_totp(user.totp_secret, form.code.data, user.last_totp_step)
-        if not verify_password(user.password_hash, form.current_password.data) or step is None:
-            flash("Current password or code is wrong.", "error")
-        else:
-            user.password_hash = hash_password(form.new_password.data)
-            user.last_totp_step = step
-            user.session_version += 1  # signs out every other session
-            db.session.commit()
-            logout_user()
-            session.clear()
-            flash("Password changed. Please sign in again.", "ok")
-            return redirect(url_for("admin.login"))
-    return render_template("admin/account.html", form=form, confirm=ConfirmForm())
-
-
-@bp.post("/account/sign-out-everywhere")
-@admin_required
-def sign_out_everywhere():
-    if not ConfirmForm().validate_on_submit():
-        abort(400)
-    current_user.session_version += 1
-    db.session.commit()
-    logout_user()
-    session.clear()
-    return redirect(url_for("admin.login"))
 
 
 # ---------- dashboard ----------

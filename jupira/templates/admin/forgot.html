@@ -1,0 +1,18 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import field %}
+{% block title %}Forgot password{% endblock %}
+{% block main_class %}auth{% endblock %}
+{% block content %}
+<form method="post" class="card narrow">
+  <h1>Forgot your password?</h1>
+  {% if can_mail %}
+  <p class="muted">We'll email you a 6-digit code to choose a new one.</p>
+  {{ form.csrf_token }}
+  {{ field(form.username) }}
+  <button class="btn wide">Email me a code</button>
+  {% else %}
+  <p class="muted">Email is not set up on this server, so it can't send a code. On the server's command line, run <code>flask set-password NAME</code>.</p>
+  {% endif %}
+  <p class="auth-note"><a href="{{ url_for('admin.login') }}">Back to sign in</a></p>
+</form>
+{% endblock %}

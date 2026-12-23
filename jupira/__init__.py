@@ -70,6 +70,12 @@ def create_app(config_object=None):
             return None
         return user
 
+    @login_manager.request_loader
+    def load_remembered(_request):
+        # Runs when there is no signed-in session: is this a remembered device?
+        from .accounts import admin_from_device
+        return admin_from_device()
+
     @login_manager.unauthorized_handler
     def unauthorized():
         # Behave like the page does not exist; the login page is the only door.
