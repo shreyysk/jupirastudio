@@ -1,13 +1,13 @@
 import json
 import os
 import re
-from datetime import date
+from datetime import date, timezone
 
 from email_validator import EmailNotValidError, validate_email
 from flask import Response, abort, current_app, jsonify, render_template, request, send_file, url_for
 
 from .. import analytics
-from ..content import CATEGORY_SEO, REELS_SEO, SETTINGS, lines
+from ..content import CATEGORY_PAGE, CATEGORY_SEO, REELS_SEO, SETTINGS, lines
 from ..extensions import csrf, db, limiter
 from ..mailer import notify_new_request
 from ..media import storage_status
@@ -44,7 +44,9 @@ def site_context(snap, home="", preview=False):
         book_href = whatsapp_link or (f"mailto:{s['contact_email']}" if s.get("contact_email") else f"{home}#top")
     return dict(s=s, lines=lines, layout=layout, nav_labels=NAV_LABELS, book_href=book_href, home=home,
                 whatsapp_link=whatsapp_link, preview=preview, seo=seo_context(s, preview),
-                static_export=is_static_export(), api_base=api_base())
+                static_export=is_static_export(), api_base=api_base(),
+                work_links=[(CATEGORY_PAGE[c][0], url_for("public.reels", cat_slug=slugify(c)))
+                            for c in used_categories(snap)])
 
 
 def is_static_export():
@@ -150,6 +152,66 @@ def case_link(w):
     if w.get("has_case_study") and w.get("slug"):
         return url_for("public.case_study", slug=w["slug"])
     return None
+
+
+def used_categories(snap):
+    """The video types that have at least one visible work, in the menu's order."""
+    used = {w["category"] for w in visible_works(snap)}
+    return [c for c in CATEGORIES if c in used]
+
+
+def iso_duration(text):
+    """"1:27" as search engines want it, "PT1M27S". None when it is not a length."""
+    m = re.fullmatch(r"(?:(\d+):)?(\d{1,2}):(\d{2})", (text or "").strip())
+    if not m:
+        return None
+    h, mins, secs = (int(x or 0) for x in m.groups())
+    if not h + mins + secs:
+        return None
+    return "PT" + (f"{h}H" if h else "") + (f"{mins}M" if mins else "") + (f"{secs}S" if secs else "")
+
+
+def videos_jsonld(works, cat, seo):
+    """The films of a category page, so Google can list them as videos. A film without a file or a cover is left out:
+    Google needs a picture and an upload date."""
+    keys = [w["video_key"] for w in works if w.get("video_key")]
+    added = {m.key: m.created_at for m in MediaFile.query.filter(MediaFile.key.in_(keys))} if keys else {}
+    out = []
+    for w in works:
+        src = media_url(w.get("video_url"), w.get("video_key"))
+        poster = image_url(w.get("poster_url"), w.get("poster_key"), 960)
+        when = added.get(w.get("video_key"))
+        if not (src and poster and when):
+            continue
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=timezone.utc)  # SQLite forgets the time zone
+        video = {
+            "@type": "VideoObject",
+            "name": w["title"],
+            "description": w.get("summary") or f"{w['title']}: {CATEGORY_PAGE[cat][0]} by Jupira Studio, "
+                                               "a video studio in Bangalore, India.",
+            "thumbnailUrl": absolute(seo["base"], poster),
+            "uploadDate": when.isoformat(timespec="seconds"),
+            "contentUrl": absolute(seo["base"], src),
+            "publisher": {"@type": "Organization", "@id": seo["base"] + "/#studio", "name": "Jupira Studio",
+                          "url": seo["base"] + "/"},
+        }
+        length = iso_duration(w.get("duration"))
+        if length:
+            video["duration"] = length
+        out.append(video)
+    return out
+
+
+def reels_jsonld(works, cat, seo):
+    """Where the page sits in the site (Home > Our work > Ads), and the films of a category page."""
+    trail = [("Jupira Studio", seo["base"] + "/"), ("Our work", seo["base"] + url_for("public.reels"))]
+    if cat:
+        trail.append((CATEGORY_PAGE[cat][0], seo["canonical"]))
+    crumbs = {"@type": "BreadcrumbList",
+              "itemListElement": [{"@type": "ListItem", "position": i, "name": name, "item": url}
+                                  for i, (name, url) in enumerate(trail, 1)]}
+    return {"@context": "https://schema.org", "@graph": [crumbs] + (videos_jsonld(works, cat, seo) if cat else [])}
 
 
 def home_context(snap, preview=False):
@@ -277,8 +339,9 @@ def reels(cat_slug=None):
         ctx["seo"]["noindex"] = True  # an empty page is no use in search results
     if cat:
         ctx["seo"]["canonical"] = ctx["seo"]["base"] + url_for("public.reels", cat_slug=slugify(cat))
+    heading, about = CATEGORY_PAGE[cat] if cat else (ctx["s"]["reels_title"], None)
     return render_template("public/reels.html", works=works, categories=CATEGORIES, cat=cat, case_link=case_link,
-                           cat_slug=slugify,
+                           cat_slug=slugify, heading=heading, about=about, jsonld=reels_jsonld(works, cat, ctx["seo"]),
                            palettes=PALETTES, page_title=f"{title} | Jupira Studio", page_description=description,
                            extra_css=["css/pages.css"], **ctx)
 
@@ -384,8 +447,7 @@ def sitemap():
         urls += [base + c for c in cases]
     if visible_works(snap):
         urls.append(base + url_for("public.reels"))
-        used = {w["category"] for w in visible_works(snap)}
-        urls += [base + url_for("public.reels", cat_slug=slugify(c)) for c in CATEGORIES if c in used]
+        urls += [base + url_for("public.reels", cat_slug=slugify(c)) for c in used_categories(snap)]
     if s.get("search_engines") == "no":
         urls = []
     xml = render_template("public/sitemap.xml", urls=urls, lastmod=lastmod)

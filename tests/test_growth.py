@@ -376,3 +376,60 @@ def test_empty_category_stays_out_of_search(app, client):
         publish("no 3d")
     assert 'content="noindex"' in client.get("/reels/3d").get_data(as_text=True)
     assert "/reels/3d<" not in client.get("/sitemap.xml").get_data(as_text=True)
+
+
+def _jsonld(page):
+    return json.loads(page.split('application/ld+json">')[1].split("</script>")[0])["@graph"]
+
+
+def test_category_pages_describe_themselves_and_their_films(app, client):
+    from datetime import datetime, timezone
+
+    from jupira.models import MediaFile, Work
+    from jupira.site import publish
+    with app.app_context():
+        Work.query.filter_by(category="Ads").update({"is_published": False})
+        w = Work.query.filter_by(category="Ads").first()
+        w.is_published, w.title, w.duration = True, "Star Systems", "1:27"
+        w.video_key, w.poster_url = "video/2026/12/a.mp4", "https://cdn.example/a.jpg"
+        db.session.add(MediaFile(key=w.video_key, original_name="a.mp4", kind="video", content_type="video/mp4",
+                                 created_at=datetime(2026, 12, 23, 9, 0, tzinfo=timezone.utc)))
+        db.session.commit()
+        publish("film")
+    page = client.get("/reels/ads").get_data(as_text=True)
+    assert "<h1>Video ads</h1>" in page and "for brands and founders" in page.split("</head>")[1]
+    crumbs, video = _jsonld(page)
+    assert [i["name"] for i in crumbs["itemListElement"]] == ["Jupira Studio", "Our work", "Video ads"]
+    assert video["@type"] == "VideoObject" and video["name"] == "Star Systems" and video["duration"] == "PT1M27S"
+    assert video["contentUrl"].startswith("http://localhost/") and video["thumbnailUrl"] == "https://cdn.example/a.jpg"
+    assert video["uploadDate"] == "2026-12-23T09:00:00+00:00"
+    # films without a file or a cover are not announced, and the page of all films leaves that to the category pages
+    assert [x["@type"] for x in _jsonld(client.get("/reels/songs").get_data(as_text=True))] == ["BreadcrumbList"]
+    assert [x["@type"] for x in _jsonld(client.get("/reels").get_data(as_text=True))] == ["BreadcrumbList"]
+
+
+def test_homepage_links_to_the_work_pages(app, client):
+    from jupira.models import Work
+    from jupira.site import publish
+    with app.app_context():
+        Work.query.filter_by(category="3D").delete()
+        db.session.commit()
+        publish("no 3d")
+    html = client.get("/").get_data(as_text=True)
+    assert 'href="/reels/songs"' in html and 'href="/reels"' in html and "Bangalore, India" in html.split("</head>")[1]
+    assert 'href="/reels/3d"' not in html
+
+
+def test_no_dead_contact_links(app, client):
+    from jupira.content import save_setting
+    from jupira.site import publish
+    html = client.get("/").get_data(as_text=True)
+    assert "WhatsApp us" not in html and ">Instagram</a>" not in html
+    with app.app_context():
+        save_setting("whatsapp_number", "+91 98765 43210")
+        save_setting("instagram_url", "https://instagram.com/example")
+        db.session.commit()
+        publish("contacts")
+    html = client.get("/").get_data(as_text=True)
+    assert html.count("https://wa.me/919876543210") >= 2
+    assert '<a href="https://instagram.com/example" target="_blank" rel="noopener">Instagram</a>' in html

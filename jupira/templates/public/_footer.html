@@ -4,14 +4,20 @@
   <div class="wrap">
     <div class="fbig rv-up">
       <h2>{{ s.footer_title|rich }}</h2>
-      <div style="display:flex;gap:14px;flex-wrap:wrap"><a href="{{ book_href }}" class="btn">Book Now</a><a href="{{ whatsapp_link or '#' }}" class="btn ghost"{% if whatsapp_link %} target="_blank" rel="noopener"{% endif %}>WhatsApp us</a></div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap"><a href="{{ book_href }}" class="btn">Book Now</a>{% if whatsapp_link %}<a href="{{ whatsapp_link }}" class="btn ghost" target="_blank" rel="noopener">WhatsApp us</a>{% endif %}</div>
     </div>
+    {%- if work_links %}
+    <div class="fwork">
+      <p>A video studio in Bangalore, India, working with clients worldwide.</p>
+      <div class="l">{% for label, url in work_links %}<a href="{{ url }}">{{ label }}</a>{% endfor %}<a href="{{ url_for('public.reels') }}">All our work</a></div>
+    </div>
+    {%- endif %}
     <div class="fbot">
       <a href="{{ home }}#top" class="logo"><img class="on-dark" src="{{ asset('img/logo-dark.svg') }}" width="307" height="195" alt="Jupira Studio"><img class="on-light" src="{{ asset('img/logo-light.svg') }}" width="307" height="195" alt="Jupira Studio"></a>
       <div class="l">
         {%- if s.contact_email %}<a href="mailto:{{ s.contact_email }}">{{ s.contact_email }}</a>{% endif %}
-        {%- for label, url in [("YouTube", s.youtube_url), ("Instagram", s.instagram_url), ("LinkedIn", s.linkedin_url)] %}
-        <a href="{{ url or '#' }}"{% if url %} target="_blank" rel="noopener"{% endif %}>{{ label }}</a>
+        {%- for label, url in [("YouTube", s.youtube_url), ("Instagram", s.instagram_url), ("LinkedIn", s.linkedin_url)] if url %}
+        <a href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>
         {%- endfor %}
       </div>
       <span style="color:var(--dim);font-size:13px">{{ s.footer_note }}</span>
@@ -30,5 +36,5 @@
 </footer>
 <script src="{{ asset('js/jupiter.js') }}" defer></script>
 
-<a href="{{ whatsapp_link or '#' }}" class="wa" title="WhatsApp us" aria-label="WhatsApp us"{% if whatsapp_link %} target="_blank" rel="noopener"{% endif %}><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12z"/></svg></a>
+{% if whatsapp_link %}<a href="{{ whatsapp_link }}" class="wa" title="WhatsApp us" aria-label="WhatsApp us" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12z"/></svg></a>{% endif %}
 
