@@ -50,15 +50,9 @@ You can run all of this on your own computer first. It needs **no accounts and n
 
 ---
 
-## Part 2: Put it on the internet (later, when you're ready)
+## Part 2: The live site
 
-Do this only when you're happy with the site on your computer. You'll make a few free accounts (a database, file storage, the admin server and Netlify). A helper script asks for each value one at a time and tells you where to click to find it.
-
-Follow **[GO-LIVE.md](GO-LIVE.md)**. In short:
-
-1. Install **Git** from **https://git-scm.com/download/win**. Click Next on every screen.
-2. Open the project folder, right-click an empty space › **Open in Terminal**, and type `py scripts\golive.py`.
-3. Answer its questions, with GO-LIVE.md open beside it.
+The site is already online at **https://jupirastudio.in**. To change it, sign in to the live admin, edit, and press **Publish**. **[GO-LIVE.md](GO-LIVE.md)** explains where everything runs.
 
 ---
 
