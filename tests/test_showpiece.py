@@ -123,3 +123,11 @@ def test_animations_ignore_the_reduce_motion_setting(app):
     public = [f for f in [*static.glob("js/*.js"), *static.glob("css/*.css")] if f.name != "admin.css"]
     assert len(public) > 5
     assert [f.name for f in public if "(prefers-reduced-motion" in f.read_text(encoding="utf-8")] == []
+
+
+def test_phones_keep_wide_films_wide(app):
+    css = Path(app.static_folder, "css")
+    phone = css.joinpath("site.css").read_text(encoding="utf-8").split("/* mobile */")[1].split("}")[0]
+    width, height = (int(phone.split(name)[1].split("px")[0]) for name in ("--tileW:", "--tileH:"))
+    assert width / height > 1.7
+    assert "(orientation:portrait){.reel video:not(.tall)" in css.joinpath("pages.css").read_text(encoding="utf-8")
