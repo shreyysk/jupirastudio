@@ -69,6 +69,7 @@ body.sub nav{background:rgba(20,20,19,.0)}
 .reel.end{align-items:center;justify-content:center;text-align:center;background:var(--bg)}
 .reel.end:after{display:none}
 .reel.end h2{margin-bottom:30px}
+.reel.end .founders img{position:static;width:26px;height:26px}
 
 html[data-theme=light] body.sub nav.scrolled{background:rgba(244,239,230,.88)}
 

@@ -18,6 +18,7 @@
 {% include "public/_nav.html" %}
 {#- Runs here, not at the end, so the opening starts before the page below it is read. #}
 <script src="{{ asset('js/intro.js') }}"></script>
+{% from "public/_founders.html" import founders, founder_links with context %}
 <!-- HERO -->
 <header class="hero" id="top">
   <div class="glow"></div>
@@ -76,15 +77,19 @@
     <div class="planet-box rv-up">
       <div class="orbit"></div>
       <div class="planet" id="planet"><canvas id="jup"></canvas></div>
-      <div class="moon" id="moon" title="Drag the moon"></div>
+      {%- for f in founders %}
+      <a class="moon{{ ' lit' if loop.first }}" href="{{ f.url }}" target="_blank" rel="noopener" draggable="false" aria-label="{{ f.name }} on {{ f.site }}"><span>{{ f.name }}<em> on {{ f.site }}</em><i>↗</i></span></a>
+      {%- endfor %}
       {%- set hint_parts = s.about_drag_hint.split("↔", 1) %}
       <div class="drag-hint" id="dragHint">{{ hint_parts[0] }}{% if hint_parts|length > 1 %}<span>↔</span>{{ hint_parts[1] }}{% endif %}</div>
+      <div class="moon-hint">Click a moon to land on its founder’s page</div>
     </div>
     <div class="rv-up">
       <div class="eyebrow">{{ s.about_eyebrow }}</div>
       <h2 style="margin-top:16px">{{ s.about_title|rich }}</h2>
       <blockquote>{{ s.about_text|rich }}</blockquote>
       <div class="pills">{% for p in lines(s.about_pills) %}<span class="pill">{{ p }}</span>{% endfor %}</div>
+      {{ founder_links("Jupiter has many moons. Jupira has two.") }}
     </div>
   </div>
 </section>
@@ -132,10 +137,18 @@
   </div></div>
   {%- if reviews %}
   <div class="wrap">
-    <div class="reviews">
+    <div class="reviews" id="reviews" data-every="2">
+      {%- if reviews|length > 1 %}
+      <p class="rhint"><span>Tap a moon to hear from a client</span><button type="button" class="rstop">Pause</button></p>
+      {%- endif %}
+      <div class="rsky"><i class="ring"></i><img class="rjup" src="{{ asset('img/book-jupiter.svg') }}" alt="" width="200" height="200" draggable="false"><i class="ring near"></i>
+        <div class="rnav" hidden><button type="button" data-go="-1" aria-label="Previous review">←</button><button type="button" data-go="1" aria-label="Next review">→</button></div>
+      </div>
+      <div class="rwords">
       {%- for r in reviews %}
-      <div class="rv rv-up"{% if loop.index0 %} style="transition-delay:{{ ((loop.index0 % 3) * 0.12)|round(2) }}s"{% endif %}><div class="q">“</div><p class="t">{{ r.quote }}</p><div class="by">{% set av = image_url(r.avatar_url, r.avatar_key, 160) %}{% if av %}<img src="{{ av }}" alt="" width="42" height="42" loading="lazy" decoding="async" style="width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none">{% else %}<i></i>{% endif %}<p><b style="color:var(--text)">{{ r.author }}</b><br>{{ r.role }}</p></div></div>
+      <div class="rv rv-up"{% if loop.index0 %} style="transition-delay:{{ ((loop.index0 % 3) * 0.12)|round(2) }}s"{% endif %}><div class="q">“</div><p class="t{{ ' long' if r.quote|length > 260 }}">{{ r.quote }}</p><div class="by">{% set av = image_url(r.avatar_url, r.avatar_key, 160) %}{% if av %}<img src="{{ av }}" alt="" width="42" height="42" loading="lazy" decoding="async" style="width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none">{% else %}<i></i>{% endif %}<p><b style="color:var(--text)">{{ r.author }}</b><br>{{ r.role }}</p></div></div>
       {%- endfor %}
+      </div>
     </div>
   </div>
   {%- endif %}
@@ -215,6 +228,7 @@
         <div class="bk-pane bk-done" data-step="3" hidden>
           <h3 tabindex="-1" id="bkThanks" data-a></h3>
           <p data-a>We'll study your <b id="bkThxType"></b> request and message you on <b id="bkThxVia"></b> to set up a meeting.</p>
+          {{ founder_links("While you wait, visit the two moons behind Jupira.", " data-a") }}
           <button type="button" class="bk-back" id="bkAgain" data-a>Send another request</button>
         </div>
       </div>
@@ -229,5 +243,6 @@
 <script src="{{ asset('js/player.js') }}"></script>
 <script src="{{ asset('js/site.js') }}"></script>
 <script src="{{ asset('js/book.js') }}"></script>
+<script src="{{ asset('js/reviews.js') }}"></script>
 </body>
 </html>
