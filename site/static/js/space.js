@@ -4,7 +4,6 @@
    pick() plays film i and calls done() when it is closed. */
 (function () {
   "use strict";
-  const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const save = !!(navigator.connection && navigator.connection.saveData);
   const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
   const wrap = (v, n) => ((v % n) + n) % n, rnd = i => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -28,20 +27,19 @@
     const k = sky.width / W;
     for (const [x, y, z, h] of STARS) {
       const px = wrap((x + 1) / 2 * W - mx * 14 * (1 - z), W), py = wrap((y + 1) / 2 * H - my * 14 * (1 - z), H), r = .5 + (1 - z) * 1.3;
-      let a = .35 + .5 * h;
-      if (!still) a *= .7 + .3 * Math.sin(t * (.6 + h) + h * 40);
+      const a = (.35 + .5 * h) * (.7 + .3 * Math.sin(t * (.6 + h) + h * 40));
       g.globalAlpha = clamp(a, 0, 1); g.fillStyle = h > .8 ? '#C8A97E' : '#ECE6DA';
       g.beginPath(); g.arc(px * k, py * k, r * k, 0, TAU); g.fill();
     }
   }
   function put(v) {                            // the planets fly out of the button that was clicked
-    const e = still ? 1 : ease((clock - born - v.i * Math.min(.05, .8 / V.length)) / 1.1), x = mix(origin[0], v.px, e), y = mix(origin[1], v.py, e);
+    const e = ease((clock - born - v.i * Math.min(.05, .8 / V.length)) / 1.1), x = mix(origin[0], v.px, e), y = mix(origin[1], v.py, e);
     v.el.style.transform = `translate3d(${(x - v.r).toFixed(2)}px,${(y - v.r).toFixed(2)}px,0) scale(${(mix(.08, 1, e) * (v === hot ? 1.04 : 1)).toFixed(4)})`;
     v.el.style.zIndex = v === hot ? 900 : 10 + v.i; v.el.style.opacity = Math.min(1, e * 3);
   }
   /* only the biggest videos on screen move; the others show their picture */
   function choose() {
-    if (still || save) return;
+    if (save) return;
     const seen = [...V].sort((a, b) => (b === hot) - (a === hot) || b.r - a.r);
     const on = new Set(paused ? [] : seen.slice(0, phone ? 4 : 8));
     V.forEach(v => { if (on.has(v)) { if (!v.it.loop) return; if (!v.film.src) v.film.src = v.it.loop; if (v.film.paused) v.film.play().catch(() => {}); } else if (!v.film.paused) v.film.pause(); });
@@ -83,7 +81,7 @@
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
     if (paused) return;
     calm += ((hot || held ? .12 : 1) - calm) * Math.min(1, dt * 7);          // slow down while the mouse is on a video, so it is easy to click
-    const q = still ? 0 : dt * calm; clock += dt; phase += q;
+    const q = dt * calm; clock += dt; phase += q;
     stars(clock); if (q) step(q, phase); V.forEach(put);
     if (now - lastPick > 350) { lastPick = now; choose(); }
   }
@@ -119,7 +117,7 @@
   /* ---------- drag and throw ---------- */
   let moved = false;
   function push(dx, dy) {                      // pull one planet, or, from empty space, nudge them all
-    if (grab) { grab.px += dx; grab.py += dy; if (still) step(0, 0); }
+    if (grab) { grab.px += dx; grab.py += dy; }
     else V.forEach((v, i) => { v.vx += dx * (1 + i % 3 * .4); v.vy += dy * (1 + i % 3 * .4); });
   }
   world.addEventListener('pointerdown', e => {
@@ -135,7 +133,7 @@
   });
   function drop(e) {
     if (!held || held.id !== e.pointerId) return;
-    if (moved) { if (performance.now() - held.t > 90 || still) held.vx = held.vy = 0; if (grab) { grab.vx = clamp(held.vx, -1400, 1400); grab.vy = clamp(held.vy, -1400, 1400); } setTimeout(() => { moved = false; }, 0); }
+    if (moved) { if (performance.now() - held.t > 90) held.vx = held.vy = 0; if (grab) { grab.vx = clamp(held.vx, -1400, 1400); grab.vy = clamp(held.vy, -1400, 1400); } setTimeout(() => { moved = false; }, 0); }
     held = grab = null; world.classList.remove('held');
   }
   world.addEventListener('pointerup', drop); world.addEventListener('pointercancel', drop);
@@ -156,7 +154,7 @@
   }
   function close() {
     if (!dlg.open || closing) return; closing = true; dlg.classList.remove('on');
-    setTimeout(() => { cancelAnimationFrame(raf); V.forEach(v => { v.film.pause(); v.film.removeAttribute('src'); v.film.load(); }); V = []; world.textContent = ''; dlg.close(); document.documentElement.classList.remove('jp-lock'); if (onEnd) onEnd(); }, still ? 0 : 320);
+    setTimeout(() => { cancelAnimationFrame(raf); V.forEach(v => { v.film.pause(); v.film.removeAttribute('src'); v.film.load(); }); V = []; world.textContent = ''; dlg.close(); document.documentElement.classList.remove('jp-lock'); if (onEnd) onEnd(); }, 320);
   }
   $('.sp-x').onclick = close;
   dlg.addEventListener('cancel', e => { e.preventDefault(); close(); });

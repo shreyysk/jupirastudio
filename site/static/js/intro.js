@@ -11,9 +11,8 @@
   const $ = s => document.querySelector(s), body = document.body, intro = $('#intro'), skip = $('#skip');
   if (!intro) return;
   const seen = () => { try { return !!sessionStorage.getItem('jupira-opening'); } catch (e) { return false; } };
-  const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // straight to the page: admin preview, less motion, already played, or a link to a section
-  if (intro.hasAttribute('data-skip') || calm || seen() || location.hash.length > 1) {
+  // straight to the page: admin preview, already played, or a link to a section
+  if (intro.hasAttribute('data-skip') || seen() || location.hash.length > 1) {
     body.classList.remove('intro'); body.classList.add('ready'); intro.remove(); skip.remove(); return;
   }
 

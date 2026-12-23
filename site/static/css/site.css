@@ -401,12 +401,8 @@ html[data-theme=light] .planet{box-shadow:0 0 120px rgba(168,129,77,.18)}
 html[data-theme=light] .moon{box-shadow:0 0 18px 5px rgba(168,129,77,.35)}
 html[data-theme=light] .star{background:var(--sand)}
 
-/* people who ask their device for less motion */
-@media (prefers-reduced-motion:reduce){
-  *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
-  .hero h1 .w span{transform:none}.fade-in{opacity:1}.rv-up{opacity:1;transform:none}
-  @view-transition{navigation:none}
-}
+/* The animations are the studio's showpiece: they always play, also when a device is set to
+   reduce motion (the owner's choice, 2026-12-23). So there is no prefers-reduced-motion rule here. */
 
 /* ---------- popup player (js/player.js) ---------- */
 html.jp-lock{overflow:hidden;scrollbar-gutter:stable}
@@ -487,7 +483,6 @@ html.jp-lock:has(:fullscreen){scrollbar-gutter:auto}
 .sp:after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--sp-foot,26px) + 70px);background:linear-gradient(transparent,rgba(16,15,14,.85) 60%);pointer-events:none;z-index:1}
 .sp-hint.gone{opacity:0}
 @media (max-width:700px){.sp-top{padding:14px 16px 34px}.sp-n{font-size:13px;padding-top:6px}.sp-hint{font-size:14px}.sp-f i{display:none}}
-@media (prefers-reduced-motion:reduce){.sp,.sp *{transition:none!important}}
 
 
 /* ---------- client reviews: moons round Jupiter (js/reviews.js) ---------- */
