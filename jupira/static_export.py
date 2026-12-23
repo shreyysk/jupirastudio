@@ -6,6 +6,8 @@ PUBLIC_API_URL, so the admin keeps working where it is hosted.
 
     flask export-static --out site
 """
+import functools
+import hashlib
 import io
 import json
 import os
@@ -26,6 +28,20 @@ ENVIRON = {"jupira.static_export": True}
 
 class ExportError(RuntimeError):
     pass
+
+
+@functools.lru_cache(maxsize=1)
+def code_stamp():
+    """Changes when the design files change, so a new design reaches the static copy too."""
+    here = os.path.dirname(__file__)
+    digest = hashlib.sha256()
+    for folder in ("static", os.path.join("templates", "public")):
+        for root, dirs, files in os.walk(os.path.join(here, folder)):
+            dirs.sort()
+            for name in sorted(files):
+                with open(os.path.join(root, name), "rb") as fh:
+                    digest.update(name.encode() + fh.read())
+    return digest.hexdigest()[:10]
 
 
 def _pages(snap):

@@ -4,15 +4,17 @@ import re
 from datetime import date
 
 from email_validator import EmailNotValidError, validate_email
-from flask import Response, abort, current_app, jsonify, render_template, request, url_for
+from flask import Response, abort, current_app, jsonify, render_template, request, send_file, url_for
 
 from .. import analytics
 from ..content import CATEGORY_SEO, REELS_SEO, SETTINGS, lines
 from ..extensions import csrf, db, limiter
 from ..mailer import notify_new_request
+from ..media import storage_status
 from ..models import CATEGORIES, BookingAttachment, BookingRequest, MediaFile
 from ..site import NAV_LABELS, clean_layout, live_snapshot, published_version
 from ..storage import INLINE_KINDS, UploadError, classify, get_storage, image_url, media_url, new_key
+from ..static_export import ExportError, code_stamp, export_zip
 from ..text import headline_words, slugify
 from . import bp
 
@@ -313,6 +315,46 @@ def healthz():
     return {"ok": True}
 
 
+# ---------- the published site for the free host ----------
+# The "Publish site" GitHub workflow asks for the version often and fetches the files only when it changed.
+# Both carry nothing that is not already public: they hold the published pages, never the draft.
+
+def _feed_version():
+    cfg = current_app.config
+    if cfg["ENV_NAME"] == "production" and cfg["SQLALCHEMY_DATABASE_URI"].startswith("sqlite"):
+        return None  # the live database is not connected; never hand out the starter content instead
+    v = published_version()
+    return f"{v.id}-{v.data_hash[:16]}-{code_stamp()}" if v else None
+
+
+@bp.get("/site-feed/version")
+@limiter.limit("60 per hour")
+def site_feed_version():
+    version = _feed_version()
+    if not version:
+        return jsonify(ok=False, error="Nothing is published yet."), 503
+    resp = jsonify(ok=True, version=version)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@bp.get("/site-feed/site.zip")
+@limiter.limit("12 per hour")
+def site_feed_zip():
+    version = _feed_version()
+    if not version:
+        abort(503)
+    try:
+        buf, _summary = export_zip()
+    except ExportError as e:
+        current_app.logger.error("Site feed: %s", e)
+        abort(503)
+    resp = send_file(buf, mimetype="application/zip", as_attachment=True, download_name="site.zip")
+    resp.headers["X-Site-Version"] = version
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
 @bp.get("/robots.txt")
 def robots():
     s = {**{x.key: x.default for x in SETTINGS}, **live_snapshot()["settings"]}
@@ -479,6 +521,14 @@ def book():
     store = get_storage()
     limit = cfg["BOOKING_MAX_FILE_MB"] * 1024 * 1024
     try:
+        if uploads:
+            room = storage_status()
+            sent = sum(f.stream.seek(0, 2) for f in uploads)
+            for f in uploads:
+                f.stream.seek(0)
+            if room["limit"] and room["used"] + sent > room["limit"]:
+                raise UploadError("We can't take files right now. Please paste a link to them (Google Drive, "
+                                  "WeTransfer…) under Reference videos and send again.")
         for f in uploads:
             _kind, ext, ctype = classify(f.filename)
             key = new_key("booking", ext)

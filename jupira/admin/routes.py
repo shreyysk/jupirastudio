@@ -1,14 +1,17 @@
 """Hidden admin dashboard. Mounted under ADMIN_URL_PREFIX; nothing links here."""
 from functools import wraps
 
-from flask import abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
+from flask import (abort, current_app, flash, jsonify, redirect, render_template, request, send_from_directory, session,
+                   url_for)
 from flask_login import current_user, login_required, login_user, logout_user
+from flask_wtf.csrf import generate_csrf
 
 from email_validator import EmailNotValidError, validate_email
 
 from ..content import SETTINGS, SETTINGS_BY_KEY, lines, load_settings, save_setting, seed_starter_content
 from ..extensions import db, limiter
-from ..media import delete_media, save_upload, usage, usage_map
+from ..media import (ADVICE, KIND_MAX_MB, delete_media, finish_direct, in_use, max_mb, save_upload, start_direct,
+                     storage_status, usage, usage_map)
 from ..models import CATEGORIES, MEDIA_SLOTS, AdminUser, BookingRequest, Client, MediaFile, ProcessStep, Review, Work, utcnow
 from ..sample import sample_state
 from ..storage import UploadError, get_storage
@@ -157,7 +160,7 @@ def dashboard():
 
     week = analytics.report(7) if analytics.enabled() else None
     return render_template("admin/dashboard.html", counts=counts, latest=latest, confirm=ConfirmForm(),
-                           week=week, follow_ups=follow_ups_due(), sample=sample_state())
+                           week=week, follow_ups=follow_ups_due(), sample=sample_state(), storage=storage_status())
 
 
 @bp.post("/seed")
@@ -351,7 +354,8 @@ def _render_form(sec, form, obj):
             key = getattr(obj, f"{slot}_key")
             mf = MediaFile.query.filter_by(key=key).first() if key else None
             current[slot] = {"url": media_url(getattr(obj, f"{slot}_url"), key), "file": mf}
-    return render_template("admin/form.html", sec=sec, form=form, obj=obj, library=library, current=current)
+    return render_template("admin/form.html", sec=sec, form=form, obj=obj, library=library, current=current,
+                           rules=upload_rules() if sec.media else None)
 
 
 def _apply_media(sec, obj):
@@ -504,12 +508,101 @@ def files():
     q = MediaFile.query
     if kind in {"video", "image", "document"}:
         q = q.filter_by(kind=kind)
-    else:
+    elif kind != "unused":
         kind = None
-    items = q.order_by(MediaFile.created_at.desc()).all()
-    store = get_storage()
-    return render_template("admin/files.html", items=items, kind=kind, used=usage_map(), store=store, form=form,
-                           max_mb=current_app.config["MAX_UPLOAD_MB"])
+    biggest = request.args.get("sort") == "size"
+    items = q.order_by(*([MediaFile.size_bytes.desc()] if biggest else []), MediaFile.created_at.desc()).all()
+    if kind == "unused":
+        keep = in_use()
+        items = [m for m in items if m.key not in keep]
+    n = request.args.get("uploaded", type=int)
+    if n:
+        flash(f"Uploaded {n} file{'s' if n != 1 else ''}.", "ok")
+        return redirect(url_for("admin.files"))
+    return render_template("admin/files.html", items=items, kind=kind, biggest=biggest, used=usage_map(),
+                           store=get_storage(), form=form, storage=storage_status(), rules=upload_rules())
+
+
+def upload_rules():
+    """What the upload box in the browser needs to check files before sending them."""
+    from ..storage import ALLOWED
+    return {"max": {k: max_mb(k) for k in ALLOWED}, "types": {k: list(t) for k, t in ALLOWED.items()}, "advice": ADVICE,
+            "left": storage_status()["left"], "start": url_for("admin.upload_start"), "send": url_for("admin.upload_send"),
+            "finish": url_for("admin.upload_finish"), "ping": url_for("admin.upload_ping"),
+            "guide": url_for("admin.file_guide")}
+
+
+def _upload_answer(work):
+    """Run one upload step; answer with the saved file, or a message that can be shown as it is."""
+    try:
+        mf = work()
+        db.session.commit()
+    except UploadError as e:
+        db.session.rollback()
+        return jsonify(ok=False, error=str(e)), 400
+    return jsonify(ok=True, id=mf.id, label=mf.label, kind=mf.kind)
+
+
+@bp.post("/files/upload/start")
+@admin_required
+def upload_start():
+    """First step: check the file, and hand out a link straight to the bucket when there is one."""
+    data = request.get_json(silent=True) or {}
+    name, size, kind = data.get("name"), data.get("size"), data.get("kind") or None
+    if not isinstance(name, str) or not isinstance(size, int):
+        return jsonify(ok=False, error="Bad request"), 400
+    try:
+        return jsonify(ok=True, direct=start_direct(name, size, kind))
+    except UploadError as e:
+        return jsonify(ok=False, error=str(e)), 400
+
+
+@bp.post("/files/upload/finish")
+@admin_required
+def upload_finish():
+    data = request.get_json(silent=True) or {}
+    title = str(data.get("title") or "").strip()[:200]
+    return _upload_answer(lambda: finish_direct(data.get("ticket"), title))
+
+
+@bp.post("/files/upload/send")
+@admin_required
+def upload_send():
+    """One file through this app: images always, and everything when the bucket can't be reached directly."""
+    title = request.form.get("title", "").strip()[:200]
+    return _upload_answer(lambda: save_upload(request.files.get("file"), expect_kind=request.form.get("kind") or None,
+                                              title=title))
+
+
+@bp.post("/files/upload/ping")
+@admin_required
+def upload_ping():
+    """Keeps the sign-in (and a sleeping free server) alive during a long upload."""
+    return jsonify(ok=True, csrf=generate_csrf())
+
+
+@bp.get("/files/guide")
+@admin_required
+def file_guide():
+    return render_template("admin/guide.html", storage=storage_status(), kind_max=KIND_MAX_MB, advice=ADVICE,
+                           max_mb=current_app.config["MAX_UPLOAD_MB"], direct=get_storage().upload_origin(),
+                           here=request.host_url.rstrip("/"))
+
+
+@bp.get("/files/guide/handbrake-presets")
+@admin_required
+def handbrake_presets():
+    return send_from_directory(current_app.root_path + "/guide_files", "jupira-handbrake.json", as_attachment=True)
+
+
+def _live_keys():
+    """Files the published site shows right now."""
+    from ..site import live_snapshot, published_version
+    if published_version() is None:
+        return set()
+    snap = live_snapshot()
+    return {v for part in ("works", "clients", "reviews") for item in snap.get(part, [])
+            for k, v in item.items() if k.endswith("_key") and v}
 
 
 @bp.route("/files/<int:file_id>", methods=["GET", "POST"])
@@ -522,7 +615,8 @@ def file_view(file_id):
         db.session.commit()
         flash("File saved.", "ok")
         return redirect(url_for("admin.file_view", file_id=mf.id))
-    return render_template("admin/file.html", mf=mf, form=form, used=usage(mf.key), url=get_storage().url(mf.key))
+    return render_template("admin/file.html", mf=mf, form=form, used=usage(mf.key), url=get_storage().url(mf.key),
+                           live=mf.key in _live_keys(), rules=upload_rules())
 
 
 @bp.post("/files/<int:file_id>/replace")
@@ -532,8 +626,15 @@ def file_replace(file_id):
     if not ConfirmForm().validate_on_submit():
         abort(400)
     mf = db.session.get(MediaFile, file_id) or abort(404)
+    sent = request.form.get("uploaded_id", type=int)  # already uploaded by the upload box
     try:
-        new = save_upload(request.files.get("file"), expect_kind=mf.kind, title=mf.title)
+        if sent:
+            new = db.session.get(MediaFile, sent)
+            if new is None or new.id == mf.id or new.kind != mf.kind:
+                raise UploadError("That upload is not available any more. Please try again.")
+            new.title = mf.title
+        else:
+            new = save_upload(request.files.get("file"), expect_kind=mf.kind, title=mf.title)
     except UploadError as e:
         db.session.rollback()
         flash(str(e), "error")
@@ -544,9 +645,15 @@ def file_replace(file_id):
         for slot, _kind, _l in SECTIONS[section].media:
             if getattr(obj, f"{slot}_key") == old_key:
                 setattr(obj, f"{slot}_key", new.key)
-    delete_media(mf)
+    if old_key in _live_keys():
+        # Visitors still see the old file until the next publish, so it stays for now.
+        mf.title = f"Old version · {mf.label}"[:200]
+        flash("File replaced in your draft. Publish to put it live. The old version is kept until then; "
+              "delete it later under Files › Not used.", "ok")
+    else:
+        delete_media(mf)
+        flash("File replaced everywhere it was used.", "ok")
     db.session.commit()
-    flash("File replaced everywhere it was used.", "ok")
     return redirect(url_for("admin.file_view", file_id=new.id))
 
 
@@ -557,6 +664,9 @@ def file_delete(file_id):
         abort(400)
     mf = db.session.get(MediaFile, file_id) or abort(404)
     used = usage(mf.key)
+    if not used and mf.key in _live_keys() and request.form.get("force") != "1":
+        flash("The live site still shows this file. Publish your changes first, then delete it.", "error")
+        return redirect(url_for("admin.file_view", file_id=mf.id))
     if used and request.form.get("force") != "1":
         flash("This file is still used by: " + ", ".join(label for _s, _i, label in used)
               + ". Remove it there first, or use “Delete anyway”.", "error")

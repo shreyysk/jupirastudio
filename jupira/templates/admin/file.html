@@ -1,5 +1,5 @@
 {% extends "admin/base.html" %}
-{% from "admin/_macros.html" import field %}
+{% from "admin/_macros.html" import field, upload_box %}
 {% block title %}{{ mf.label }}{% endblock %}
 {% block content %}
 <p class="crumb"><a href="{{ url_for('admin.files') }}">← Files</a></p>
@@ -16,7 +16,7 @@
   </dl>
   <h2>Used by</h2>
   {% if used %}<ul>{% for section, item_id, label in used %}<li><a href="{{ url_for('admin.item_edit', section=section, item_id=item_id) }}">{{ label }}</a></li>{% endfor %}</ul>
-  {% else %}<p class="muted">Not used anywhere on the site.</p>{% endif %}
+  {% else %}<p class="muted">{{ 'Not used in your draft, but the live site still shows it until you publish.' if live else 'Not used anywhere on the site.' }}</p>{% endif %}
 </section>
 <div>
   <form method="post" class="card">
@@ -24,11 +24,12 @@
     {{ field(form.title) }}
     <button class="btn">Save name</button>
   </form>
-  <form method="post" class="card" enctype="multipart/form-data" action="{{ url_for('admin.file_replace', file_id=mf.id) }}">
+  <form method="post" class="card" enctype="multipart/form-data" data-smart-upload action="{{ url_for('admin.file_replace', file_id=mf.id) }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <h2>Replace with a new version</h2>
     <p class="muted small">Everything that uses this file switches to the new one.</p>
-    <div class="fld"><input type="file" name="file" required></div>
+    <div class="fld"><input type="file" name="file" required data-kind="{{ mf.kind }}" data-place=""></div>
+    <input type="hidden" name="uploaded_id">
     <button class="btn ghost">Replace</button>
   </form>
   <form method="post" class="card" action="{{ url_for('admin.file_delete', file_id=mf.id) }}" data-confirm="Delete this file{{ ' and remove it from ' ~ used|length ~ ' place(s) on the site' if used }}? This cannot be undone.">
@@ -38,4 +39,5 @@
   </form>
 </div>
 </div>
+{{ upload_box(rules) }}
 {% endblock %}

@@ -1,24 +1,29 @@
 {% extends "admin/base.html" %}
-{% from "admin/_macros.html" import field %}
+{% from "admin/_macros.html" import field, meter, upload_box %}
 {% block title %}Files{% endblock %}
 {% block content %}
-<h1>Files</h1>
-<form method="post" enctype="multipart/form-data" class="card uploader">
+<div class="row-head"><h1>Files</h1><a class="btn ghost sm" href="{{ url_for('admin.file_guide') }}">How to prepare videos and photos</a></div>
+{{ meter(storage) }}
+<form method="post" enctype="multipart/form-data" class="card uploader" id="libraryUpload" data-smart-upload data-done="{{ url_for('admin.files') }}">
   {{ form.csrf_token }}
   <h2>Upload</h2>
   <label class="dropzone" id="dropzone">
     <input type="file" name="files" id="filesInput" multiple>
-    <span id="dropText">⇪ Drop videos, images or documents here, or click to choose</span>
-    <small>Videos: mp4, webm, mov · Images: jpg, png, webp, gif, avif · Documents: pdf, doc, docx, txt, zip · Up to {{ max_mb }} MB each</small>
+    <span>⇪ Drop videos, images or documents here, or click to choose</span>
+    <small>Videos: mp4, webm, mov · Images: jpg, png, webp, gif, avif · Documents: pdf, doc, docx, txt, zip · Up to {{ rules.max.video }} MB for a video, {{ rules.max.image }} MB for an image, {{ rules.max.document }} MB for a document</small>
   </label>
   {{ field(form.title) }}
-  <div class="progress" id="upProgress" hidden><i></i><span></span></div>
-  <button class="btn">Upload</button>
+  <div id="upList"></div>
+  <p class="flash" id="slowNote" hidden>Uploads are going through the small free server, which is slower. A one-time setting in Cloudflare fixes that: see <a href="{{ url_for('admin.file_guide') }}#fast">the guide</a>.</p>
+  <button class="btn">Upload</button> <span class="muted small" id="upTotal" aria-live="polite"></span>
 </form>
+{{ upload_box(rules) }}
 <div class="filters">
   <a href="{{ url_for('admin.files') }}" class="{{ 'on' if not kind }}">All</a>
-  {% for k, l in [('video','Videos'),('image','Images'),('document','Documents')] %}<a href="{{ url_for('admin.files', kind=k) }}" class="{{ 'on' if kind == k }}">{{ l }}</a>{% endfor %}
+  {% for k, l in [('video','Videos'),('image','Images'),('document','Documents'),('unused','Not used')] %}<a href="{{ url_for('admin.files', kind=k) }}" class="{{ 'on' if kind == k }}">{{ l }}</a>{% endfor %}
+  <span class="sep"></span><a href="{{ url_for('admin.files', kind=kind, sort=None if biggest else 'size') }}" class="{{ 'on' if biggest }}">Biggest first</a>
 </div>
+{% if kind == 'unused' and items %}<p class="muted small">Neither your draft nor the live site shows these files ({{ items|sum(attribute='size_bytes')|filesizeformat }}). They are safe to delete, unless you shared a link to one somewhere else.</p>{% endif %}
 {% if items %}
 <div class="file-grid">
   {% for mf in items %}{% set u = store.url(mf.key) %}{% set uses = used.get(mf.key, []) %}
@@ -29,5 +34,5 @@
   </a>
   {% endfor %}
 </div>
-{% else %}<section class="card"><p class="muted">No files yet.</p></section>{% endif %}
+{% else %}<section class="card"><p class="muted">{{ 'Every file is in use.' if kind == 'unused' else 'No files yet.' }}</p></section>{% endif %}
 {% endblock %}

@@ -252,3 +252,26 @@ td.actions{display:table-cell}
   *,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}
   @view-transition{navigation:none}
 }
+
+/* ---------- uploads, storage meter and guide ---------- */
+[hidden]{display:none!important}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.store{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin-bottom:20px;font-size:14px;color:var(--muted)}
+.store-line{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:baseline}.store-line b{color:var(--text)}.store-line span{margin-left:auto}
+.store-bar{height:8px;border-radius:4px;background:var(--s3);overflow:hidden;margin-top:10px}
+.store-bar i{display:block;height:100%;border-radius:4px;background:var(--sage)}
+.store.warn .store-bar i{background:var(--sand)}.store.full .store-bar i{background:var(--clay)}
+.store.warn{border-color:var(--sand)}.store.full{border-color:var(--clay)}.store p{margin-top:10px;color:var(--text)}
+.up-row{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0;background:var(--s2)}
+.up-row.done{border-color:var(--sage)}.up-row.failed{border-color:var(--clay)}
+.up-head{display:flex;gap:14px;justify-content:space-between}.up-head b{font-size:14px;overflow-wrap:anywhere;min-width:0}
+.up-row small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px}
+.up-notes{font-size:13px}.up-notes p{margin-top:6px}.up-notes a{display:inline-block;margin-top:6px}
+.up-notes .bad{color:#e3b9a3}.up-notes .warn{color:var(--sand)}.up-notes .good{color:var(--sage)}
+.up-row .progress{margin:10px 0 2px;background:var(--s3)}
+.guide h2{margin-top:4px}.guide h3{font-size:14.5px;margin:20px 0 8px}
+.guide ol{margin:0 0 14px 20px;line-height:1.8;color:var(--muted)}.guide li b,.guide td b{color:var(--text)}
+.guide .btns{margin:14px 0}
+.guide pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font-size:12.5px;line-height:1.6;margin:0 0 14px}
+.guide-nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:18px;font-size:14px}
+.guide section{scroll-margin-top:120px}

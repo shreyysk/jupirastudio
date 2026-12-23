@@ -62,7 +62,7 @@ flask run
 - **Works**: the videos in the moving grid. Title, client, category (one of the six dock buttons), length label, and three media slots: a short silent preview loop, the full video and a poster. For each slot you can upload a file, pick one already in Files, paste a link, or remove it. A work without videos shows the animated placeholder, like the design.
 - **Order**: drag rows by ⠿ (or use ↑ ↓) in Works, Clients, Reviews and Process. The order saves by itself and the site follows it. Works can be filtered by category and reordered inside that category without moving the others. New items can go at the start or the end.
 - **Show / hide**: click "shown" / "hidden" in a list to switch a work, client or review on or off without deleting it.
-- **Files**: upload many videos, images and documents at once (drag them in; a progress bar shows big uploads), rename them, see where each one is used, copy its link, replace it with a new version everywhere at once, or delete it.
+- **Files**: upload many videos, images and documents at once. Each file is checked before it is sent (type, size, HEVC/ProRes, resolution, bitrate, sound in a loop) with a plain explanation, big photos are made smaller in the browser, and every upload shows progress, time left, cancel and try again. A meter shows how much free storage is used. "How to prepare videos and photos" is a guide with HandBrake presets and ffmpeg commands. You can also rename them, see where each one is used, copy its link, replace it with a new version everywhere at once, or delete it.
 - **Clients**: names and optional logo in the strip. The number of empty "Your name here" slots is a page-text setting.
 - **Reviews** (with optional photo) and **Process steps**.
 - **Page text**: every heading, paragraph, list, budget option, contact link and the page title. Write `*words*` to show them in the sand accent colour; a new line becomes a line break.
@@ -112,7 +112,11 @@ Two places to keep uploads, chosen with `STORAGE_BACKEND`:
 - **`local`** (default): files are saved in `instance/uploads` (or `UPLOAD_FOLDER`) and served at `/media/...`. The server needs a persistent disk; back the folder up with the database.
 - **`s3`**: any S3-compatible bucket, such as Cloudflare R2, AWS S3, Backblaze B2 or Wasabi. Fill in the `S3_*` settings in `.env`. With `S3_PUBLIC_URL`, visitors load images and videos straight from the bucket's public address, so the app server does no media work. Files visitors attach to the booking form can go to a second, private bucket (`S3_PRIVATE_BUCKET`), and the admin downloads them through one-hour signed links. Image size copies, backups with files, and the Netlify export all work the same with either backend. Files already uploaded are not moved when you switch. Download a backup "with files" first, switch, then restore it.
 
-Only these types are accepted, and the server decides the type, not the browser: mp4, webm, mov, m4v, jpg, png, webp, gif, avif, pdf, doc, docx, txt, zip. SVG is refused because it can carry scripts. Admin uploads are limited by `MAX_UPLOAD_MB` (500 by default).
+Only these types are accepted, and the server decides the type, not the browser: mp4, webm, mov, m4v, jpg, png, webp, gif, avif, pdf, doc, docx, txt, zip. SVG is refused because it can carry scripts. Admin uploads are limited by `MAX_UPLOAD_MB` (500 by default) for videos, 20 MB for images and 50 MB for documents.
+
+**Staying free.** R2 has no hard stop at its free 10 GB; it just starts charging. So the admin counts what is in the buckets and refuses uploads at 95% of `STORAGE_LIMIT_GB` (10 by default with `s3`, `0` = no limit). Booking files are accepted up to 100%.
+
+**Direct uploads.** With `s3`, the browser sends videos and documents straight to the bucket through a signed one-hour link, so they don't use the app server's traffic (5 GB a month on Render's free plan). The bucket must allow it once: the admin's upload guide shows the CORS policy to paste. Until then the upload falls back to going through the app. Images always go through the app, which makes their small copies.
 
 ## Email alerts
 
@@ -156,6 +160,10 @@ How jupirastudio.in is hosted, with nothing to pay:
 
 Render's free plan has no command line, so the first admin is made in the browser: with `ADMIN_SETUP=on`, open `<server><ADMIN_URL_PREFIX>/setup` once. The page closes as soon as an admin exists.
 
+### Publishing reaches the public site by itself
+
+`.github/workflows/publish-site.yml` runs twice an hour, free on a public repository and with no tokens to set up. It asks the admin server for the published version (`/site-feed/version`), and only when that changed downloads the pages (`/site-feed/site.zip`), commits them to `site/` on `main`, and Cloudflare Pages deploys them. To publish at once: GitHub › Actions › Publish site › Run workflow. The feed carries only published pages, never the draft, and answers 503 when the live database is not connected. If the download is incomplete, `site/` stays as it was. GitHub pauses scheduled workflows after 60 days without any commit; the Actions page then shows a button to turn it on again.
+
 ## Project layout
 
 ```
@@ -170,6 +178,7 @@ jupira/
   site.py            layout, draft/publish snapshots, version history
   mailer.py          email alerts (SMTP)
   analytics.py       cookie-free visitor stats
+  guide_files/       HandBrake presets offered in the upload guide
   static_export.py   the static copy of the site for Netlify
   public/            the portfolio page and booking endpoint
   admin/             the hidden dashboard (routes, control = layout/publish/backup, leads = requests/stats)

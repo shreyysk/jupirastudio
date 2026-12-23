@@ -8,7 +8,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from .config import Config
 from .extensions import csrf, db, limiter, login_manager, migrate
 from .security import apply_security_headers
-from .storage import image_srcset, image_url, media_url
+from .storage import get_storage, image_srcset, image_url, media_url
 from .text import initials, rich
 
 log = logging.getLogger(__name__)
@@ -101,7 +101,13 @@ def create_app(config_object=None):
         is_admin = bool(prefix) and request.path.startswith(prefix)
         if not is_admin:
             response = record_page_view(response)
-        return apply_security_headers(response, is_admin=is_admin)
+        origin = None
+        if is_admin and request.endpoint in ("admin.files", "admin.file_view", "admin.item_new", "admin.item_edit"):
+            try:
+                origin = get_storage().upload_origin()
+            except Exception:  # noqa: BLE001 - storage is not set up: uploads go through this app
+                log.exception("No direct uploads")
+        return apply_security_headers(response, is_admin=is_admin, upload_origin=origin)
 
     @app.errorhandler(404)
     def not_found(_e):

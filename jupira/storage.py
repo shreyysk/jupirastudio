@@ -21,7 +21,7 @@ import io
 import os
 import time
 import uuid
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 from datetime import datetime, timezone
 
 from flask import current_app, url_for
@@ -80,6 +80,13 @@ class LocalStorage:
                 out.write(chunk)
         return os.path.getsize(path)
 
+    def used_bytes(self):
+        return sum(os.path.getsize(os.path.join(folder, name))
+                   for folder, _dirs, names in os.walk(self.root) for name in names)
+
+    def upload_origin(self):
+        return None  # the browser always sends files through this app
+
     def delete(self, key):
         try:
             os.remove(self.path(key))
@@ -126,6 +133,8 @@ class S3Storage:
                                   aws_access_key_id=access_key or None, aws_secret_access_key=secret_key or None,
                                   config=BotoConfig(signature_version="s3v4", retries={"max_attempts": 4}))
         self.client = client
+        self._used = None  # (bytes, checked_at)
+        self._origin = None
         self._seen = {}  # key -> (exists, checked_at); avoids asking the bucket on every page view
 
     def _bucket_for(self, key):
@@ -138,17 +147,66 @@ class S3Storage:
             raise UploadError("Bad file key")
         return key
 
+    PUBLIC_CACHE = "public, max-age=31536000, immutable"
+
     def save(self, fileobj, key, content_type):
         self._check(key)
-        cache = "private, no-store" if key.startswith("booking/") else "public, max-age=31536000, immutable"
+        self._used = None
+        cache = "private, no-store" if key.startswith("booking/") else self.PUBLIC_CACHE
         self.client.upload_fileobj(fileobj, self._bucket_for(key), key,
                                    ExtraArgs={"ContentType": content_type, "CacheControl": cache})
         self._seen[key] = (True, time.time())
         head = self.client.head_object(Bucket=self._bucket_for(key), Key=key)
         return head.get("ContentLength")
 
+    # ---------- uploads that go straight from the browser to the bucket ----------
+
+    def direct_upload(self, key, content_type):
+        """A one-hour link the browser can PUT one file to, and the headers it must send with it."""
+        self._check(key)
+        url = self.client.generate_presigned_url(
+            "put_object", Params={"Bucket": self._bucket_for(key), "Key": key, "ContentType": content_type,
+                                  "CacheControl": self.PUBLIC_CACHE}, ExpiresIn=60 * 60)
+        return url, {"Content-Type": content_type, "Cache-Control": self.PUBLIC_CACHE}
+
+    def upload_origin(self):
+        """Where those links point, for the admin's Content-Security-Policy."""
+        if self._origin is None:
+            p = urlsplit(self.direct_upload("video/x", "video/mp4")[0])
+            self._origin = f"{p.scheme}://{p.netloc}"
+        return self._origin
+
+    def uploaded(self, key):
+        """(size, first bytes) of a file the browser just sent, or None if it is not there."""
+        from botocore.exceptions import ClientError
+        self._check(key)
+        self._used = None
+        try:
+            size = self.client.head_object(Bucket=self._bucket_for(key), Key=key)["ContentLength"]
+            start = b""
+            if size:
+                start = self.client.get_object(Bucket=self._bucket_for(key), Key=key, Range="bytes=0-1023")["Body"].read()
+        except ClientError as e:
+            if e.response.get("Error", {}).get("Code") in ("404", "NoSuchKey", "NotFound"):
+                return None
+            raise
+        self._seen[key] = (True, time.time())
+        return size, start
+
+    def used_bytes(self):
+        """Everything in the bucket(s), counted by the bucket itself. Remembered for a few minutes."""
+        if self._used and time.time() - self._used[1] < 300:
+            return self._used[0]
+        total = 0
+        for bucket in {self.bucket, self.private_bucket}:
+            for page in self.client.get_paginator("list_objects_v2").paginate(Bucket=bucket):
+                total += sum(o["Size"] for o in page.get("Contents", []))
+        self._used = (total, time.time())
+        return total
+
     def delete(self, key):
         self._check(key)
+        self._used = None
         self.client.delete_object(Bucket=self._bucket_for(key), Key=key)
         self._seen[key] = (False, time.time())
 
