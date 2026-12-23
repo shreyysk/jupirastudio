@@ -64,7 +64,7 @@ SETTINGS = [
     Setting("youtube_url", "YouTube link", "", kind="url", section="Footer & contact"),
     Setting("instagram_url", "Instagram link", "", kind="url", section="Footer & contact"),
     Setting("linkedin_url", "LinkedIn link", "", kind="url", section="Footer & contact"),
-    Setting("footer_note", "Footer note", "© 2026 Jupira Studio · Bangalore", section="Footer & contact"),
+    Setting("footer_note", "Footer note", "© 2026 Jupira Studio · From Earth to Jupiter", section="Footer & contact"),
     # Look & pages
     Setting("theme_mode", "Colour mode", "dark", kind="select", section="Look & pages",
             options=(("dark", "Dark (the original design)"), ("light", "Light"),
