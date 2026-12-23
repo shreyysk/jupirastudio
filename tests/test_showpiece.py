@@ -1,4 +1,5 @@
 import io
+import json
 
 from PIL import Image
 
@@ -88,3 +89,16 @@ def test_opening_and_new_logo(client):
 
 def test_opening_is_skipped_in_the_admin_preview(logged_in):
     assert "data-skip" in logged_in.get(f"{PREFIX}/preview/site").get_data(as_text=True)
+
+
+def test_type_buttons_have_what_the_planets_need(app, client, logged_in):
+    logged_in.post(f"{PREFIX}/works/new", data={
+        "title": "Planet Film", "category": "Songs", "sort_order": "0", "is_published": "y",
+        "video_url": "https://v.example/full.mp4", "preview_url": "https://v.example/loop.mp4", "poster_url": "https://v.example/p.jpg"})
+    logged_in.post(f"{PREFIX}/publish")
+    html = client.get("/").get_data(as_text=True)
+    data = json.loads(html.split('id="page-data">')[1].split("</script>")[0])
+    film = next(v for v in data["videos"] if v["title"] == "Planet Film")
+    assert (film["src"], film["loop"], film["poster"]) == (
+        "https://v.example/full.mp4", "https://v.example/loop.mp4", "https://v.example/p.jpg")
+    assert html.index("js/space.js") < html.index("js/site.js")
