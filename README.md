@@ -166,7 +166,7 @@ Render's free plan has no command line, so the first admin is made in the browse
 
 ### Publishing reaches the public site by itself
 
-`.github/workflows/publish-site.yml` runs twice an hour, free on a public repository and with no tokens to set up. It asks the admin server for the published version (`/site-feed/version`), and only when that changed downloads the pages (`/site-feed/site.zip`), commits them to `site/` on `main`, and Cloudflare Pages deploys them. To publish at once: GitHub › Actions › Publish site › Run workflow. The feed carries only published pages, never the draft, and answers 503 when the live database is not connected. If the download is incomplete, `site/` stays as it was. GitHub pauses scheduled workflows after 60 days without any commit; the Actions page then shows a button to turn it on again.
+`.github/workflows/publish-site.yml` is started by the admin's Publish button through GitHub's API (`GITHUB_PUBLISH_KEY`, a fine-grained key for this repository with only Actions read/write; steps in docs/GO-LIVE.md). It is also scheduled twice an hour as a backup, which GitHub may start hours late. It is free on a public repository. It asks the admin server for the published version (`/site-feed/version`), and only when that changed downloads the pages (`/site-feed/site.zip`), commits them to `site/` on `main`, and Cloudflare Pages deploys them. To run it by hand: GitHub › Actions › Publish site › Run workflow. The feed carries only published pages, never the draft, and answers 503 when the live database is not connected. If the download is incomplete, `site/` stays as it was. GitHub pauses scheduled workflows after 60 days without any commit; the Actions page then shows a button to turn it on again.
 
 ## Project layout
 

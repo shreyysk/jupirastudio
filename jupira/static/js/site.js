@@ -9,49 +9,6 @@ const SAVE = !!(navigator.connection && navigator.connection.saveData);   // the
 const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-/* ---------- INTRO: logo first, then it flies to the top-left ---------- */
-(function(){
-  const intro=document.getElementById('intro'), il=document.getElementById('ilogo'), skip=document.getElementById('skip');
-  const navLogo=document.querySelector('#nav .logo');
-  // split letters
-  const wm=il.querySelector('.wm'), small=wm.querySelector('small');
-  wm.innerHTML='JUPIRA'.split('').map((c,i)=>`<span class="l" style="animation-delay:${.55+i*.09}s">${c}</span>`).join('');
-  wm.appendChild(small);
-  function place(){
-    const r=navLogo.getBoundingClientRect();
-    il.style.left=r.left+'px'; il.style.top=r.top+'px';
-    const S=innerWidth<700?2.2:3.4;
-    const w=r.width*S, h=r.height*S;
-    il.dataset.s=S;
-    il.style.transition='none';
-    il.style.transform=`translate(${innerWidth/2-w/2-r.left}px,${innerHeight/2-h/2-r.top}px) scale(${S})`;
-  }
-  place(); addEventListener('resize',()=>{ if(!done) place(); });
-  let done=false, t1, t2;
-  function fly(){
-    if(done)return; done=true; clearTimeout(t1);
-    skip.remove();
-    il.offsetWidth; // reflow
-    il.style.transition='';
-    intro.classList.add('fly');
-    il.style.transform='translate(0,0) scale(1)';
-    t2=setTimeout(finish,1000);
-  }
-  function finish(){
-    document.body.classList.remove('intro');
-    document.body.classList.add('ready');
-    intro.remove();
-    window.dispatchEvent(new Event('jupira-ready'));
-  }
-  t1=setTimeout(fly,2500);
-  intro.addEventListener('click',()=>{ // skip: finish letters instantly
-    il.querySelectorAll('*').forEach(e=>{e.style.animationDelay='0s';e.style.animationDuration='.01s'});
-    fly();
-  });
-  skip.addEventListener('click',()=>intro.click());
-  if(DATA.preview || REDUCE) intro.click();   // admin preview / reduced motion: skip the intro
-})();
-
 /* ---------- JUPITER: 3D sphere you can spin, lit by a moon you can move ---------- */
 (function(){
   if(!document.getElementById('jup'))return;

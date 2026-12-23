@@ -14,10 +14,23 @@ Visitors ──> Cloudflare Pages: jupirastudio.in (plain files from site/ on Gi
 ## Changing the site
 
 1. Sign in to the admin, edit, then press **Publish**.
-2. The "Publish site" workflow copies the published pages to `site/` twice an hour, and Cloudflare Pages puts them online.
-3. To skip the wait: GitHub › **Actions** › **Publish site** › **Run workflow**.
+2. Publish starts the "Publish site" workflow on GitHub. It copies the published pages to `site/`, and Cloudflare Pages puts them online, usually within a few minutes. This needs [the GitHub key](#the-github-key).
+3. If the admin says the site was not told to update: GitHub › **Actions** › **Publish site** › **Run workflow**. A schedule also runs it as a backup, but GitHub can start that hours late.
 
 Don't export or edit `site/` by hand; the next publish would overwrite it. For video formats and sizes, open **Files** › **How to prepare videos and photos** in the admin.
+
+## The GitHub key
+
+It lets the Publish button start the workflow. It is free and can only control Actions in this one repository; it can't change code.
+
+1. Signed in to GitHub as `shreyysk`, open [this filled-in form](https://github.com/settings/personal-access-tokens/new?name=Jupira+publish+button&description=Lets+the+admin+start+the+site+update&target_name=shreyysk&expires_in=366&actions=write).
+2. Under **Repository access**, choose **Only select repositories** and pick `jupirastudio`.
+3. Under **Permissions**, check that **Actions** says **Read and write**. Leave everything else as it is.
+4. Press **Generate token** and copy the key (it starts with `github_pat_`). GitHub shows it only once.
+5. Render › `jupira-api` › **Environment** › add a variable: name `GITHUB_PUBLISH_KEY`, value the key. Save and let it deploy.
+6. In the admin, press **Publish**. The message should say the public site is updating.
+
+Never put the key in a file, a chat or this repository. It lasts a year; when it expires, the admin says so after you publish. Then make a new one and replace the value in Render.
 
 ## Updating the code
 
@@ -37,7 +50,7 @@ Merging to `main` updates the public pages, not the server. For the server: Rend
 | Render | Sleeps after 15 quiet minutes, then takes about a minute to wake. 5 GB outgoing traffic a month; videos don't count, because they go straight to and from R2. |
 | Cloudflare R2 | 10 GB free, then it charges. The admin stops uploads at 9.5 GB. |
 | Resend | 100 emails a day. |
-| GitHub | Pauses the publish workflow after 60 days without a commit. The Actions page shows a button to turn it on again. |
+| GitHub | Pauses the workflow's schedule after 60 days without a commit. The Actions page shows a button to turn it on again. |
 
 ## Setting it up again
 
@@ -56,6 +69,7 @@ Merging to `main` updates the public pages, not the server. For the server: Rend
    | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | from the R2 token |
    | `RESEND_API_KEY` | from Resend |
    | `MAIL_ALERT_TO` | who gets booking alerts |
+   | `GITHUB_PUBLISH_KEY` | see [The GitHub key](#the-github-key) |
 
    Then add the custom domain `api.jupirastudio.in`.
 5. Open `https://api.jupirastudio.in<your admin path>/setup` to make the first admin, then set `ADMIN_SETUP` to `off`.
@@ -66,7 +80,7 @@ Merging to `main` updates the public pages, not the server. For the server: Rend
 ## If something goes wrong
 
 - **The admin takes a minute to open:** the free server was asleep. It is quick after that.
-- **A change isn't on the site:** check that you pressed **Publish**, then look at GitHub › **Actions** › **Publish site**.
+- **A change isn't on the site:** check that you pressed **Publish** and read the message it showed, then look at GitHub › **Actions** › **Publish site**.
 - **The booking form says "Could not send":** open `https://api.jupirastudio.in/healthz`. If it doesn't answer, look at the logs in Render.
 - **No emails:** use **Send a test email** on the admin's account page.
 - **Forgot your password:** use **Forgot password?** on the sign-in page.

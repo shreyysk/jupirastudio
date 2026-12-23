@@ -39,3 +39,4 @@ services:
       - {key: S3_SECRET_ACCESS_KEY, sync: false}
       - {key: RESEND_API_KEY, sync: false}
       - {key: MAIL_ALERT_TO, sync: false}
+      - {key: GITHUB_PUBLISH_KEY, sync: false}
