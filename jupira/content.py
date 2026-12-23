@@ -83,15 +83,16 @@ SETTINGS = [
     Setting("case_link_label", "Link shown while a video plays", "See the full story →", section="Look & pages",
             help="Appears under the video grid when the playing work has a case-study page."),
     # Search & sharing
-    Setting("page_title", "Browser tab title", "Jupira Studio — If you can dream it, we can show it.", section="Search & sharing"),
+    Setting("page_title", "Browser tab title", "Jupira Studio | AI Films, Ads, 3D & Songs, Bangalore", section="Search & sharing"),
     Setting("meta_description", "Search description",
-            "Jupira Studio makes songs, micro dramas, ads, 3D and AI films. Tell us your idea. We'll make it.",
+            "Jupira Studio is a video studio in Bangalore, India, making AI films, ads, 3D, micro dramas and songs "
+            "for clients in India and worldwide. Tell us your idea.",
             kind="textarea", section="Search & sharing",
             help="Shown under your name in Google, and on share cards in WhatsApp, Instagram, LinkedIn and X."),
     Setting("site_url", "Site address", "", kind="url", section="Search & sharing",
             help="e.g. https://jupirastudio.com. Used for share cards and the sitemap. Empty = the address the visitor used."),
     Setting("share_image", "Share card picture", "", section="Search & sharing",
-            help="A link to a wide picture (1200×630 works best). Copy a link from Files, or paste an https:// link. "
+            help="Empty = the Jupira logo card. A link to a wide picture (1200×630 works best). Copy a link from Files, or paste an https:// link. "
                  "Case studies use their own poster."),
     Setting("search_engines", "Let search engines list the site", "yes", kind="select", section="Search & sharing",
             options=(("yes", "Yes"), ("no", "No (hide from Google while you get ready)"))),
@@ -99,6 +100,28 @@ SETTINGS = [
             help="One email per line. Empty = the address set on the server (MAIL_ALERT_TO), or the contact email above."),
 ]
 SETTINGS_BY_KEY = {s.key: s for s in SETTINGS}
+
+
+# Search title and description of each category page (/reels/<category>). Without these, Google sees
+# six pages with the same words and lists only one of them.
+CATEGORY_SEO = {
+    "Songs": ("Song & Music Video Production",
+              "Songs and music videos made by Jupira Studio in Bangalore, India, for artists and creators worldwide."),
+    "Micro Dramas": ("Micro Drama Production",
+                     "Short micro dramas by Jupira Studio in Bangalore: story, storyboard and final video, "
+                     "for channels and brands in India and worldwide."),
+    "Ads": ("Ad Film & Video Ad Production",
+            "Video ads by Jupira Studio in Bangalore, for brands and founders in India and worldwide. "
+            "Send your idea and budget in ₹ or $."),
+    "3D": ("3D Animation & 3D Video",
+           "3D videos and animation by Jupira Studio in Bangalore, India, for brands and creators worldwide."),
+    "AI Films": ("AI Film & AI Video Production",
+                 "AI films and AI videos by Jupira Studio in Bangalore, India, for clients worldwide. "
+                 "From your idea to the final video in five steps."),
+    "Others": ("Trailers, Intros & More", "Trailers, channel intros and other videos made by Jupira Studio in Bangalore, India."),
+}
+REELS_SEO = ("Our Work: AI Films, Ads, 3D & Songs",
+             "Watch songs, micro dramas, ads, 3D and AI films made by Jupira Studio in Bangalore, India.")
 
 
 def load_settings():
