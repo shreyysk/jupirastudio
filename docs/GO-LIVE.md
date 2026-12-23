@@ -34,7 +34,7 @@ Never put the key in a file, a chat or this repository. It lasts a year; when it
 
 ## Updating the code
 
-Merging to `main` updates the public pages, not the server. For the server: Render › `jupira-api` › **Manual Deploy** › **Deploy latest commit**. Database updates run by themselves when it starts. Don't deploy during a video upload, because the restart cuts it off.
+Merging to `main` updates the server by itself: Render's Auto-Deploy is on, through its GitHub app. Changes to only `site/`, `docs/` or `tests/` don't restart it. If a deploy didn't start: Render › `jupira-api` › **Manual Deploy** › **Deploy latest commit**. The public pages follow when you press **Publish** in the admin. Database updates run by themselves when it starts. Don't merge or deploy during a video upload, because the restart cuts it off.
 
 ## Email
 
@@ -68,7 +68,9 @@ Merging to `main` updates the public pages, not the server. For the server: Rend
    | `S3_PUBLIC_URL` | `https://media.jupirastudio.in` |
    | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | from the R2 token |
    | `RESEND_API_KEY` | from Resend |
+   | `MAIL_FROM` | the address alerts and reset codes come from, on the domain added in Resend |
    | `MAIL_ALERT_TO` | who gets booking alerts |
+   | `ADMIN_SETUP` | `on` for now; step 5 turns it off |
    | `GITHUB_PUBLISH_KEY` | see [The GitHub key](#the-github-key) |
 
    Then add the custom domain `api.jupirastudio.in`.

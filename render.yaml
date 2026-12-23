@@ -1,5 +1,6 @@
 # Render blueprint: the Flask server (admin, booking form, stats) on the free plan.
 # Values marked "sync: false" are typed into Render's form, never committed.
+# Render re-applies every other value here on each sync, so anything changed in its dashboard must be "sync: false".
 services:
   - type: web
     name: jupira-api
@@ -28,8 +29,8 @@ services:
       - {key: S3_REGION, value: auto}
       - {key: S3_BUCKET, value: jupira-media}
       - {key: S3_PRIVATE_BUCKET, value: jupira-private}
-      - {key: MAIL_FROM, value: onboarding@resend.dev}
-      - {key: ADMIN_SETUP, value: "on"}
+      - {key: MAIL_FROM, sync: false}
+      - {key: ADMIN_SETUP, sync: false}
       - {key: ADMIN_URL_PREFIX, sync: false}
       - {key: ADMIN_EMAIL, sync: false}
       - {key: DATABASE_URL, sync: false}
