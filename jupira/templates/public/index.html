@@ -132,10 +132,18 @@
   </div></div>
   {%- if reviews %}
   <div class="wrap">
-    <div class="reviews">
+    <div class="reviews" id="reviews">
+      {%- if reviews|length > 1 %}
+      <p class="rhint">Tap a moon to hear from a client</p>
+      {%- endif %}
+      <div class="rsky"><i class="ring"></i><img class="rjup" src="{{ asset('img/book-jupiter.svg') }}" alt="" width="200" height="200" draggable="false"><i class="ring near"></i>
+        <div class="rnav" hidden><button type="button" data-go="-1" aria-label="Previous review">←</button><button type="button" data-go="1" aria-label="Next review">→</button></div>
+      </div>
+      <div class="rwords">
       {%- for r in reviews %}
-      <div class="rv rv-up"{% if loop.index0 %} style="transition-delay:{{ ((loop.index0 % 3) * 0.12)|round(2) }}s"{% endif %}><div class="q">“</div><p class="t">{{ r.quote }}</p><div class="by">{% set av = image_url(r.avatar_url, r.avatar_key, 160) %}{% if av %}<img src="{{ av }}" alt="" width="42" height="42" loading="lazy" decoding="async" style="width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none">{% else %}<i></i>{% endif %}<p><b style="color:var(--text)">{{ r.author }}</b><br>{{ r.role }}</p></div></div>
+      <div class="rv rv-up"{% if loop.index0 %} style="transition-delay:{{ ((loop.index0 % 3) * 0.12)|round(2) }}s"{% endif %}><div class="q">“</div><p class="t{{ ' long' if r.quote|length > 260 }}">{{ r.quote }}</p><div class="by">{% set av = image_url(r.avatar_url, r.avatar_key, 160) %}{% if av %}<img src="{{ av }}" alt="" width="42" height="42" loading="lazy" decoding="async" style="width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none">{% else %}<i></i>{% endif %}<p><b style="color:var(--text)">{{ r.author }}</b><br>{{ r.role }}</p></div></div>
       {%- endfor %}
+      </div>
     </div>
   </div>
   {%- endif %}
@@ -229,5 +237,6 @@
 <script src="{{ asset('js/player.js') }}"></script>
 <script src="{{ asset('js/site.js') }}"></script>
 <script src="{{ asset('js/book.js') }}"></script>
+<script src="{{ asset('js/reviews.js') }}"></script>
 </body>
 </html>
