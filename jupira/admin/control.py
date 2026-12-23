@@ -103,6 +103,16 @@ def publish_now():
     return redirect(_safe_next(url_for("admin.versions")))
 
 
+@bp.post("/update-public-site")
+@admin_required
+def update_public_site():
+    """Copy the live version to the public site again: a new release changes its look without changing the content."""
+    _check_csrf()
+    started, told = start_site_update()
+    flash(told, "ok" if started else "error")
+    return redirect(_safe_next(url_for("admin.dashboard")))
+
+
 @bp.get("/versions")
 @admin_required
 def versions():
