@@ -3,7 +3,7 @@
 {%- set palettes = [["#5A4E3F","#25221E","#C8A97E"],["#5F6B55","#262A22","#8C9A80"],["#7A5443","#2B201B","#B5785A"],
   ["#66615A","#232120","#ECE6DA"],["#45524C","#1C211E","#8C9A80"],["#7A6A4F","#2A251E","#C8A97E"]] %}
 {%- set cat_icons = {"Songs":"i-song","Micro Dramas":"i-drama","Ads":"i-ad","3D":"i-3d","AI Films":"i-ai","Others":"i-more"} %}
-<div id="intro"><div class="glow2"></div><div id="ilogo" class="logo"><span class="ring"></span><span class="wm">JUPIRA<small>STUDIO</small></span></div></div>
+<div id="intro" aria-hidden="true"{% if page_data.preview %} data-skip{% endif %}><canvas class="sky"></canvas></div>
 <div class="skip" id="skip">Click to skip</div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -16,6 +16,8 @@
 </svg>
 
 {% include "public/_nav.html" %}
+{#- Runs here, not at the end, so the opening starts before the page below it is read. #}
+<script src="{{ asset('js/intro.js') }}"></script>
 <!-- HERO -->
 <header class="hero" id="top">
   <div class="glow"></div>

@@ -22,11 +22,11 @@ p{color:var(--muted);line-height:1.65}
 
 /* logo */
 .logo{display:flex;align-items:center;gap:12px}
-.ring{width:28px;height:28px;border:2px solid var(--sand);border-radius:50%;position:relative;flex:none}
-.ring:after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--sand);animation:pulse 3s ease-in-out infinite}
-@keyframes pulse{50%{inset:8px;opacity:.75}}
-.wm{font-family:"Inter";font-weight:700;letter-spacing:.32em;font-size:18px;line-height:1}
-.wm small{display:block;font-weight:500;letter-spacing:.62em;color:var(--sand);font-size:6.5px;margin-top:5px}
+.logo img{display:block;height:64px;width:auto}
+@media (max-width:900px){.logo img{height:54px}}
+.logo .on-light,html[data-theme=light] .logo .on-dark{display:none}
+html[data-theme=light] .logo .on-light{display:block}
+#nav .logo{margin:-12px 0}   /* the logo is taller than the bar's text, the bar keeps its height */
 
 /* nav */
 nav{position:fixed;top:0;left:0;right:0;z-index:50;transition:background .3s,border-color .3s,padding .3s;border-bottom:1px solid transparent;padding:22px 0}
@@ -50,23 +50,16 @@ nav .links a:not(.btn):hover{color:var(--text)}
 .fade-in{opacity:0;animation:fin 1s ease forwards}
 body:not(.ready) .fade-in,body:not(.ready) .hero h1 .w span{animation:none}
 body.intro{overflow:hidden}
-#nav .logo{transition:opacity .2s}
-body.intro #nav .logo{opacity:0}
+html:not([data-theme=light]):has(>body.intro){scrollbar-gutter:stable}   /* so nothing shifts when the scrollbar comes back */
+body.intro #nav .logo{visibility:hidden}
+body.intro.landed #nav .logo{visibility:visible}
 body.intro #nav .links{opacity:0}
+body.intro.ready #nav .links{opacity:1}
 #nav .links{transition:opacity .8s ease .2s}
-/* intro */
-#intro{position:fixed;inset:0;z-index:200;background:var(--bg);transition:background .9s ease}
-#intro.fly{background:rgba(20,20,19,0);pointer-events:none}
-#intro .glow2{position:absolute;left:50%;top:50%;width:700px;height:700px;margin:-350px 0 0 -350px;border-radius:50%;background:radial-gradient(circle,rgba(200,169,126,.16),transparent 60%);opacity:0;animation:fin 1.4s ease .3s forwards;transition:opacity .6s}
-#intro.fly .glow2{opacity:0!important;animation:none}
-#ilogo{position:fixed;transform-origin:0 0;transition:transform 1s cubic-bezier(.7,0,.2,1)}
-#ilogo .ring{transform:scale(0) rotate(-90deg);animation:ringIn .9s cubic-bezier(.2,1.4,.4,1) .3s forwards}
-@keyframes ringIn{to{transform:none}}
-#ilogo .wm>.l{display:inline-block;opacity:0;transform:translateY(60%);filter:blur(6px);animation:letIn .6s cubic-bezier(.2,.8,.2,1) forwards}
-@keyframes letIn{to{opacity:1;transform:none;filter:none}}
-#ilogo .wm small{opacity:0;letter-spacing:1.4em;animation:subIn 1s ease 1.3s forwards}
-@keyframes subIn{to{opacity:1;letter-spacing:.62em}}
-.skip{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase;z-index:201;opacity:0;animation:fin 1s ease 1s forwards}
+/* intro: drawn by js/intro.js */
+#intro{position:fixed;inset:0;z-index:200;overflow:hidden;cursor:pointer;background:#141413}
+#intro .sky{position:absolute;inset:0;width:100%;height:100%;display:block}
+.skip{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase;z-index:201;opacity:0;pointer-events:none}
 @keyframes fin{to{opacity:1}}
 .hero .sub{font-size:clamp(16px,1.6vw,20px);margin-top:26px}
 .hero .ctas{margin-top:34px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
@@ -367,7 +360,7 @@ nav.open .menu-btn i:last-child{transform:rotate(-45deg)}
 /* fingers: same look, bigger touch area, no zoom when typing, no stuck hover effects */
 @media (pointer:coarse){
   .logo,.chip,.btn.sm,.ic,.cur button,.fbot a,.back,.case-link,.theme-btn,.skip{position:relative}
-  #ilogo,.skip{position:fixed}
+  .skip{position:fixed}
   .case-link{position:absolute}
   .logo:after,.chip:after,.btn.sm:after,.ic:after,.cur button:after,.fbot .l a:after,.back:after,.case-link:after,.theme-btn:after,.skip:after,.tile .x:after{content:"";position:absolute;inset:-4px}
   .cur button:after{inset:-11px 0}
@@ -404,7 +397,6 @@ nav.open .menu-btn i:last-child{transform:rotate(-45deg)}
 /* light mode */
 html[data-theme=light]{--bg:#F4EFE6;--s1:#ECE5D8;--s2:#E3DBCB;--s3:#D6CCB9;--line:#D2C8B5;--text:#1F1C18;--muted:#5C554A;--dim:#8B8375;--sand:#A8814D;--sage:#66755A;--clay:#9B5F42}
 html[data-theme=light] nav.scrolled{background:rgba(244,239,230,.88)}
-html[data-theme=light] #intro.fly{background:rgba(244,239,230,0)}
 html[data-theme=light] .dock{background:rgba(236,229,216,.92)}
 html[data-theme=light] .btn{color:#fffaf1}
 html[data-theme=light] .btn.ghost{color:var(--sand)}
