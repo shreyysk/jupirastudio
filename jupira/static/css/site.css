@@ -451,6 +451,45 @@ html.jp-lock:has(:fullscreen){scrollbar-gutter:auto}
   .jp-name b{font-size:16px}
 }
 
+/* ---------- video planets (js/space.js) ---------- */
+.sp{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;margin:0;overflow:hidden;color:#ECE6DA;
+  background:radial-gradient(60% 55% at 78% 18%,#33261d 0,transparent 70%),radial-gradient(55% 60% at 12% 85%,#232820 0,transparent 70%),#100f0e;opacity:0;transition:opacity .35s;outline:0;
+  font-family:"DM Sans",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.sp::backdrop{background:none}
+.sp.on{opacity:1}
+.sp button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.sp-sky,.sp-world{position:absolute;inset:0;width:100%;height:100%}
+.sp-sky{pointer-events:none}
+.sp-world{overflow:hidden;isolation:isolate;z-index:0;touch-action:none;cursor:grab}
+.sp-world.held,.sp-world.held .sp-v{cursor:grabbing}
+.sp-v{position:absolute;left:0;top:0;display:block;text-align:left;will-change:transform;outline:0;touch-action:none}
+.sp-f{position:relative;display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#5A4E3F,#25221E);box-shadow:0 18px 50px rgba(0,0,0,.5);transition:box-shadow .3s}
+.sp-f video{width:100%;height:100%;display:block;object-fit:cover;pointer-events:none}
+.sp-f i{position:absolute;z-index:1;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:rgba(20,20,19,.62);display:grid;place-items:center;opacity:0;scale:.8;transition:opacity .25s,scale .25s}
+.sp-f i:after{content:"";border-left:15px solid #ECE6DA;border-top:9px solid transparent;border-bottom:9px solid transparent;margin-left:4px}
+.sp-n{position:absolute;left:0;right:0;top:100%;padding-top:9px;font-size:15px;line-height:1.25;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 8px #100f0e}
+.sp-v.hot .sp-f,.sp-v:focus-visible .sp-f{box-shadow:0 0 0 2px #C8A97E,0 24px 70px rgba(0,0,0,.6)}
+.sp-v.hot .sp-f i{opacity:1;scale:1}
+.sp-f:before{content:"";position:absolute;z-index:1;inset:0;border-radius:50%;box-shadow:inset -.12em -.14em .36em rgba(8,7,6,.85),inset .05em .06em .16em rgba(255,240,214,.4);font-size:var(--d)}
+.sp-n{text-align:center;left:-20px;right:-20px}
+.sp-many .sp-n{display:none}
+.sp-ring{position:absolute;left:-22%;top:-22%;width:144%;height:144%;pointer-events:none;overflow:visible;transform:rotate(-18deg)}
+.sp-ring path{fill:none;stroke:#C8A97E;stroke-width:3.4}
+.sp-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:14px;padding:22px 28px 40px;background:linear-gradient(rgba(16,15,14,.8),transparent);pointer-events:none;z-index:2}
+.sp-top h2{font:700 clamp(28px,3.4vw,44px)/1.05 Inter,sans-serif;letter-spacing:-.03em;text-transform:lowercase;margin:0}
+.sp-top h2 b{color:#C8A97E;font-weight:inherit}
+.sp-top p{margin:0 auto 0 0;font-size:15px;line-height:1.3;color:#BDB5A5;padding-top:.5em}
+.sp .sp-x{pointer-events:auto;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:rgba(40,38,35,.85);transition:background .25s,color .25s}
+.sp .sp-x:hover{background:#C8A97E;color:#1a1814}
+.sp-x svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.sp .sp-x:focus-visible{outline:2px solid #C8A97E;outline-offset:3px}
+.sp-hint{position:absolute;left:16px;right:16px;bottom:var(--sp-foot,26px);margin:0;text-align:center;font-size:15px;line-height:1.35;color:#BDB5A5;pointer-events:none;transition:opacity .8s;z-index:2}
+.sp:after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--sp-foot,26px) + 70px);background:linear-gradient(transparent,rgba(16,15,14,.85) 60%);pointer-events:none;z-index:1}
+.sp-hint.gone{opacity:0}
+@media (max-width:700px){.sp-top{padding:14px 16px 34px}.sp-n{font-size:13px;padding-top:6px}.sp-hint{font-size:14px}.sp-f i{display:none}}
+@media (prefers-reduced-motion:reduce){.sp,.sp *{transition:none!important}}
+
+
 /* ---------- client reviews: moons round Jupiter (js/reviews.js) ---------- */
 .reviews.live{--moon:radial-gradient(circle at 35% 30%,#fffaf0,#ECE6DA 45%,#b9ac97);touch-action:pan-y}
 .rsky{position:relative;height:300px;max-width:860px;margin:0 auto;user-select:none;-webkit-user-select:none}

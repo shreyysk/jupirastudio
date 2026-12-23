@@ -262,15 +262,18 @@ function startPlay(id,tile){
 /* the full film opens in the popup (player.js); the wall waits behind it */
 let filmOpen=false;
 function openFilm(id,tile){
-  const v=VIDEOS[id], loop=tile.querySelector('video.loop');
-  mode='play'; filmOpen=true; setActiveIcon(v.cat);
-  grid.querySelectorAll('video.loop').forEach(l=>l.pause());
+  holdWall(VIDEOS[id].cat);
+  playFilm(VIDEOS[id],tile,tile.querySelector('video.loop'),freeWall);
+}
+function playFilm(v,el,loop,done){
   if(window.jtrack) jtrack('play', v.title);
   jplayer.open({src:v.src,title:v.title,cat:[v.cat,v.client].filter(Boolean).join(' · '),poster:loop?loop.poster:'',page:v.page,pageLabel:DATA.caseLabel,
-    tall:!!loop&&loop.videoHeight>loop.videoWidth},tile,()=>{
-    filmOpen=false; stopPlay();
-    grid.querySelectorAll('video.loop').forEach(l=>{if(vio){vio.unobserve(l);vio.observe(l)}});   // the loops near the screen play again
-  });
+    tall:!!loop&&loop.videoHeight>loop.videoWidth},el,done);
+}
+function holdWall(cat){ mode='play'; filmOpen=true; setActiveIcon(cat); grid.querySelectorAll('video.loop').forEach(l=>l.pause()); }
+function freeWall(){
+  filmOpen=false; stopPlay();
+  grid.querySelectorAll('video.loop').forEach(l=>{if(vio){vio.unobserve(l);vio.observe(l)}});   // the loops near the screen play again
 }
 function stopPlay(silent){
   if(timer)cancelAnimationFrame(timer);
@@ -334,6 +337,12 @@ const catIdx={};
 document.querySelectorAll('#dock .ic').forEach(b=>b.addEventListener('click',()=>{
   const cat=b.dataset.cat, list=VIDEOS.map((v,i)=>v.cat===cat?i:-1).filter(i=>i>=0);
   if(!list.length)return;
+  const films=list.map(i=>VIDEOS[i]).filter(v=>v.src);
+  if(films.length>1){                       // many films of this type: show them all as planets (space.js)
+    stopPlay(true); holdWall(cat);
+    jspace.open({cat,items:films,pick:(i,el,done)=>playFilm(films[i],el,el,done)},b,freeWall);
+    return;
+  }
   catIdx[cat]=catIdx[cat]===undefined?0:(catIdx[cat]+1)%list.length;
   goTo(list[catIdx[cat]]);
 }));

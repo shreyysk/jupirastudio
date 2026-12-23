@@ -168,6 +168,8 @@ def home_context(snap, preview=False):
         "videos": [
             {"title": w["title"], "client": w["client_name"], "cat": w["category"],
              "src": media_url(w.get("video_url"), w.get("video_key")),
+             "loop": media_url(w.get("preview_url"), w.get("preview_key")),
+             "poster": image_url(w.get("poster_url"), w.get("poster_key"), 480),
              "page": None if preview else case_link(w)}
             for w in works
         ],
