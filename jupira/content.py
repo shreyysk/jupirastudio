@@ -33,12 +33,11 @@ SETTINGS = [
     Setting("work_hint", "Hint under the video grid", "Drag the videos · Tap a category to watch our work", section="Hero"),
     Setting("placeholder_seconds", "Seconds a video without a file 'plays'", "7", kind="number", section="Hero"),
     # About
-    Setting("about_eyebrow", "Eyebrow", "About Jupira", section="About"),
-    Setting("about_title", "Title", "Named after the\nbiggest planet.", kind="textarea", section="About"),
-    Setting("about_text", "Quote", "Jupira comes from *Jupiter*, the biggest planet in the sky. Like it, our ideas have no limits. "
-            "Tell us your story, concept or idea. *We'll make it.*", kind="textarea", section="About"),
-    Setting("about_pills", "Pills (one per line)", "Any story\nAny concept\nAny idea", kind="lines", section="About"),
-    Setting("about_drag_hint", "Hint under Jupiter", "Spin Jupiter ↔ · Move the moon to move the light", section="About"),
+    Setting("about_eyebrow", "Eyebrow", "Our name", section="About"),
+    Setting("about_title", "Title", "No idea is\ntoo big.", kind="textarea", section="About"),
+    Setting("about_text", "Text", "We are named after *Jupiter*, the largest planet in the solar system. Dream as big as you like. "
+            "Tell us what you see, and *we'll make it.*", kind="textarea", section="About"),
+    Setting("about_drag_hint", "Hint under Jupiter", "Spin the planet. Move the moons.", section="About"),
     # Process
     Setting("process_eyebrow", "Eyebrow", "How we work", section="Process"),
     Setting("process_title", "Title", "From your idea to\nyour final video.", kind="textarea", section="Process"),

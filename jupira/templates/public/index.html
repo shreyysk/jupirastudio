@@ -88,15 +88,25 @@
       <a class="moon{{ ' lit' if loop.first }}" href="{{ f.url }}" target="_blank" rel="noopener" draggable="false" aria-label="{{ f.name }} on {{ f.site }}"><span>{{ f.name }}<em> on {{ f.site }}</em><i>↗</i></span></a>
       {%- endfor %}
       {%- set hint_parts = s.about_drag_hint.split("↔", 1) %}
-      <div class="drag-hint" id="dragHint">{{ hint_parts[0] }}{% if hint_parts|length > 1 %}<span>↔</span>{{ hint_parts[1] }}{% endif %}</div>
-      <div class="moon-hint">Click a moon to land on its founder’s page</div>
+      <div class="hints">
+        <div class="drag-hint" id="dragHint">{{ hint_parts[0] }}{% if hint_parts|length > 1 %}<span>↔</span>{{ hint_parts[1] }}{% endif %}</div>
+        <div>Each moon opens a founder’s page.</div>
+      </div>
     </div>
     <div class="rv-up">
       <div class="eyebrow">{{ s.about_eyebrow }}</div>
-      <h2 style="margin-top:16px">{{ s.about_title|rich }}</h2>
-      <blockquote>{{ s.about_text|rich }}</blockquote>
-      <div class="pills">{% for p in lines(s.about_pills) %}<span class="pill">{{ p }}</span>{% endfor %}</div>
-      {{ founder_links("Earth has one moon. Jupira has two.") }}
+      {%- set title = s.about_title.strip() %}
+      <h2>{{ title.removesuffix(".")|rich }}{% if title.endswith(".") %}<em class="hl">.</em>{% endif %}</h2>
+      <p class="txt">{{ s.about_text|rich }}</p>
+      <a href="{{ book_href }}" class="btn">Start your project →</a>
+      <div class="who">
+        <p>Earth has one moon. Jupira has two.</p>
+        <div>
+          {%- for f in founders %}
+          <a href="{{ f.url }}" target="_blank" rel="noopener"{% if loop.first %} class="on"{% endif %}><img src="{{ asset('img/moon.svg') }}" width="44" height="44" alt=""><b>{{ f.name }}</b><i aria-hidden="true">↗</i><small>{{ f.invite }}</small></a>
+          {%- endfor %}
+        </div>
+      </div>
     </div>
   </div>
 </section>

@@ -7,7 +7,7 @@ def test_homepage_shows_design_content(client):
     resp = client.get("/")
     assert resp.status_code == 200
     html = resp.get_data(as_text=True)
-    for text in ["Monsoon Letters", "Surili Didi", "Named after the", "From your idea to", "Storyboard",
+    for text in ["Monsoon Letters", "Surili Didi", "No idea is", "Earth has one moon", "From your idea to", "Storyboard",
                  "Book your project", "hello@jupirastudio.com", "Micro Dramas"]:
         assert text in html
     assert 'class="accent"' in html  # "show it." highlighted

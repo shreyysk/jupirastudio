@@ -15,7 +15,8 @@ if (!DATA.preview) try { localStorage.setItem('jupira-seen', '1'); } catch (e) {
 (function(){
   if(!document.getElementById('jup'))return;
   const cv=document.getElementById('jup'), box=document.getElementById('planet'), 
-        pbox=box.parentElement, moons=[...pbox.querySelectorAll('.moon')], orbit=pbox.querySelector('.orbit'), hint=document.getElementById('dragHint');
+        pbox=box.parentElement, moons=[...pbox.querySelectorAll('.moon')], orbit=pbox.querySelector('.orbit'), hint=document.getElementById('dragHint'),
+        links=[...document.querySelectorAll('#about .who a')];   // the founders' links beside the planet, in the same order as their moons
   const ctx=cv.getContext('2d');
   // ---- texture (equirectangular): the clouds, and the studio's name as city lights that glow on the dark side ----
   const TW=TOUCH&&box.clientWidth<300?1024:2048, TH=TW/2, U=TW/2048;     // U: the sizes below are for a 2048 px wide map
@@ -65,7 +66,7 @@ if (!DATA.preview) try { localStorage.setItem('jupira-seen', '1'); } catch (e) {
     // the name needs the logo's font, but a slow font must not keep the planet away
     if(document.fonts)await Promise.race([Promise.all(['700 100px Inter','600 40px Inter'].map(f=>document.fonts.load(f))).catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);
     const sky=await clouds(), g=layer(); g.imageSmoothingQuality='high'; g.drawImage(sky,0,0,2048,1024);
-    g.globalAlpha=.34; word(g,'#5b2f1d');                                  // by day the name is only a faint trace
+    g.save(); g.shadowColor='rgba(48,20,8,.9)'; g.shadowBlur=16*U; g.globalAlpha=.9; word(g,'#fff3dc'); g.restore();   // by day the name is written in pale cloud
     await breathe(); const m=layer(); word(m,'#fff'); const inside=m.getImageData(0,0,TW,TH).data;
     await breathe(); const l=layer(), rnd=random(11), dot=(x,y,a,r)=>{l.globalAlpha=a;l.beginPath();l.arc(x,y,r,0,7);l.fill();};
     const tiny=document.createElement('canvas'); tiny.width=128; tiny.height=64;    // drawn tiny and stretched: a soft glow around the letters
@@ -117,7 +118,7 @@ if (!DATA.preview) try { localStorage.setItem('jupira-seen', '1'); } catch (e) {
   function orbitR(){return orbit.clientWidth/2}
   function placeMoon(){const r=orbitR();moons.forEach((el,i)=>{const x=Math.cos(phi+i*Math.PI), y=Math.sin(phi+i*Math.PI);
     el.style.transform=`translate(${x*r}px,${y*r}px)`; el.style.setProperty('--in',x*-16+'px'); el.classList.toggle('low',y>0);});}
-  function lightFrom(i){lead=i;moons.forEach((el,k)=>el.classList.toggle('lit',k===i));}
+  function lightFrom(i){lead=i;[moons,links].forEach((set,j)=>set.forEach((el,k)=>el.classList.toggle(j?'on':'lit',k===i)));}
   function light(){const a=phi+lightOff, L=[Math.cos(a),Math.sin(a),.45],l=Math.hypot(...L);return [L[0]/l,L[1]/l,L[2]/l];}
   // ---- draw ----
   function draw(){
@@ -217,6 +218,7 @@ if (!DATA.preview) try { localStorage.setItem('jupira-seen', '1'); } catch (e) {
       if(Math.abs(omega)<1e-4)omega=MBASE; omega=Math.max(-.15,Math.min(.15,omega));};
     moon.addEventListener('pointerup',endM); moon.addEventListener('pointercancel',endM);
   });
+  links.forEach((a,i)=>['pointerenter','focus'].forEach(ev=>a.addEventListener(ev,()=>{if(!mDrag)lightFrom(i)})));   // pointing at a founder's link lights that moon
   placeMoon();
   addEventListener('resize',()=>{ placeMoon(); if(N&&box.clientWidth!==box0)setup(); });
 })();
