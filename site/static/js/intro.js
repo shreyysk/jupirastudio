@@ -5,16 +5,35 @@
    2.25s it touches down, the letters give a little and the dot of the "i" floats up
    2.5s  STUDIO opens out, then light passes over the name
    3.35s the whole logo moves to the corner and the website appears
-   It plays once per visit. A click, a scroll or Escape hurries it along. */
+   Every visit starts here: whoever arrives on another page (from Google, a link, a typed address) or refreshes it is
+   taken to the homepage, and the opening plays. Not when moving between our own pages. A click, a scroll or Escape hurries it along. */
 (function () {
   "use strict";
   const $ = s => document.querySelector(s), body = document.body, intro = $('#intro'), skip = $('#skip');
   if (!intro) return;
-  const seen = () => { try { return !!sessionStorage.getItem('jupira-opening'); } catch (e) { return false; } };
-  // straight to the page: admin preview, already played, or a link to a section
-  if (intro.hasAttribute('data-skip') || seen() || location.hash.length > 1) {
+  const entry = performance.getEntriesByType('navigation')[0], how = entry ? entry.type : 'navigate', refreshed = how === 'reload';
+  const fromUs = document.referrer.startsWith(location.origin + '/'), isHome = location.pathname === '/';
+  // left by the page that sent the visitor here, because by then the visit looks like it comes from one of our pages
+  let sent = false;
+  try { sent = isHome && !!sessionStorage.getItem('jupira-start'); sessionStorage.removeItem('jupira-start'); } catch (e) {}
+  // straight to the page: admin preview, coming from another of our pages, the back button, or a link to a section
+  if (intro.hasAttribute('data-skip') || !refreshed && !sent && (fromUs || how === 'back_forward' || isHome && location.hash.length > 1)) {
     body.classList.remove('intro'); body.classList.add('ready'); intro.remove(); skip.remove(); return;
   }
+  if (!isHome) { // the dark cover stays up; js/track.js first notes where the visitor came from
+    addEventListener('DOMContentLoaded', () => {
+      try { sessionStorage.setItem('jupira-start', '1'); } catch (e) {}
+      location.replace('/');
+    });
+    return;
+  }
+  // a refresh begins at the top again, not where the visitor was
+  if (refreshed) {
+    history.scrollRestoration = 'manual';
+    if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+  }
+  // held there while the opening covers the page, because the browser scrolls back at a moment of its own
+  const toTop = () => { if (scrollY) scrollTo({ top: 0, behavior: 'instant' }); };
 
   // the approved logo (img/logo-dark.svg) as shapes
   const LOGO = {
@@ -322,6 +341,7 @@
   function finish() {
     is('ready', true); is('landed', false); is('intro', false);
     intro.remove(); skip.remove();
+    if (refreshed) history.scrollRestoration = 'auto';
     removeEventListener('wheel', skipNow); removeEventListener('touchmove', skipNow); removeEventListener('keydown', onKey); removeEventListener('resize', layout);
     for (const c of [canvas, part, layer, blur, grain]) c.width = c.height = 0;   // hand the memory back
   }
@@ -332,6 +352,7 @@
     hurry += ((hurry && now < FLY ? 7 : hurry ? 1.4 : 0) - hurry) * Math.min(1, dt / 90);
     now += dt * Math.max(1, hurry);
     if (now >= END) return finish();
+    if (refreshed && now < FLY) toTop();
     is('ready', now >= SITE); is('landed', now >= LANDED);
     intro.style.pointerEvents = now >= FLY ? 'none' : '';
     try { paint(now); } catch (e) { return finish(); }   // never leave a visitor behind a stuck opening
@@ -343,6 +364,5 @@
   addEventListener('touchmove', skipNow, { passive: true });
   addEventListener('keydown', onKey);
   addEventListener('resize', layout);
-  try { sessionStorage.setItem('jupira-opening', '1'); } catch (e) {}
   try { layout(); paint(0); intro.style.background = 'none'; requestAnimationFrame(frame); } catch (e) { finish(); }
 })();
