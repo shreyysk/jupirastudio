@@ -5,17 +5,27 @@
    2.25s it touches down, the letters give a little and the dot of the "i" floats up
    2.5s  STUDIO opens out, then light passes over the name
    3.35s the whole logo moves to the corner and the website appears
-   It plays whenever someone arrives (from Google, a link, a typed address) and on every refresh, on every page.
-   Not when moving between our own pages. A click, a scroll or Escape hurries it along. */
+   Every visit starts here: whoever arrives on another page (from Google, a link, a typed address) or refreshes it is
+   taken to the homepage, and the opening plays. Not when moving between our own pages. A click, a scroll or Escape hurries it along. */
 (function () {
   "use strict";
   const $ = s => document.querySelector(s), body = document.body, intro = $('#intro'), skip = $('#skip');
   if (!intro) return;
   const entry = performance.getEntriesByType('navigation')[0], how = entry ? entry.type : 'navigate', refreshed = how === 'reload';
-  const fromUs = document.referrer.startsWith(location.origin + '/');
+  const fromUs = document.referrer.startsWith(location.origin + '/'), isHome = location.pathname === '/';
+  // left by the page that sent the visitor here, because by then the visit looks like it comes from one of our pages
+  let sent = false;
+  try { sent = isHome && !!sessionStorage.getItem('jupira-start'); sessionStorage.removeItem('jupira-start'); } catch (e) {}
   // straight to the page: admin preview, coming from another of our pages, the back button, or a link to a section
-  if (intro.hasAttribute('data-skip') || !refreshed && (fromUs || how === 'back_forward' || location.hash.length > 1)) {
+  if (intro.hasAttribute('data-skip') || !refreshed && !sent && (fromUs || how === 'back_forward' || isHome && location.hash.length > 1)) {
     body.classList.remove('intro'); body.classList.add('ready'); intro.remove(); skip.remove(); return;
+  }
+  if (!isHome) { // the dark cover stays up; js/track.js first notes where the visitor came from
+    addEventListener('DOMContentLoaded', () => {
+      try { sessionStorage.setItem('jupira-start', '1'); } catch (e) {}
+      location.replace('/');
+    });
+    return;
   }
   // a refresh begins at the top again, not where the visitor was
   if (refreshed) {
@@ -23,7 +33,7 @@
     if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
   }
   // held there while the opening covers the page, because the browser scrolls back at a moment of its own
-  const toTop = () => { for (const el of [document.scrollingElement, $('#reels')]) if (el && el.scrollTop) el.scrollTo({ top: 0, behavior: 'instant' }); };
+  const toTop = () => { if (scrollY) scrollTo({ top: 0, behavior: 'instant' }); };
 
   // the approved logo (img/logo-dark.svg) as shapes
   const LOGO = {
