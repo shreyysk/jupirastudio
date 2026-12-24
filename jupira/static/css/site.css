@@ -132,16 +132,17 @@ body.intro.ready #nav .links{opacity:1}
 
 /* about */
 #about{padding:150px 0 130px}
-.about{display:grid;grid-template-columns:1fr 1.1fr;gap:90px;align-items:center}
-.planet-box{user-select:none;-webkit-user-select:none;position:relative;--orbit:500px;height:calc(var(--orbit) + 22px);margin-bottom:96px;display:flex;align-items:center;justify-content:center}   /* room for the whole orbit, the two hints go below it */
-.planet{width:360px;height:360px;border-radius:50%;position:relative;z-index:2;cursor:grab;touch-action:none}
+.about{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:clamp(40px,5vw,76px);align-items:center}
+.planet-box{user-select:none;-webkit-user-select:none;position:relative;--orbit:min(47vw,620px);height:calc(var(--orbit) + 22px);margin-bottom:104px;display:flex;align-items:center;justify-content:center}   /* room for the whole orbit, the two hints go below it */
+.planet{width:min(36vw,478px);height:min(36vw,478px);border-radius:50%;position:relative;z-index:2;cursor:grab;touch-action:none}
 .planet:before{content:"";position:absolute;inset:-34%;z-index:-1;border-radius:50%;pointer-events:none;opacity:.8;transition:opacity .4s;transform:translate(var(--gx,0),var(--gy,0));
   background:radial-gradient(closest-side,rgba(200,169,126,.2) 55%,rgba(200,169,126,.07) 76%,transparent)}   /* the glow behind */
 .planet:hover:before{opacity:1}
 .planet.drag{cursor:grabbing}
 .planet canvas{width:100%;height:100%;display:block;border-radius:50%}
-.drag-hint{position:absolute;top:calc(100% + 40px);left:50%;transform:translateX(-50%);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);display:flex;gap:10px;align-items:center;white-space:nowrap;transition:opacity .5s}
-.drag-hint span{color:var(--sand);animation:nudge 1.6s ease-in-out infinite}
+.hints{position:absolute;top:calc(100% + 42px);left:0;right:0;text-align:center;font-size:15px;line-height:1.5;color:var(--muted);text-wrap:balance}
+.drag-hint{color:var(--soft);margin-bottom:3px;transition:opacity .5s}
+.drag-hint span{display:inline-block;color:var(--sand);animation:nudge 1.6s ease-in-out infinite}
 @keyframes nudge{50%{transform:translateX(5px)}}
 .orbit{position:absolute;width:var(--orbit);height:var(--orbit);pointer-events:none;border:1px dashed rgba(200,169,126,.22);border-radius:50%}
 .moon{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;z-index:4;cursor:grab;touch-action:none;
@@ -151,7 +152,6 @@ a.moon:not(.lit){background:radial-gradient(circle at 35% 35%,#e9dfcd,#cbbfa9 45
 .moon span{position:absolute;left:50%;bottom:30px;transform:translateX(calc(-50% + var(--in,0px)))}
 .moon.low span{bottom:auto;top:30px}
 .moon:focus-visible{outline:2px solid var(--sand);outline-offset:5px}
-.moon-hint{position:absolute;top:calc(100% + 64px);left:0;right:0;text-align:center;font-size:14px;color:var(--muted)}
 /* a founder's name on a moon: the arrow says it opens, pointing at it says where */
 .moon span,.jmoon span{white-space:nowrap;font-size:14px;font-weight:500;line-height:1;padding:5px 9px;border-radius:20px;color:var(--muted);transition:background .3s,color .3s}
 .moon span i,.jmoon span i{font-style:normal;color:var(--sand);margin-left:4px}
@@ -174,10 +174,25 @@ a.moon:not(.lit){background:radial-gradient(circle at 35% 35%,#e9dfcd,#cbbfa9 45
 .moon:hover,.moon.drag{box-shadow:0 0 30px 10px rgba(255,244,220,.6),0 0 90px 30px rgba(255,236,200,.22)}
 .moon.drag{cursor:grabbing}
 @keyframes rot{to{transform:rotate(360deg)}}
-.about blockquote{font-family:Inter,sans-serif;font-size:clamp(22px,2.4vw,30px);line-height:1.4;font-weight:500;color:var(--text);letter-spacing:-.01em;margin-top:26px}
-.about blockquote em{font-style:normal;color:var(--sand)}
 .pills{display:flex;gap:10px;flex-wrap:wrap;margin-top:34px}
 .pill{font-size:13px;padding:8px 16px;border-radius:40px;border:1px solid var(--line);color:var(--muted)}
+.about{--soft:color-mix(in srgb,var(--text) 82%,var(--bg))}
+.about h2{font-size:clamp(42px,5.3vw,72px);font-weight:800;letter-spacing:-.05em;line-height:.95;text-transform:lowercase;text-wrap:balance;margin-top:18px}
+.about .txt{font-size:19px;line-height:1.6;color:var(--soft);max-width:50ch;margin:24px 0 30px;text-wrap:pretty}
+.about .txt em{color:var(--text);font-weight:500}
+.about .moon span{font-size:15px;color:var(--text)}
+/* the founders' links: the one whose moon is the light shines too */
+.who{margin-top:44px}
+.who p{font-size:16px;color:var(--soft)}
+.who div{display:flex;flex-wrap:wrap;gap:18px 44px;margin-top:18px}
+.who a{display:grid;grid-template-columns:44px auto auto;column-gap:14px;align-items:center;padding:4px 0}
+.who img{grid-row:span 2;width:44px;height:44px;border-radius:50%;filter:brightness(.72);transition:transform .8s cubic-bezier(.2,.8,.2,1),filter .4s,box-shadow .4s}
+.who a.on img{filter:none;box-shadow:0 0 26px 5px rgba(255,240,210,.32)}
+.who b{font:700 clamp(26px,2.5vw,34px)/1.05 Inter,sans-serif;letter-spacing:-.04em;text-transform:lowercase}
+.who i{font-style:normal;font-size:20px;color:var(--sand);transition:transform .3s}
+.who small{grid-column:2/4;font-size:15px;color:var(--muted);transition:color .3s}
+.who a:hover img{transform:rotate(50deg)}.who a:hover i{transform:translate(3px,-3px)}.who a:hover small{color:var(--text)}
+.who a:focus-visible{outline:2px solid var(--sand);outline-offset:6px;border-radius:8px}
 
 /* process */
 #process{background:var(--s1);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:130px 0}
@@ -284,7 +299,7 @@ footer.has-jup{padding-bottom:0;overflow:hidden}
   .tile.playing{transform:scale(1.2)}
   .about{grid-template-columns:1fr;gap:50px}
   .planet-box{--orbit:340px}.planet{width:260px;height:260px}
-  .drag-hint{font-size:10px;letter-spacing:.08em}
+  .hints{top:calc(100% + 36px)}.about .txt{font-size:18px}
   .fbot{margin-top:70px}.fbot .logo{width:100%}.fbot .logo img{height:130px}
   .tl-line{left:27px;right:auto;top:28px;bottom:28px;width:3px;height:auto}
   .tl-fill{width:100%;height:calc(var(--p)*100%)}
@@ -354,8 +369,6 @@ nav.open .menu-btn i:last-child{transform:rotate(-45deg)}
 }
 /* small laptops and tablets on their side */
 @media (min-width:901px) and (max-width:1200px){
-  .about{gap:60px}
-  .planet{width:300px;height:300px}.planet-box{--orbit:410px}
   .steps{gap:10px}.step{padding:0 8px 22px}
   .rv{padding:26px}
 }
@@ -427,6 +440,8 @@ html[data-theme=light] .wa svg{stroke:#fffaf1}
 html[data-theme=light] .step.lit .c svg{stroke:#fffaf1}
 html[data-theme=light] .planet:before{background:radial-gradient(closest-side,rgba(168,129,77,.26) 55%,rgba(168,129,77,.09) 76%,transparent)}
 html[data-theme=light] .moon{box-shadow:0 0 18px 5px rgba(168,129,77,.35)}
+html[data-theme=light] .who img{filter:brightness(.86)}
+html[data-theme=light] .who a.on img{box-shadow:0 0 18px 5px rgba(168,129,77,.35)}
 html[data-theme=light] .star{background:var(--sand)}
 
 /* The animations are the studio's showpiece: they always play, also when a device is set to
