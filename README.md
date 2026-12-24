@@ -5,7 +5,7 @@
 The Jupira Studio portfolio site: songs, micro dramas, ads, 3D and AI films.
 
 - **Visitors** see the portfolio and can send a booking request. There is no public sign-in.
-- **Admins** sign in through a hidden URL with their username or email and a password, then edit works, clients, reviews, process steps, page text and booking requests.
+- **Admins** sign in through a hidden URL with their username or email and a password, then edit the work, reviews, page text and contact details, and read booking requests. The layout and look are fixed in the code.
 
 Built with Flask, SQLAlchemy, Alembic (Flask-Migrate) and Jinja. SQLite by default; switch to Postgres by setting `DATABASE_URL`.
 
@@ -48,33 +48,38 @@ flask run
 | `flask set-email NAME EMAIL` | Set the email an admin signs in with and gets reset codes at. |
 | `flask set-active NAME false` | Turn an admin account off (`true` turns it back on). |
 | `flask seed` | Fill empty tables with the sample content from the design. |
-| `flask sample-content` | Add labelled sample works, case studies, clients and reviews to the draft, to check the design (`--remove` takes them out). Also a button on the admin's Overview page. |
+| `flask sample-content` | Add labelled sample works, case studies, clients and reviews to the draft, to check the design (`--remove` takes them out). |
 | `flask admin-url` | Print the admin login path. |
 | `flask publish` | Publish the current draft (what the admin's Publish button does). |
 | `flask make-image-sizes` | Remake the small WebP copies of every uploaded image. |
-| `flask export-static --out site` | Write the published site as plain files for Netlify (see below). |
+| `flask export-static --out site` | Write the published site as plain files for a static host (see below). |
 | `flask test-email [TO]` | Send a test email with the MAIL_* settings. |
 | `flask check-config` | Show what is set up and what is still missing before going live. |
 | `flask prune-stats` | Delete visitor stats older than `ANALYTICS_KEEP_DAYS` (run it from cron). |
 
 ## What admins can change
 
-- **Works**: the videos in the moving grid. Title, client, category (one of the six dock buttons), length label, and three media slots: a short silent preview loop, the full video and a cover picture (thumbnail). For each slot you can upload a file, pick one already in Files, paste a link, or remove it. A work without videos shows the animated placeholder, like the design. For the cover you can also pick a frame from the video on the edit page. In the homepage grid the loop plays over the cover; leave the loop empty to show the cover there.
-- **Order**: drag rows by ⠿ (or use ↑ ↓) in Works, Clients, Reviews and Process. The order saves by itself and the site follows it. Works can be filtered by category and reordered inside that category without moving the others. New items can go at the start or the end.
-- **Show / hide**: click "shown" / "hidden" in a list to switch a work, client or review on or off without deleting it.
-- **Files**: upload many videos, images and documents at once. Each file is checked before it is sent (type, size, HEVC/ProRes, resolution, bitrate, sound in a loop) with a plain explanation, big photos are made smaller in the browser, and every upload shows progress, time left, cancel and try again. A meter shows how much free storage is used. "How to prepare videos and photos" is a guide with HandBrake presets and ffmpeg commands. You can also rename them, see where each one is used, copy its link, replace it with a new version everywhere at once, or delete it.
-- **Clients**: names and optional logo in the strip. The number of empty "Your name here" slots is a page-text setting.
-- **Reviews** (with optional photo) and **Process steps**.
-- **Page text**: every heading, paragraph, list, budget option, contact link and the page title. Write `*words*` to show them in the sand accent colour; a new line becomes a line break.
-- **Requests** (the leads inbox): everything sent through the booking form, with the files the visitor attached. Unread count in the menu, search, filters (unread, follow-up due, status), change status straight from the list, a follow-up date, private notes, one-click reply on WhatsApp or email with a greeting filled in, and a CSV download for spreadsheets. Where the visitor came from (Instagram, Google, a `?ref=` link) is saved with each request.
-- **Layout**: drag the homepage sections (Work, About, Process, Clients, Book) into any order, or hide one. The menu follows.
+- **Work**: the videos in the moving grid. Title, client, category (one of the six dock buttons), length label, and three media slots: a short silent preview loop, the full video and a cover picture (thumbnail). For each slot you can upload a file, pick one already in Files, paste a link, or remove it. A work without videos shows the animated placeholder, like the design. For the cover you can also pick a frame from the video on the edit page. In the homepage grid the loop plays over the cover; leave the loop empty to show the cover there.
+- **Order**: drag rows by ⠿ (or use ↑ ↓) in Work and Reviews. The order saves by itself and the site follows it. Works can be filtered by category and reordered inside that category without moving the others. New items can go at the start or the end.
+- **Show / hide**: click "shown" / "hidden" in a list to switch a work or review on or off without deleting it.
+- **Files** (a link on the Work page): upload many videos, images and documents at once. Each file is checked before it is sent (type, size, HEVC/ProRes, resolution, bitrate, sound in a loop) with a plain explanation, big photos are made smaller in the browser, and every upload shows progress, time left, cancel and try again. A meter shows how much free storage is used. "How to prepare videos and photos" is a guide with HandBrake presets and ffmpeg commands. You can also rename them, see where each one is used, copy its link, replace it with a new version everywhere at once, or delete it.
+- **Reviews**, with an optional photo.
+- **Page text**: every heading, paragraph, list and budget option, the process steps, the client names, and the title and description Google shows. A client name that is taken out is hidden, not deleted. Write `*words*` to show them in the sand accent colour; a new line becomes a line break.
+- **Contact**: email, WhatsApp, social links, and who gets the new-booking emails.
+- **Bookings** (the leads inbox): everything sent through the booking form, with the files the visitor attached. Unread count in the menu, search, filters (unread, follow-up due, status), change status straight from the list, a follow-up date, private notes, one-click reply on WhatsApp or email with a greeting filled in, and a CSV download for spreadsheets. Where the visitor came from (Instagram, Google, a `?ref=` link) is saved with each request.
 - **Draft and publish**: every change is a draft. "Preview" shows the draft site (desktop, tablet, phone sizes); "Publish" makes it live. Visitors only ever see the last published version.
-- **History**: every publish is saved. Look at an old version, publish it again, or copy it back into the draft.
-- **Backup**: download everything (content, requests, files) as one zip, and restore from one.
+- **History** (on your account page): every publish is saved. Look at an old version, publish it again, or copy it back into the draft.
+- **Backup** (on your account page): download everything (content, requests, files) as one zip, and restore from one.
 - **Case studies**: tick "has a case study" on a work to give it its own page (`/work/<slug>`) with summary, challenge, approach, result, credits and tags. While that work plays in the grid, a "See the full story" link appears. `/work/` lists all of them; `/reels` is a full-screen vertical reel of every work.
-- **Look**: dark (the original), light, or let visitors switch with a sun/moon button. Animations always play, also on devices set to "reduce motion".
-- **Search & sharing**: the page title, description, site address, share-card picture, whether Google may list the site, and who gets the new-request emails.
-- **Stats**: visitors per day, pages, where visitors came from, devices, most-played videos and how many visitors sent a request.
+
+## What is fixed in the code
+
+The admin only holds content. These are at the top of `jupira/content.py`, and a merge to `main` puts a change live:
+
+- `HOME_SECTIONS`: which homepage sections show, and their order. The menu follows.
+- `FIXED`: the colour mode (dark, light, or a switch for visitors), the "Reels" menu link, empty client places, the share-card picture, whether Google may list the site, and the Google and Bing ownership codes.
+
+They win over anything saved earlier in the database or in an older published version. Animations always play, also on devices set to "reduce motion".
 
 ## Security
 
@@ -124,15 +129,15 @@ Only these types are accepted, and the server decides the type, not the browser:
 
 ## Email alerts
 
-Set `MAIL_SERVER`, `MAIL_PORT`, `MAIL_SECURITY`, `MAIL_USERNAME`, `MAIL_PASSWORD` and `MAIL_FROM` (any SMTP provider). Every new booking request is then emailed to the people listed in the admin (Page text › Search & sharing), or `MAIL_ALERT_TO`, or the contact email. Mail goes out in the background, so visitors never wait, and a mail failure never loses a request. Use "Send a test email" on the account page (or `flask test-email`) to check the settings. With `MAIL_SERVER` empty, email is off and requests still arrive in the admin.
+Set `MAIL_SERVER`, `MAIL_PORT`, `MAIL_SECURITY`, `MAIL_USERNAME`, `MAIL_PASSWORD` and `MAIL_FROM` (any SMTP provider). Every new booking request is then emailed to the people listed in the admin (Contact), or `MAIL_ALERT_TO`, or the contact email. Mail goes out in the background, so visitors never wait, and a mail failure never loses a request. Use "Send a test email" on the account page (or `flask test-email`) to check the settings. With `MAIL_SERVER` empty, email is off and requests still arrive in the admin.
 
 ## Visitor stats
 
-Built in, so there is no Google Analytics and no cookie banner. Each public page view is counted on the server; video plays and case-study clicks come from a tiny beacon. No cookies and no IP addresses are stored: a visitor is a hash of the IP and browser with a secret that changes every day, so nobody can be followed across days. Bots, link previews and browsers that send Do Not Track / Global Privacy Control are skipped. Switch off with `ANALYTICS=off`; run `flask prune-stats` now and then to drop rows older than `ANALYTICS_KEEP_DAYS`.
+Built in, so there is no Google Analytics and no cookie banner. The counts are kept in the database (`page_views` and `site_events`); the admin has no page for them. Each public page view is counted on the server; video plays and case-study clicks come from a tiny beacon. No cookies and no IP addresses are stored: a visitor is a hash of the IP and browser with a secret that changes every day, so nobody can be followed across days. Bots, link previews and browsers that send Do Not Track / Global Privacy Control are skipped. Switch off with `ANALYTICS=off`; run `flask prune-stats` now and then to drop rows older than `ANALYTICS_KEEP_DAYS`.
 
 ## Search engines and sharing
 
-Every page has a canonical link, Open Graph and Twitter share cards, and JSON-LD (the studio and its website on the homepage, each case study as a creative work). Each category page (`/reels/ads` and so on) has its own search title and description, kept in `CATEGORY_SEO` in `jupira/content.py`; a category with no videos stays out of search until it has one. `/sitemap.xml` and `/robots.txt` are generated from the published site and never mention the admin path. Set the site address under Page text › Search & sharing (or `SITE_URL`) so share cards and the sitemap use the real domain.
+Every page has a canonical link, Open Graph and Twitter share cards, and JSON-LD (the studio and its website on the homepage, each case study as a creative work). Each category page (`/reels/ads` and so on) has its own search title and description, kept in `CATEGORY_SEO` in `jupira/content.py`; a category with no videos stays out of search until it has one. `/sitemap.xml` and `/robots.txt` are generated from the published site and never mention the admin path. Set the site address with `SITE_URL` so share cards and the sitemap use the real domain.
 
 ## Hosting the public site on Netlify
 
@@ -140,15 +145,13 @@ The public site can be served as plain files from Netlify, while this Flask app 
 
 1. Host the Flask app somewhere with a disk (for SQLite and uploads), e.g. `https://studio-api.example.com`. Set `SITE_URL=https://your-netlify-domain` and `PUBLIC_API_URL=https://studio-api.example.com` there.
 2. Edit in the admin and press **Publish**.
-3. Export the published site: run `flask export-static --out site` on the server (or download "Static site (.zip)" from Backup in the admin and unzip it into `site/`).
+3. Export the published site: run `flask export-static --out site` on the server.
 4. Commit the `site/` folder and push to GitHub.
 5. In Netlify, connect the GitHub repo with **Base directory** `site`, no build command. `site/netlify.toml` sets the publish folder and security headers. Netlify rebuilds on every push.
 
-On the static site the booking form posts to `PUBLIC_API_URL/book` (with CORS for your Netlify domain), visitor files go to the Flask server, and page views and video plays are sent there too, so Requests and Stats in the admin keep working. Videos and images are copied into `site/media/`; GitHub refuses files over 100 MB, so keep full videos under that or link them from a video host.
+On the static site the booking form posts to `PUBLIC_API_URL/book` (with CORS for your Netlify domain), visitor files go to the Flask server, and page views and video plays are sent there too, so Bookings in the admin and the visitor counts keep working. Videos and images are copied into `site/media/`; GitHub refuses files over 100 MB, so keep full videos under that or link them from a video host.
 
 **Vercel instead of Netlify:** import the repo, set **Root Directory** to `site`, and leave everything else as it is. `site/vercel.json` carries the same headers and the addresses without `.html`.
-
-You can also drag the zip onto Netlify's "Deploy manually" page; it then uses the `_headers` file in the zip.
 
 ## The free setup (Cloudflare + Render + Neon)
 

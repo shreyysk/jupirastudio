@@ -1,17 +1,12 @@
 """Ownership codes for Google and Bing, and the message to IndexNow after a publish."""
-from jupira.extensions import db
 
 
-def test_ownership_codes(app, client):
-    from jupira.content import save_setting
-    from jupira.site import publish
+def test_ownership_codes(client, monkeypatch):
+    from jupira.content import FIXED
     html = client.get("/").get_data(as_text=True)
     assert "google-site-verification" not in html and "msvalidate.01" not in html
-    with app.app_context():
-        save_setting("google_code", '<meta name="google-site-verification" content="abc_DEF-123456" />')
-        save_setting("bing_code", "0123456789ABCDEF")
-        db.session.commit()
-        publish("codes")
+    monkeypatch.setitem(FIXED, "google_code", '<meta name="google-site-verification" content="abc_DEF-123456" />')
+    monkeypatch.setitem(FIXED, "bing_code", "0123456789ABCDEF")
     html = client.get("/").get_data(as_text=True)
     assert '<meta name="google-site-verification" content="abc_DEF-123456">' in html
     assert '<meta name="msvalidate.01" content="0123456789ABCDEF">' in html

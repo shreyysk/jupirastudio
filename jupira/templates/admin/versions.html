@@ -1,6 +1,7 @@
 {% extends "admin/base.html" %}
 {% block title %}History{% endblock %}
 {% block content %}
+<p class="crumb"><a href="{{ url_for('admin.account') }}">← Your account</a></p>
 <h1>History</h1>
 <p class="muted">Every publish is saved here. <b>Preview</b> shows a version, <b>Make live</b> puts it back on the site right away (your draft stays as it is), and <b>Copy to draft</b> loads it into the editor so you can change it before publishing.</p>
 <section class="card flush">
@@ -30,4 +31,11 @@
 </table>
 {% else %}<p class="muted pad">Nothing published yet. Until you publish, visitors see the draft.</p>{% endif %}
 </section>
+{% if config.PUBLIC_API_URL %}
+<form method="post" action="{{ url_for('admin.update_public_site') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <p class="muted small">The public site normally follows by itself within a few minutes of a publish. If it did not, start it again:</p>
+  <button class="btn ghost sm">Update public site</button>
+</form>
+{% endif %}
 {% endblock %}

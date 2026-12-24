@@ -7,12 +7,12 @@ from email_validator import EmailNotValidError, validate_email
 from flask import Response, abort, current_app, jsonify, render_template, request, send_file, url_for
 
 from .. import analytics
-from ..content import CATEGORY_PAGE, CATEGORY_SEO, REELS_SEO, SETTINGS, lines
+from ..content import CATEGORY_PAGE, CATEGORY_SEO, HOME_SECTIONS, REELS_SEO, lines
 from ..extensions import csrf, db, limiter
 from ..mailer import notify_new_request
 from ..media import storage_status
 from ..models import CATEGORIES, BookingAttachment, BookingRequest, MediaFile
-from ..site import NAV_LABELS, clean_layout, live_snapshot, published_version
+from ..site import live_snapshot, published_version, site_settings
 from ..storage import INLINE_KINDS, UploadError, classify, get_storage, image_url, media_url, new_key
 from ..static_export import FAVICONS, ExportError, code_stamp, export_zip
 from ..text import headline_words, slugify
@@ -20,6 +20,7 @@ from . import bp
 
 VIDEO_TYPES = ["Song", "Micro Drama", "Ad", "3D", "AI Film", "Other"]
 CONTACT_OPTIONS = ["WhatsApp", "Email"]
+NAV_LABELS = {"work": "Work", "about": "About", "process": "Process", "clients": "Clients"}
 PALETTES = [["#5A4E3F", "#25221E", "#C8A97E"], ["#5F6B55", "#262A22", "#8C9A80"], ["#7A5443", "#2B201B", "#B5785A"],
             ["#66615A", "#232120", "#ECE6DA"], ["#45524C", "#1C211E", "#8C9A80"], ["#7A6A4F", "#2A251E", "#C8A97E"]]
 PALETTE_COUNT = len(PALETTES)
@@ -34,15 +35,14 @@ def _int(value, default):
 
 def site_context(snap, home="", preview=False):
     """What every public page needs: text, menu, contact links."""
-    s = {**{x.key: x.default for x in SETTINGS}, **snap["settings"]}  # older snapshots may miss new keys
-    layout = clean_layout(snap.get("layout", {}).get("order", []), snap.get("layout", {}).get("hidden", []))
+    s = site_settings(snap)
     wa = "".join(ch for ch in s["whatsapp_number"] if ch.isdigit())
     whatsapp_link = f"https://wa.me/{wa}" if wa else None
-    if "book" not in layout["hidden"]:
+    if "book" in HOME_SECTIONS:
         book_href = f"{home}#book"
     else:
         book_href = whatsapp_link or (f"mailto:{s['contact_email']}" if s.get("contact_email") else f"{home}#top")
-    return dict(s=s, lines=lines, layout=layout, nav_labels=NAV_LABELS, book_href=book_href, home=home,
+    return dict(s=s, lines=lines, sections=HOME_SECTIONS, nav_labels=NAV_LABELS, book_href=book_href, home=home,
                 whatsapp_link=whatsapp_link, preview=preview, seo=seo_context(s, preview),
                 static_export=is_static_export(), api_base=api_base(),
                 work_links=[(CATEGORY_PAGE[c][0], url_for("public.reels", cat_slug=slugify(c)),
@@ -65,11 +65,9 @@ def api_base():
 def allowed_origins():
     cfg = current_app.config
     out = set(cfg.get("BOOKING_ALLOWED_ORIGINS") or [])
-    for url in (cfg.get("SITE_URL"), live_snapshot()["settings"].get("site_url")):
-        if url:
-            parts = url.split("/")
-            if len(parts) >= 3:
-                out.add("/".join(parts[:3]))
+    parts = (cfg.get("SITE_URL") or "").split("/")
+    if len(parts) >= 3:
+        out.add("/".join(parts[:3]))
     return out
 
 
@@ -90,9 +88,9 @@ def cors(response):
     return response
 
 
-def site_base(s):
+def site_base():
     """The site's public address, without a trailing slash."""
-    return (s.get("site_url") or current_app.config.get("SITE_URL") or request.url_root).rstrip("/")
+    return (current_app.config.get("SITE_URL") or request.url_root).rstrip("/")
 
 
 def absolute(base, url):
@@ -111,7 +109,7 @@ def verify_code(text):
 
 
 def seo_context(s, preview=False):
-    base = site_base(s)
+    base = site_base()
     socials = [u for u in (s.get("youtube_url"), s.get("instagram_url"), s.get("linkedin_url")) if u]
     return {
         "base": base,
@@ -440,20 +438,20 @@ def favicon():
 
 @bp.get("/robots.txt")
 def robots():
-    s = {**{x.key: x.default for x in SETTINGS}, **live_snapshot()["settings"]}
+    s = site_settings(live_snapshot())
     if s.get("search_engines") == "no":
         body = "User-agent: *\nDisallow: /\n"
     else:
         # The admin address is secret, so it is not listed here; its pages send "noindex" instead.
-        body = f"User-agent: *\nAllow: /\n\nSitemap: {site_base(s)}/sitemap.xml\n"
+        body = f"User-agent: *\nAllow: /\n\nSitemap: {site_base()}/sitemap.xml\n"
     return Response(body, mimetype="text/plain")
 
 
 @bp.get("/sitemap.xml")
 def sitemap():
     snap = live_snapshot()
-    s = {**{x.key: x.default for x in SETTINGS}, **snap["settings"]}
-    base = site_base(s)
+    s = site_settings(snap)
+    base = site_base()
     v = published_version()
     lastmod = v.created_at.date().isoformat() if v and v.created_at else None
     urls = [base + "/"]
@@ -536,7 +534,7 @@ def book():
         uploads = []
     if not isinstance(data, dict):
         data = {}
-    s = {**{x.key: x.default for x in SETTINGS}, **live_snapshot()["settings"]}
+    s = site_settings(live_snapshot())
 
     # Honeypot: real people never fill this hidden field.
     if _clean(data.get("company_site"), 200):

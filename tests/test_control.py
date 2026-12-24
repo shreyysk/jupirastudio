@@ -2,8 +2,10 @@ import io
 import json
 import zipfile
 
+from jupira.content import HOME_SECTIONS
 from jupira.extensions import db
 from jupira.models import BookingRequest, SiteVersion, Work
+from jupira.site import build_snapshot, has_unpublished_changes, publish
 
 from .conftest import PREFIX
 
@@ -56,15 +58,22 @@ def test_discard_draft(app, logged_in):
         assert Work.query.order_by(Work.sort_order).first().title == "Monsoon Letters"
 
 
-def test_layout_order_and_hidden(logged_in):
-    resp = logged_in.post(f"{PREFIX}/layout", data={"order": ["clients", "book", "about", "process", "work"],
-                                                    "hidden": ["process"]})
-    assert resp.status_code == 302
+def test_look_is_fixed_in_code(app, logged_in):
+    """A version published while the admin still had layout and theme: same content, look from the code, nothing to publish."""
+    with app.app_context():
+        old = build_snapshot()
+        old["layout"] = {"order": ["book", "work", "clients", "about", "process"], "hidden": ["process"]}
+        old["settings"].update(theme_mode="light", search_engines="no", site_url="https://old.example")
+        publish("old", data=old)
+        assert not has_unpublished_changes()
+        vid = SiteVersion.query.filter_by(note="old").one().id
     html = logged_in.get("/").get_data(as_text=True)
-    assert 'id="process"' not in html
-    assert html.index('id="clients"') < html.index('id="book"') < html.index('id="about"') < html.index('id="work"')
-    nav = html[html.index('<div class="links">'):html.index('Book Now')]
-    assert nav.index("#clients") < nav.index("#about") and "#process" not in nav
+    spots = [html.index(f'<section id="{key}"') for key in HOME_SECTIONS]
+    assert spots == sorted(spots)
+    assert 'data-theme="dark"' in html and 'content="noindex"' not in html and "old.example" not in html
+    logged_in.post(f"{PREFIX}/versions/{vid}/restore")
+    with app.app_context():
+        assert not has_unpublished_changes()
 
 
 def test_backup_roundtrip(app, logged_in):

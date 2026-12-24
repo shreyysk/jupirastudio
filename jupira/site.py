@@ -12,54 +12,14 @@ import hashlib
 import json
 from datetime import date, datetime
 
-from .content import SETTINGS, load_settings, save_setting
+from .content import FIXED, SETTINGS, SETTINGS_BY_KEY, load_settings, save_setting
 from .extensions import db
-from .models import Client, ProcessStep, Review, SiteSetting, SiteVersion, Work
+from .models import Client, ProcessStep, Review, SiteVersion, Work
 
 SNAPSHOT_FORMAT = 1
 
-# Homepage sections that can be reordered or hidden. The hero always comes first
-# and the footer last.
-SECTIONS = [
-    ("work", "Work (video grid)"),
-    ("about", "About"),
-    ("process", "Process"),
-    ("clients", "Clients & reviews"),
-    ("book", "Book your project"),
-]
-SECTION_KEYS = [k for k, _ in SECTIONS]
-NAV_LABELS = {"work": "Work", "about": "About", "process": "Process", "clients": "Clients"}
-
 CONTENT_MODELS = {"works": Work, "clients": Client, "reviews": Review, "steps": ProcessStep}
 _SKIP_COLUMNS = {"created_at", "updated_at"}
-
-
-# ---------- layout (section order / hidden sections) ----------
-
-def load_layout():
-    rows = {r.key: r.value for r in SiteSetting.query.filter(SiteSetting.key.in_(["layout_order", "layout_hidden"]))}
-    return clean_layout(
-        (rows.get("layout_order") or "").split(","),
-        (rows.get("layout_hidden") or "").split(","),
-    )
-
-
-def clean_layout(order, hidden):
-    order = [k for k in order if k in SECTION_KEYS]
-    order = list(dict.fromkeys(order)) + [k for k in SECTION_KEYS if k not in order]
-    hidden = sorted({k for k in hidden if k in SECTION_KEYS})
-    return {"order": order, "hidden": hidden}
-
-
-def save_layout(order, hidden):
-    layout = clean_layout(order, hidden)
-    for key, value in (("layout_order", ",".join(layout["order"])), ("layout_hidden", ",".join(layout["hidden"]))):
-        row = db.session.get(SiteSetting, key)
-        if row is None:
-            row = SiteSetting(key=key, setting_group="layout")
-            db.session.add(row)
-        row.value = value
-    return layout
 
 
 # ---------- snapshots ----------
@@ -76,10 +36,21 @@ def _row_dict(obj):
 
 def build_snapshot():
     """The whole draft as one JSON-friendly dict."""
-    data = {"format": SNAPSHOT_FORMAT, "settings": load_settings(), "layout": load_layout()}
+    data = {"format": SNAPSHOT_FORMAT, "settings": load_settings()}
     for name, model in CONTENT_MODELS.items():
         data[name] = [_row_dict(o) for o in model.query.order_by(model.sort_order, model.id).all()]
     return data
+
+
+def site_settings(snap):
+    """Page text of a snapshot (older ones may miss new keys), with the choices fixed in code on top."""
+    return {**{s.key: s.default for s in SETTINGS}, **snap["settings"], **FIXED}
+
+
+def _editable(data):
+    """The part of a snapshot the admin can change. Older versions also hold the layout and look, now fixed in code."""
+    settings = {s.key: data["settings"].get(s.key, s.default) for s in SETTINGS}
+    return {"settings": settings, **{name: data[name] for name in CONTENT_MODELS}}
 
 
 def snapshot_hash(data):
@@ -108,7 +79,7 @@ def has_unpublished_changes():
     v = published_version()
     if v is None:
         return True
-    return snapshot_hash(build_snapshot()) != v.data_hash
+    return _editable(build_snapshot()) != _editable(live_snapshot())
 
 
 def publish(note="", user=None, data=None):
@@ -151,10 +122,7 @@ def restore_into_draft(data):
                     v = date.fromisoformat(v)
                 values[k] = v
             db.session.add(model(**values))
-    known = {s.key for s in SETTINGS}
     for key, value in data["settings"].items():
-        if key in known and isinstance(value, str):
+        if key in SETTINGS_BY_KEY and isinstance(value, str):
             save_setting(key, value)
-    layout = data.get("layout") or {}
-    save_layout(layout.get("order") or [], layout.get("hidden") or [])
     db.session.commit()
