@@ -6,7 +6,7 @@
   const scene = document.querySelector('.jup'); if (!scene) return;
   const canvas = scene.querySelector('canvas'), g = canvas.getContext('2d');
   const moons = [...scene.querySelectorAll('.jmoon')].map((el, i) => ({ el, side: i ? 1 : -1, state: 'float' }));
-  const SPEED = 16, TOP = 150, TAU = Math.PI * 2;         // px a second at the edge; where the planet starts
+  const SPEED = 16, TOP = 134, TAU = Math.PI * 2;         // px a second at the edge; where the planet starts
   const TOUCH = matchMedia('(pointer: coarse)').matches;   // phones and tablets: 30 times a second, a little less sharp
   let W, H, R, LOOP, dpr, tex, texTop, turn = 0, last = 0, clock = 0, visible = false, raf = 0;
 
@@ -87,7 +87,7 @@
   function home(m) { const x = W / 2 + m.side * 95; return { x, y: top(x) - 26 + 2.5 * Math.sin(clock * 1.1 + m.side), a: 0 }; }
 
   function draw() {
-    const bg = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).slice(0, 3).join();
+    const bg = getComputedStyle(document.documentElement).backgroundColor.match(/[\d.]+/g).slice(0, 3).join();
     const tone = o => `rgba(${bg},${o})`;
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     const t = wrap(turn);
@@ -98,12 +98,12 @@
     }
     // light stays still while the surface moves under it
     g.globalCompositeOperation = 'source-atop';
-    const most = W < 700 ? .45 : 1;
+    const most = W < 700 ? .4 : .62;      // the edges get darker, but the whole curve stays in sight
     let f = g.createLinearGradient(0, 0, W, 0);
     for (let i = 0; i <= 16; i++) f.addColorStop(i / 16, tone((.08 + (most - .08) * Math.abs(i / 16 - .47) ** 2.2 / .53 ** 2.2).toFixed(3)));
     g.fillStyle = f; g.fillRect(0, 0, W, H);
     f = g.createLinearGradient(0, TOP, 0, H);
-    f.addColorStop(.35, tone(0)); f.addColorStop(1, tone(.72));
+    f.addColorStop(.35, tone(0)); f.addColorStop(1, tone(.5));
     g.fillStyle = f; g.fillRect(0, 0, W, H);
     g.globalCompositeOperation = 'source-over';
 
