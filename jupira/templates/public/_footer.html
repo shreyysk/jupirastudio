@@ -8,8 +8,8 @@
     </div>
     {%- if work_links %}
     <div class="fwork">
-      <p>A video studio in Bangalore, India, working with clients worldwide.</p>
-      <div class="l">{% for label, url in work_links %}<a href="{{ url }}">{{ label }}</a>{% endfor %}<a href="{{ url_for('public.reels') }}">All our work</a></div>
+      <p>A video studio in Bangalore, India, working with clients worldwide. <a href="{{ url_for('public.reels') }}">See all our work</a></p>
+      <ul>{% for label, url, about in work_links %}<li><a href="{{ url }}">{{ label }}</a><p>{{ about }}</p></li>{% endfor %}</ul>
     </div>
     {%- endif %}
     <div class="fbot">

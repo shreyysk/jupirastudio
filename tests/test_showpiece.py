@@ -165,3 +165,13 @@ def test_steps_have_what_the_little_planets_need(client):
 def test_the_night_sky_is_on_the_work_pages_but_not_over_the_films(client):
     assert "js/night.js" in client.get("/work/").get_data(as_text=True)
     assert "js/night.js" not in client.get("/reels").get_data(as_text=True)
+
+
+def test_visitors_stay_on_the_page_they_opened(client):
+    """Sending Google's visitors to the homepage by itself is against its rules. A small card offers it instead."""
+    assert "location.replace" not in client.get("/static/js/intro.js").get_data(as_text=True)
+    page = client.get("/reels/ads").get_data(as_text=True)
+    card = page.split('id="homeCard"')[1].split("</aside>")[0]
+    assert card.split(">")[0].endswith(" hidden") and 'href="/"' in card and "Stay here" in card
+    assert 'id="homeCard"' not in client.get("/").get_data(as_text=True)
+    assert 'content="noindex"' not in page
