@@ -21,6 +21,9 @@
 <div id="uploadRules" data-rules="{{ rules|tojson|forceescape }}" hidden></div>
 <script src="{{ asset('js/upload.js') }}" defer></script>
 {% endmacro %}
+{% macro light_note(file_id, state, text) %}
+<p class="light" data-state="{{ state }}" aria-live="polite"{% if state in ('waiting', 'working') %} data-ask="{{ url_for('admin.file_light', file_id=file_id) }}"{% endif %}>{{ text }}</p>
+{% endmacro %}
 {% macro meter(st) %}
 <div class="store {{ st.level }}">
   <div class="store-line"><b>{{ st.used|filesizeformat }}</b>{% if st.limit %} of {{ st.limit|filesizeformat }} free storage used{% else %} of storage used{% endif %}{% if not st.exact %} (estimate){% endif %}

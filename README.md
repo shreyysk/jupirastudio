@@ -125,6 +125,8 @@ Only these types are accepted, and the server decides the type, not the browser:
 
 **Staying free.** R2 has no hard stop at its free 10 GB; it just starts charging. So the admin counts what is in the buckets and refuses uploads at 95% of `STORAGE_LIMIT_GB` (10 by default with `s3`, `0` = no limit). Booking files are accepted up to 100%.
 
+**Light versions of films.** With `s3`, `PUBLIC_API_URL` and `GITHUB_PUBLISH_KEY` set, an admin uploads a full-quality film (up to `MAX_ORIGINAL_MB`, 4000 by default) and the `Optimize video` workflow (`.github/workflows/optimize-video.yml`, `scripts/optimize_video.py`) makes a 1080p H.264 version, an 8-second silent loop and a cover picture. `jupira/optimize.py` then switches the work to them, keeps any loop or cover the admin chose, and deletes the original from the bucket (if the live site still shows it, only the admin can delete it, under Files › Not used). Publish waits while a film on a shown work is being made light. The workflow holds no secrets: it proves itself with GitHub's signed identity token, and the server lets in only this workflow on `main`. Its log is public, so it prints no names or links. It is free on a public repository.
+
 **Direct uploads.** With `s3`, the browser sends videos and documents straight to the bucket through a signed one-hour link, so they don't use the app server's traffic (5 GB a month on Render's free plan). The bucket must allow it once: the admin's upload guide shows the CORS policy to paste. Until then the upload falls back to going through the app. Images always go through the app, which makes their small copies. Allow `GET` as well, so that picking a cover frame from a saved video doesn't pass through the app server either (without it the app streams small pieces).
 
 ## Email alerts
@@ -183,6 +185,7 @@ jupira/
   accounts.py        sign-in checks, remembered devices, emailed codes
   storage.py         file storage (local folder)
   media.py           uploading, finding and deleting files
+  optimize.py        light versions of uploaded films, made by a GitHub workflow
   site.py            layout, draft/publish snapshots, version history
   mailer.py          email alerts (SMTP)
   analytics.py       cookie-free visitor stats

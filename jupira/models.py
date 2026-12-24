@@ -258,6 +258,23 @@ class MediaFile(TimestampMixin, db.Model):
         return self.title or self.original_name
 
 
+class VideoJob(TimestampMixin, db.Model):
+    """The making of light versions of one uploaded film. See optimize.py."""
+
+    __tablename__ = "video_jobs"
+
+    id = db.Column(db.Integer, primary_key=True)
+    media_id = db.Column(db.Integer, db.ForeignKey("media_files.id", ondelete="CASCADE"), nullable=False, unique=True)
+    place = db.Column(db.String(16), nullable=False, default="")  # the slot it was uploaded for: video | preview | ""
+    state = db.Column(db.String(16), nullable=False, default="waiting")  # waiting | working | done | failed
+    note = db.Column(db.String(300), nullable=True)
+    seconds = db.Column(db.Integer, nullable=True)
+    # What was made. main takes the place of the uploaded file; it stays empty when that was light already.
+    main_key = db.Column(db.String(300), nullable=True)
+    loop_key = db.Column(db.String(300), nullable=True)
+    cover_key = db.Column(db.String(300), nullable=True)
+
+
 # Which columns of which models point at uploaded files: (model, slot) -> column "<slot>_key".
 MEDIA_SLOTS = {
     "works": [("preview", "video", "Preview loop (silent, shown in the moving grid)"),

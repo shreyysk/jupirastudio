@@ -8,12 +8,13 @@ from flask_wtf.csrf import generate_csrf
 
 from email_validator import EmailNotValidError, validate_email
 
+from .. import optimize
 from ..accounts import touch_device
 from ..content import SETTINGS, SETTINGS_BY_KEY, Setting, lines, load_settings, save_setting
 from ..extensions import db
 from ..media import (ADVICE, KIND_MAX_MB, delete_media, finish_direct, in_use, max_mb, save_upload, start_direct,
                      storage_status, usage, usage_map)
-from ..models import CATEGORIES, MEDIA_SLOTS, BookingRequest, Client, MediaFile, ProcessStep, Review, Work
+from ..models import CATEGORIES, MEDIA_SLOTS, BookingRequest, Client, MediaFile, ProcessStep, Review, VideoJob, Work
 from ..site import CONTENT_MODELS
 from ..storage import UploadError, get_storage
 from ..text import slugify
@@ -96,7 +97,16 @@ def item_list(section):
     items = q.order_by(*sec.order).all()
     thumbs = {it.id: _thumb(sec, it) for it in items} if sec.media else {}
     return render_template("admin/list.html", sec=sec, items=items, category=category, categories=CATEGORIES,
-                           thumbs=thumbs)
+                           thumbs=thumbs, making=_making(items) if section == "works" else {})
+
+
+def _making(works):
+    """{work id: (file id, state, sentence)} for works whose video is not light yet."""
+    notes = optimize.notes()
+    if not notes:
+        return {}
+    ids = dict(db.session.query(MediaFile.key, MediaFile.id).filter(MediaFile.key.in_(notes)))
+    return {w.id: (ids[k], *notes[k]) for w in works for k in (w.preview_key, w.video_key) if k in notes}
 
 
 def _thumb(sec, obj):
@@ -210,11 +220,12 @@ def _render_form(sec, form, obj):
             mf = MediaFile.query.filter_by(key=key).first() if key else None
             current[slot] = {"url": media_url(getattr(obj, f"{slot}_url"), key), "file": mf}
     return render_template("admin/form.html", sec=sec, form=form, obj=obj, library=library, current=current,
-                           rules=upload_rules() if sec.media else None)
+                           rules=upload_rules() if sec.media else None, making=optimize.notes() if sec.name == "works" else {})
 
 
 def _apply_media(sec, obj):
     """Handle each media slot: a new upload, a pick from Files, removal, or a pasted link."""
+    film = getattr(obj, "video_key", None)
     for slot, kind, _label in sec.media:
         key_attr, url_attr = f"{slot}_key", f"{slot}_url"
         upload = request.files.get(f"{slot}_file")
@@ -235,6 +246,12 @@ def _apply_media(sec, obj):
         elif getattr(obj, url_attr):
             # A pasted link replaces an uploaded file in this slot.
             setattr(obj, key_attr, None)
+    if sec.model is Work and obj.video_key and obj.video_key != film:
+        # A film that was made light earlier brings its loop and cover along.
+        with db.session.no_autoflush:
+            mf = MediaFile.query.filter_by(key=obj.video_key).first()
+            if mf:
+                optimize.fill(obj, mf)
 
 
 @bp.post("/<section>/<int:item_id>/delete")
@@ -444,12 +461,13 @@ def upload_rules():
     """What the upload box in the browser needs to check files before sending them."""
     from ..storage import ALLOWED
     return {"max": {k: max_mb(k) for k in ALLOWED}, "types": {k: list(t) for k, t in ALLOWED.items()}, "advice": ADVICE,
-            "left": storage_status()["left"], "start": url_for("admin.upload_start"), "send": url_for("admin.upload_send"),
+            "left": storage_status()["left"],
+            "convert": current_app.config["MAX_ORIGINAL_MB"] if optimize.enabled() else 0, "start": url_for("admin.upload_start"), "send": url_for("admin.upload_send"),
             "finish": url_for("admin.upload_finish"), "ping": url_for("admin.upload_ping"),
             "guide": url_for("admin.file_guide")}
 
 
-def _upload_answer(work):
+def _upload_answer(work, place=""):
     """Run one upload step; answer with the saved file, or a message that can be shown as it is."""
     try:
         mf = work()
@@ -457,6 +475,7 @@ def _upload_answer(work):
     except UploadError as e:
         db.session.rollback()
         return jsonify(ok=False, error=str(e)), 400
+    optimize.start(mf, str(place or ""))
     return jsonify(ok=True, id=mf.id, label=mf.label, kind=mf.kind)
 
 
@@ -479,7 +498,7 @@ def upload_start():
 def upload_finish():
     data = request.get_json(silent=True) or {}
     title = str(data.get("title") or "").strip()[:200]
-    return _upload_answer(lambda: finish_direct(data.get("ticket"), title))
+    return _upload_answer(lambda: finish_direct(data.get("ticket"), title), data.get("place"))
 
 
 @bp.post("/files/upload/send")
@@ -488,7 +507,7 @@ def upload_send():
     """One file through this app: images always, and everything when the bucket can't be reached directly."""
     title = request.form.get("title", "").strip()[:200]
     return _upload_answer(lambda: save_upload(request.files.get("file"), expect_kind=request.form.get("kind") or None,
-                                              title=title))
+                                              title=title), request.form.get("place"))
 
 
 @bp.post("/files/upload/ping")
@@ -503,7 +522,8 @@ def upload_ping():
 def file_guide():
     return render_template("admin/guide.html", storage=storage_status(), kind_max=KIND_MAX_MB, advice=ADVICE,
                            max_mb=current_app.config["MAX_UPLOAD_MB"], direct=get_storage().upload_origin(),
-                           here=request.host_url.rstrip("/"))
+                           here=request.host_url.rstrip("/"), convert=optimize.enabled(),
+                           original_mb=current_app.config["MAX_ORIGINAL_MB"])
 
 
 @bp.get("/files/guide/handbrake-presets")
@@ -532,8 +552,34 @@ def file_view(file_id):
         db.session.commit()
         flash("File saved.", "ok")
         return redirect(url_for("admin.file_view", file_id=mf.id))
+    job = VideoJob.query.filter_by(media_id=mf.id).first()
     return render_template("admin/file.html", mf=mf, form=form, used=usage(mf.key), url=get_storage().url(mf.key),
-                           live=mf.key in _live_keys(), rules=upload_rules())
+                           live=mf.key in _live_keys(), rules=upload_rules(), light=optimize.describe(job) if job else None,
+                           can_convert=optimize.enabled() and mf.kind == "video", place=_place(mf))
+
+
+def _place(mf):
+    """The slot a video is used in, so that a new version of a loop is made into a loop again."""
+    loop = Work.query.filter_by(preview_key=mf.key).first() and not Work.query.filter_by(video_key=mf.key).first()
+    return "preview" if loop else ""
+
+
+@bp.route("/files/<int:file_id>/light", methods=["GET", "POST"])
+@admin_required
+def file_light(file_id):
+    """How far the light version is; or, sent as a form, make it (again)."""
+    mf = db.session.get(MediaFile, file_id) or abort(404)
+    if request.method == "GET":
+        job = VideoJob.query.filter_by(media_id=mf.id).first() or abort(404)
+        now, text = optimize.describe(job)
+        return jsonify(ok=True, state=now, text=text)
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    job = optimize.start(mf, _place(mf), again=True)
+    if job:
+        now, text = optimize.describe(job)
+        flash(text, "error" if now == "failed" else "ok")
+    return redirect(url_for("admin.file_view", file_id=mf.id))
 
 
 @bp.get("/files/<int:file_id>/play")

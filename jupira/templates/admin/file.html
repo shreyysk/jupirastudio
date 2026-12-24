@@ -1,5 +1,5 @@
 {% extends "admin/base.html" %}
-{% from "admin/_macros.html" import field, upload_box %}
+{% from "admin/_macros.html" import field, light_note, upload_box %}
 {% block title %}{{ mf.label }}{% endblock %}
 {% block content %}
 <p class="crumb"><a href="{{ url_for('admin.files') }}">← Files</a></p>
@@ -7,6 +7,12 @@
 <div class="two-col">
 <section class="card">
   <div class="big-pv">{% if mf.kind == 'image' %}<img src="{{ url }}" alt="">{% elif mf.kind == 'video' %}<video src="{{ url }}" controls preload="metadata"></video>{% else %}<a class="btn ghost" href="{{ url }}">Download {{ mf.original_name }}</a>{% endif %}</div>
+  {% if light %}{{ light_note(mf.id, *light) }}{% endif %}
+  {% if can_convert and (not light or light[0] == 'failed') %}
+  <form method="post" action="{{ url_for('admin.file_light', file_id=mf.id) }}" class="inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn ghost sm">{{ 'Try again' if light else 'Make a light version' }}</button></form>
+  {% endif %}
   <dl class="facts">
     <dt>File</dt><dd class="break">{{ mf.original_name }}</dd>
     <dt>Type</dt><dd>{{ mf.kind }} ({{ mf.content_type }})</dd>
@@ -28,7 +34,7 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <h2>Replace with a new version</h2>
     <p class="muted small">Everything that uses this file switches to the new one.</p>
-    <div class="fld"><input type="file" name="file" required data-kind="{{ mf.kind }}" data-place=""></div>
+    <div class="fld"><input type="file" name="file" required data-kind="{{ mf.kind }}" data-place="{{ place }}"></div>
     <input type="hidden" name="uploaded_id">
     <button class="btn ghost">Replace</button>
   </form>

@@ -13,3 +13,4 @@ gunicorn==27.0.1
 Pillow==13.0.0
 psycopg[binary]==3.3.10
 boto3==1.45.3
+PyJWT[crypto]==2.15.1

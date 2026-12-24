@@ -10,6 +10,19 @@
   // Change a request's status straight from the list.
   document.querySelectorAll('select[data-autosubmit]').forEach(sel => sel.addEventListener('change', () => sel.form.submit()));
 
+  // Videos being made light: keep the note up to date.
+  document.querySelectorAll('.light[data-ask]').forEach(note => {
+    const again = setInterval(async () => {
+      try {
+        const r = await fetch(note.dataset.ask, { credentials: 'same-origin' });
+        const j = await r.json();
+        note.dataset.state = j.state;
+        note.textContent = j.text + (j.state === 'done' ? ' Reload this page to see it.' : '');
+        if (j.state === 'done' || j.state === 'failed') clearInterval(again);
+      } catch (_) { /* signed out or offline: the note stays as it is */ }
+    }, 20000);
+  });
+
   // ---------- drag and drop ordering ----------
   const note = document.getElementById('savedNote');
   function flashNote(text, bad) {

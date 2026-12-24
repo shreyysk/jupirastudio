@@ -1,5 +1,5 @@
 {% extends "admin/base.html" %}
-{% from "admin/_macros.html" import delete_button %}
+{% from "admin/_macros.html" import delete_button, light_note %}
 {% block title %}{{ sec.title }}{% endblock %}
 {% block content %}
 <div class="row-head">
@@ -26,7 +26,7 @@
     {% for key, label in sec.columns %}{% set v = it[key] %}
     <td{% if loop.first %} class="main"{% else %} data-label="{{ label }}"{% endif %}>{% if key == sec.visible_field %}
       <form method="post" action="{{ url_for('admin.item_toggle', section=sec.name, item_id=it.id) }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="tag toggle {{ 's-won' if v else '' }}" title="Click to {{ 'hide' if v else 'show' }}">{{ 'shown' if v else 'hidden' }}</button></form>
-    {% elif loop.first %}<a href="{{ url_for('admin.item_edit', section=sec.name, item_id=it.id) }}">{{ v }}</a>
+    {% elif loop.first %}<a href="{{ url_for('admin.item_edit', section=sec.name, item_id=it.id) }}">{{ v }}</a>{% if making.get(it.id) %}{{ light_note(*making[it.id]) }}{% endif %}
     {% else %}{{ (v if v is not none else '')|string|truncate(70) }}{% endif %}</td>
     {% endfor %}
     <td class="actions"><a class="btn ghost sm" href="{{ url_for('admin.item_edit', section=sec.name, item_id=it.id) }}">Edit</a>{{ delete_button(url_for('admin.item_delete', section=sec.name, item_id=it.id), 'this ' ~ sec.singular) }}</td>
