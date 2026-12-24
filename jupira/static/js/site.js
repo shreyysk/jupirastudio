@@ -425,22 +425,4 @@ addEventListener('scroll',()=>nav.classList.toggle('scrolled',scrollY>30),{passi
 /* ---------- reveal on scroll ---------- */
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
 document.querySelectorAll('.rv-up').forEach(el=>io.observe(el));
-
-/* ---------- timeline (steps are rendered by the server) ---------- */
-(function(){ if(!document.getElementById('timeline'))return;
-const tl=document.getElementById('timeline'), stepEls=[...tl.querySelectorAll('.step')];
-let hoverStep=-1;
-function paint(){
-  const p = hoverStep>=0 && stepEls.length>1 ? hoverStep/(stepEls.length-1) : (hoverStep>=0?1:0);
-  tl.style.setProperty('--p',p);
-  stepEls.forEach((el,i)=>{el.classList.toggle('lit',hoverStep>=0 && i<=hoverStep); el.classList.toggle('on',i===hoverStep);});
-}
-stepEls.forEach((el,i)=>{
-  // only a real mouse hovers: on a touch screen the tap would open the step and close it again
-  el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){hoverStep=i;paint()}});
-  el.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){hoverStep=-1;paint()}});
-  el.addEventListener('click',()=>{hoverStep=(hoverStep===i?-1:i);paint()});   // phones: tap
-});
-paint();
-})();
 })();

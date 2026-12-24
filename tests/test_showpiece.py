@@ -131,3 +131,16 @@ def test_phones_keep_wide_films_wide(app):
     width, height = (int(phone.split(name)[1].split("px")[0]) for name in ("--tileW:", "--tileH:"))
     assert width / height > 1.7
     assert "(orientation:portrait){.reel video:not(.tall)" in css.joinpath("pages.css").read_text(encoding="utf-8")
+
+
+def test_steps_have_what_the_little_planets_need(client):
+    html = client.get("/").get_data(as_text=True)
+    # the icon of a step chooses its little scene in steps.js
+    for icon in ("idea", "board", "draft", "fix", "final"):
+        assert f'class="step" data-icon="{icon}"' in html
+    assert "js/steps.js" in html and "js/night.js" in html
+
+
+def test_the_night_sky_is_on_the_work_pages_but_not_over_the_films(client):
+    assert "js/night.js" in client.get("/work/").get_data(as_text=True)
+    assert "js/night.js" not in client.get("/reels").get_data(as_text=True)
