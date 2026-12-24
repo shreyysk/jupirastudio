@@ -12,7 +12,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .disp{font-family:"Inter",sans-serif;letter-spacing:-.02em}
 .wrap{max-width:1240px;margin:0 auto;padding:0 32px}
 .eyebrow{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--sand);font-weight:700}
-h2{font-family:"Inter";font-size:clamp(34px,4.6vw,56px);font-weight:700;letter-spacing:-.025em;line-height:1.08}
+h2{font-family:Inter,sans-serif;font-size:clamp(34px,4.6vw,56px);font-weight:700;letter-spacing:-.025em;line-height:1.08}
 p{color:var(--muted);line-height:1.65}
 .btn{display:inline-flex;align-items:center;gap:8px;background:var(--sand);color:#1a1814;font-weight:700;font-size:15px;padding:14px 28px;border-radius:50px;transition:transform .25s,box-shadow .25s,background .25s}
 .btn:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(200,169,126,.25);background:#d4b78e}
@@ -42,7 +42,7 @@ nav .links a:not(.btn):hover{color:var(--text)}
 .star{position:absolute;width:2px;height:2px;border-radius:50%;background:var(--text);opacity:.0;animation:tw 4s ease-in-out infinite}
 @keyframes tw{50%{opacity:.55}}
 .glow{position:absolute;left:50%;top:-340px;width:900px;height:600px;transform:translateX(-50%);background:radial-gradient(ellipse at center,rgba(200,169,126,.13),transparent 65%);pointer-events:none}
-.hero h1{font-family:"Inter";font-size:clamp(44px,7.2vw,96px);font-weight:800;line-height:1.02;letter-spacing:-.035em;position:relative}
+.hero h1{font-family:Inter,sans-serif;font-size:clamp(44px,7.2vw,96px);font-weight:800;line-height:1.02;letter-spacing:-.035em;position:relative}
 .hero h1 .w{display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:.08em}
 .hero h1 .w span{display:inline-block;transform:translateY(110%);animation:up .9s cubic-bezier(.2,.8,.2,1) forwards}
 .hero h1 .accent{color:var(--sand)}
@@ -174,7 +174,7 @@ a.moon:not(.lit){background:radial-gradient(circle at 35% 35%,#e9dfcd,#cbbfa9 45
 .moon:hover,.moon.drag{box-shadow:0 0 30px 10px rgba(255,244,220,.6),0 0 90px 30px rgba(255,236,200,.22)}
 .moon.drag{cursor:grabbing}
 @keyframes rot{to{transform:rotate(360deg)}}
-.about blockquote{font-family:"Inter";font-size:clamp(22px,2.4vw,30px);line-height:1.4;font-weight:500;color:var(--text);letter-spacing:-.01em;margin-top:26px}
+.about blockquote{font-family:Inter,sans-serif;font-size:clamp(22px,2.4vw,30px);line-height:1.4;font-weight:500;color:var(--text);letter-spacing:-.01em;margin-top:26px}
 .about blockquote em{font-style:normal;color:var(--sand)}
 .pills{display:flex;gap:10px;flex-wrap:wrap;margin-top:34px}
 .pill{font-size:13px;padding:8px 16px;border-radius:40px;border:1px solid var(--line);color:var(--muted)}
@@ -195,7 +195,7 @@ a.moon:not(.lit){background:radial-gradient(circle at 35% 35%,#e9dfcd,#cbbfa9 45
 .step.lit .c svg{stroke:#1a1814}
 .step.on .c{transform:scale(1.12);box-shadow:0 0 0 10px rgba(200,169,126,.18),0 12px 40px rgba(200,169,126,.25)}
 .step .n{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--sand);font-weight:700;margin-top:22px}
-.step h4{font-family:Inter;font-size:20px;margin-top:8px;letter-spacing:-.01em}
+.step h4{font-family:Inter,sans-serif;font-size:20px;margin-top:8px;letter-spacing:-.01em}
 .step p{font-size:14px;margin-top:10px;line-height:1.55;max-width:220px;margin-left:auto;margin-right:auto}
 .step .more{font-size:12.5px;color:var(--sand);max-height:0;overflow:hidden;opacity:0;transition:max-height .45s,opacity .45s,margin .45s}
 .step.on .more{max-height:70px;opacity:1;margin-top:12px}
@@ -209,9 +209,9 @@ a.moon:not(.lit){background:radial-gradient(circle at 35% 35%,#e9dfcd,#cbbfa9 45
 .cl{display:flex;align-items:center;gap:12px;flex:none;filter:grayscale(1);opacity:.75;transition:.3s}
 .cl:hover{filter:none;opacity:1}
 .cl .av{width:54px;height:54px;border-radius:50%;background:var(--s3);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--dim)}
-.cl .lg{width:156px;height:54px;border-radius:10px;background:var(--s2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:"Inter";letter-spacing:.22em;font-size:11.5px;color:var(--dim)}
+.cl .lg{width:156px;height:54px;border-radius:10px;background:var(--s2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:Inter,sans-serif;letter-spacing:.22em;font-size:11.5px;color:var(--dim)}
 .cl span{font-size:15px;color:var(--muted)}
-.cl .av.mono{background:linear-gradient(135deg,#4a4237,#2a2622);color:var(--sand);font-family:Inter;font-weight:700;font-size:16px;letter-spacing:.04em;border:1px solid rgba(200,169,126,.35)}
+.cl .av.mono{background:linear-gradient(135deg,#4a4237,#2a2622);color:var(--sand);font-family:Inter,sans-serif;font-weight:700;font-size:16px;letter-spacing:.04em;border:1px solid rgba(200,169,126,.35)}
 .cl .av img{width:100%;height:100%;border-radius:50%;object-fit:cover}
 .cl.real{filter:none;opacity:1}
 .cl.real span{color:var(--text);font-weight:500;font-size:16px}
@@ -242,7 +242,11 @@ footer{padding:110px 0 40px;border-top:1px solid var(--line)}
 .fbot{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin-top:90px;padding-top:30px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 .fbot .logo img{height:160px}
 .fbot .l{display:flex;gap:28px;flex-wrap:wrap}
-.fbot .l a:hover{color:var(--sand)}
+.fbot .l a:hover,.fwork a:hover{color:var(--sand)}
+.fwork{display:flex;justify-content:space-between;gap:16px 40px;flex-wrap:wrap;margin-top:60px;font-size:14px;color:var(--muted)}
+.fwork p{font-size:14px}
+.fwork .l{display:flex;gap:14px 28px;flex-wrap:wrap}
+.fwork+.fbot{margin-top:34px}
 /* the end of the page: Jupiter turns, the partners' moons can be placed on it (js/jupiter.js) */
 footer.has-jup{padding-bottom:0;overflow:hidden}
 .jup{position:relative;height:380px;margin-top:10px;overflow:hidden;user-select:none;-webkit-user-select:none}
@@ -370,11 +374,11 @@ nav.open .menu-btn i:last-child{transform:rotate(-45deg)}
 
 /* fingers: same look, bigger touch area, no zoom when typing, no stuck hover effects */
 @media (pointer:coarse){
-  .logo,.chip,.btn.sm,.fbot a,.back,.case-link,.theme-btn,.skip{position:relative}
+  .logo,.chip,.btn.sm,.fbot a,.fwork a,.back,.case-link,.theme-btn,.skip{position:relative}
   .skip{position:fixed}
   .case-link{position:absolute}
-  .logo:after,.chip:after,.btn.sm:after,.fbot .l a:after,.back:after,.case-link:after,.theme-btn:after,.skip:after,.tile .x:after{content:"";position:absolute;inset:-4px}
-  .fbot .l a:after,.back:after,.case-link:after,.skip:after{inset:-13px -8px}
+  .logo:after,.chip:after,.btn.sm:after,.fbot .l a:after,.fwork .l a:after,.back:after,.case-link:after,.theme-btn:after,.skip:after,.tile .x:after{content:"";position:absolute;inset:-4px}
+  .fbot .l a:after,.fwork .l a:after,.back:after,.case-link:after,.skip:after{inset:-13px -8px}
   .logo:after{inset:-8px}
   nav .links a:not(.btn){position:relative}
   nav .links a:not(.btn):after{content:"";position:absolute;inset:-14px -12px}
