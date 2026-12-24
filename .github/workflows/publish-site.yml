@@ -40,6 +40,8 @@ jobs:
       group: publish-site
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      commit: ${{ steps.save.outputs.commit }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -47,6 +49,7 @@ jobs:
       - name: Fetch the published site
         run: python3 scripts/pull_site.py https://api.jupirastudio.in site
       - name: Save it
+        id: save
         run: |
           git add -A site
           if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
@@ -55,3 +58,20 @@ jobs:
           git commit -m "Update the public site from the admin"
           git pull --rebase origin main
           git push origin HEAD:main
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  # Bing and others hear about changed pages at once. If this fails, the site itself is still published.
+  announce:
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.outputs.commit }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.publish.outputs.commit }}
+          fetch-depth: 2
+      - name: Tell the search engines what changed
+        run: python3 scripts/tell_search_engines.py site

@@ -102,6 +102,13 @@ def absolute(base, url):
     return base + (url if url.startswith("/") else "/" + url)
 
 
+def verify_code(text):
+    """The code from a search engine's ownership tag, whether the whole tag or only the code was pasted."""
+    m = re.search(r"""content\s*=\s*["']([^"']+)["']""", text or "")
+    code = (m.group(1) if m else text or "").strip()
+    return code if re.fullmatch(r"[\w=+/.-]{8,200}", code, re.ASCII) else None
+
+
 def seo_context(s, preview=False):
     base = site_base(s)
     socials = [u for u in (s.get("youtube_url"), s.get("instagram_url"), s.get("linkedin_url")) if u]
@@ -111,6 +118,8 @@ def seo_context(s, preview=False):
         "image": absolute(base, s.get("share_image") or url_for("static", filename="img/share.png")),
         "noindex": preview or s.get("search_engines") == "no",
         "socials": socials,
+        "google_code": verify_code(s.get("google_code")),
+        "bing_code": verify_code(s.get("bing_code")),
     }
 
 

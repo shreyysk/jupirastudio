@@ -43,6 +43,15 @@ Merging to `main` updates the server by itself: Render's Auto-Deploy is on, thro
 - Resend's free plan sends 100 emails a day. Keep its "receiving" option off, or it competes with Cloudflare for incoming mail.
 - The domain rejects mail that isn't signed for it, so don't send as jupirastudio.in through Gmail's own server.
 
+## Google and Bing
+
+1. [Google Search Console](https://search.google.com/search-console): add `https://jupirastudio.in` as a **URL prefix**, open **HTML tag** and copy the tag.
+2. In the admin, **Page text** › **Search & sharing**, paste it into **Google Search Console code**, then **Publish**. After a few minutes press **Verify** in Search Console. Leave the code in the admin, or Google drops the ownership.
+3. In Search Console, open **Sitemaps** and submit `sitemap.xml`. For a new page, paste its address into the search bar at the top and press **Request indexing**.
+4. [Bing Webmaster Tools](https://www.bing.com/webmasters): sign in and choose **Import from Google Search Console**. The **Bing Webmaster Tools code** field is only for adding the site by hand.
+
+After every publish, the "Publish site" workflow also tells Bing which pages changed (IndexNow). Google doesn't take part in that; it reads the sitemap. Being listed can still take days or weeks, and neither promises it.
+
 ## Free limits to know
 
 | Part | Limit |
@@ -77,7 +86,7 @@ Merging to `main` updates the server by itself: Render's Auto-Deploy is on, thro
 5. Open `https://api.jupirastudio.in<your admin path>/setup` to make the first admin, then set `ADMIN_SETUP` to `off`.
 6. In the admin's upload guide, copy the CORS policy into `jupira-media` › **Settings** › **CORS Policy**, so uploads skip Render.
 7. **Cloudflare Pages:** connect this repository, no build command, output folder `site`. Add the domain `jupirastudio.in`.
-8. **Google Search Console:** verify the domain and submit `https://jupirastudio.in/sitemap.xml`.
+8. **Google Search Console:** see [Google and Bing](#google-and-bing).
 
 ## If something goes wrong
 

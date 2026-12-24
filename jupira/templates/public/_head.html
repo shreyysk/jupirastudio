@@ -15,6 +15,12 @@
 {%- if seo.noindex %}
 <meta name="robots" content="noindex">
 {%- endif %}
+{%- if seo.google_code %}
+<meta name="google-site-verification" content="{{ seo.google_code }}">
+{%- endif %}
+{%- if seo.bing_code %}
+<meta name="msvalidate.01" content="{{ seo.bing_code }}">
+{%- endif %}
 <meta property="og:type" content="{{ og_type or 'website' }}">
 <meta property="og:site_name" content="Jupira Studio">
 <meta property="og:title" content="{{ page_title or s.page_title }}">
