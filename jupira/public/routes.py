@@ -14,7 +14,7 @@ from ..media import storage_status
 from ..models import CATEGORIES, BookingAttachment, BookingRequest, MediaFile
 from ..site import NAV_LABELS, clean_layout, live_snapshot, published_version
 from ..storage import INLINE_KINDS, UploadError, classify, get_storage, image_url, media_url, new_key
-from ..static_export import ExportError, code_stamp, export_zip
+from ..static_export import FAVICONS, ExportError, code_stamp, export_zip
 from ..text import headline_words, slugify
 from . import bp
 
@@ -429,6 +429,12 @@ def site_feed_zip():
     resp.headers["X-Site-Version"] = version
     resp.headers["Cache-Control"] = "no-store"
     return resp
+
+
+@bp.get("/favicon.ico")
+@bp.get("/favicon.png")
+def favicon():
+    return current_app.send_static_file(FAVICONS[request.path.lstrip("/")])
 
 
 @bp.get("/robots.txt")

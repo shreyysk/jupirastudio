@@ -1,6 +1,6 @@
 {% include "public/_head.html" %}
-<body class="sub ready">
-{% include "public/_nav.html" %}
+<body class="sub intro">
+{% include "public/_opening.html" %}
 {%- set video = media_url(w.video_url, w.video_key) %}
 {%- set loop_src = media_url(w.preview_url, w.preview_key) %}
 {%- set poster = image_url(w.poster_url, w.poster_key, 1600) %}

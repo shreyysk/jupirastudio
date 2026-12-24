@@ -27,6 +27,9 @@ from .text import slugify
 # (scripts/tell_search_engines.py). Public by design.
 INDEXNOW_KEY = "0dce22e24848167adf1aef355313ea6c"
 
+# The logo in browser tabs and beside our Google results, at addresses that never change: {address: file in static/}.
+FAVICONS = {"favicon.ico": "img/favicon.ico", "favicon.png": "img/icon-192.png"}
+
 ENVIRON = {"jupira.static_export": True}
 
 
@@ -155,6 +158,8 @@ def build(write, api=None, require_published=True):
                 raise ExportError(f"{url} answered {resp.status_code}")
             write(path, resp.data)
             count += 1
+        for name in FAVICONS:
+            write(name, client.get(f"/{name}", environ_overrides=ENVIRON).data)
         resp = client.get("/__not-a-page__", environ_overrides=ENVIRON, headers={"User-Agent": "jupira-export"})
         write("404.html", resp.data)
     finally:
