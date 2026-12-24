@@ -1,4 +1,4 @@
-"""Editable page text: the list of settings, their defaults, and starter content.
+"""Editable page text, the choices that are fixed in code, and starter content.
 
 Text fields support two small marks:
   *word*   -> highlighted in the sand accent colour
@@ -16,12 +16,28 @@ class Setting:
     key: str
     label: str
     default: str
-    kind: str = "text"  # text | textarea | lines | url | email | number
+    kind: str = "text"  # text | textarea | lines | url | email
     section: str = "General"
     help: str = ""
     group: str = "text"
-    options: tuple = ()  # for kind="select": (value, label) pairs
+    page: str = "text"  # the admin page it is edited on: text | contact
 
+
+# The look and set-up of the site. These are not in the admin: change them here. They win over anything
+# saved in the database or in an older published version.
+FIXED = {
+    "theme_mode": "dark",  # dark (the original design) | light | visitor (a sun/moon button in the menu)
+    "show_reels_in_menu": "no",  # yes adds a "Reels" link to the menu; /reels works either way
+    "placeholder_seconds": "7",  # how long a video without a file "plays"
+    "clients_open_slots": "0",  # empty "Your name here" places in the client strip
+    "share_image": "",  # picture on share cards, an https:// link; empty = the Jupira logo card
+    "search_engines": "yes",  # no hides the site from Google
+    "google_code": "",  # Google Search Console ownership code, or its whole HTML tag
+    "bing_code": "",  # the same for Bing Webmaster Tools
+}
+
+# Homepage sections, top to bottom. The hero is always first and the footer last. Leave one out to hide it.
+HOME_SECTIONS = ("work", "about", "process", "clients", "book")
 
 SETTINGS = [
     # Hero
@@ -31,7 +47,6 @@ SETTINGS = [
             help="The last two words are shown in the accent colour."),
     Setting("hero_sub", "Line under the headline", "Tell us your story, concept or idea. We'll make it.", section="Hero"),
     Setting("work_hint", "Hint under the video grid", "Drag the videos · Tap a category to watch our work", section="Hero"),
-    Setting("placeholder_seconds", "Seconds a video without a file 'plays'", "7", kind="number", section="Hero"),
     # About
     Setting("about_eyebrow", "Eyebrow", "About Jupira", section="About"),
     Setting("about_title", "Title", "Named after the\nbiggest planet.", kind="textarea", section="About"),
@@ -46,7 +61,6 @@ SETTINGS = [
     # Clients
     Setting("clients_eyebrow", "Eyebrow", "Trusted by creators, studios & founders", section="Clients"),
     Setting("clients_title", "Title", "People we've worked with", section="Clients"),
-    Setting("clients_open_slots", "Open 'Your name here' slots", "3", kind="number", section="Clients"),
     # Book
     Setting("book_eyebrow", "Title", "Book your project", section="Book"),
     Setting("book_lead", "Line under the title", "Two taps and your contact. That's all we need to start.", section="Book"),
@@ -56,49 +70,31 @@ SETTINGS = [
             kind="lines", section="Book"),
     Setting("budget_usd", "Budget options in $ (one per line)", "$150 – 300\n$300 – 600\n$600 – 1,200\n$1,200+",
             kind="lines", section="Book"),
-    # Footer & contact
-    Setting("footer_title", "Big footer line", "If you can dream it,\n*we can show it.*", kind="textarea", section="Footer & contact"),
-    Setting("contact_email", "Email", "hello@jupirastudio.com", kind="email", section="Footer & contact"),
-    Setting("whatsapp_number", "WhatsApp number (with country code)", "", section="Footer & contact",
-            help="Digits only, e.g. 919876543210. Empty hides the WhatsApp links' target."),
-    Setting("youtube_url", "YouTube link", "", kind="url", section="Footer & contact"),
-    Setting("instagram_url", "Instagram link", "", kind="url", section="Footer & contact"),
-    Setting("linkedin_url", "LinkedIn link", "", kind="url", section="Footer & contact"),
-    Setting("footer_note", "Footer note", "© 2026 Jupira Studio · From Earth to Jupiter", section="Footer & contact"),
-    # Look & pages
-    Setting("theme_mode", "Colour mode", "dark", kind="select", section="Look & pages",
-            options=(("dark", "Dark (the original design)"), ("light", "Light"),
-                     ("visitor", "Let visitors switch (starts from their device setting)")),
-            help="With 'Let visitors switch', a small sun/moon button appears in the menu."),
-    Setting("show_reels_in_menu", "Show 'Reels' in the menu", "no", kind="select", section="Look & pages",
-            options=(("no", "No"), ("yes", "Yes")),
-            help="The reels page (/reels) works either way; this only adds a menu link."),
-    Setting("reels_title", "Reels page title", "Watch our work", section="Look & pages"),
-    Setting("work_index_title", "All-work page title", "Selected work", section="Look & pages"),
-    Setting("case_cta", "Button at the end of a case study", "Start your project →", section="Look & pages"),
-    Setting("case_link_label", "Link shown while a video plays", "See the full story →", section="Look & pages",
+    # Footer
+    Setting("footer_title", "Big footer line", "If you can dream it,\n*we can show it.*", kind="textarea", section="Footer"),
+    Setting("footer_note", "Footer note", "© 2026 Jupira Studio · From Earth to Jupiter", section="Footer"),
+    # Contact details (their own page in the admin)
+    Setting("contact_email", "Email", "hello@jupirastudio.com", kind="email", section="On the site", page="contact"),
+    Setting("whatsapp_number", "WhatsApp number (with country code)", "", section="On the site", page="contact",
+            help="Digits only, e.g. 919876543210. Empty hides the WhatsApp buttons."),
+    Setting("youtube_url", "YouTube link", "", kind="url", section="On the site", page="contact"),
+    Setting("instagram_url", "Instagram link", "", kind="url", section="On the site", page="contact"),
+    Setting("linkedin_url", "LinkedIn link", "", kind="url", section="On the site", page="contact"),
+    Setting("alert_emails", "Send new-request emails to", "", kind="lines", section="Booking alerts", page="contact",
+            help="One email per line. Only you see this. Empty = the address set on the server (MAIL_ALERT_TO), or the email above."),
+    # Other pages
+    Setting("reels_title", "Reels page title", "Watch our work", section="Other pages"),
+    Setting("work_index_title", "All-work page title", "Selected work", section="Other pages"),
+    Setting("case_cta", "Button at the end of a case study", "Start your project →", section="Other pages"),
+    Setting("case_link_label", "Link shown while a video plays", "See the full story →", section="Other pages",
             help="Appears under the video grid when the playing work has a case-study page."),
-    # Search & sharing
-    Setting("page_title", "Browser tab title", "Jupira Studio | AI Films, Ads, 3D & Songs, Bangalore", section="Search & sharing"),
+    # Google & sharing
+    Setting("page_title", "Browser tab title", "Jupira Studio | AI Films, Ads, 3D & Songs, Bangalore", section="Google & sharing"),
     Setting("meta_description", "Search description",
             "Jupira Studio is a video studio in Bangalore, India, making AI films, ads, 3D, micro dramas and songs "
             "for clients in India and worldwide. Tell us your idea.",
-            kind="textarea", section="Search & sharing",
+            kind="textarea", section="Google & sharing",
             help="Shown under your name in Google, and on share cards in WhatsApp, Instagram, LinkedIn and X."),
-    Setting("site_url", "Site address", "", kind="url", section="Search & sharing",
-            help="e.g. https://jupirastudio.com. Used for share cards and the sitemap. Empty = the address the visitor used."),
-    Setting("share_image", "Share card picture", "", section="Search & sharing",
-            help="Empty = the Jupira logo card. A link to a wide picture (1200×630 works best). Copy a link from Files, or paste an https:// link. "
-                 "Case studies use their own poster."),
-    Setting("search_engines", "Let search engines list the site", "yes", kind="select", section="Search & sharing",
-            options=(("yes", "Yes"), ("no", "No (hide from Google while you get ready)"))),
-    Setting("google_code", "Google Search Console code", "", section="Search & sharing",
-            help="Proves to Google that the site is yours. In Search Console choose URL prefix, then HTML tag, and paste the "
-                 "whole tag here. Publish, wait a few minutes, then press Verify there. Keep it here afterwards."),
-    Setting("bing_code", "Bing Webmaster Tools code", "", section="Search & sharing",
-            help="The same for Bing: paste its whole HTML meta tag. Not needed if you import the site from Google Search Console."),
-    Setting("alert_emails", "Send new-request emails to", "", kind="lines", section="Search & sharing",
-            help="One email per line. Empty = the address set on the server (MAIL_ALERT_TO), or the contact email above."),
 ]
 SETTINGS_BY_KEY = {s.key: s for s in SETTINGS}
 

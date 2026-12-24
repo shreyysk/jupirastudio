@@ -5,6 +5,7 @@ from flask import current_app
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from sqlalchemy import func, or_
 
+from .content import FIXED
 from .extensions import db
 from .models import BookingAttachment, Client, MediaFile, Review, Work
 from .storage import UploadError, classify, delete_variants, get_storage, make_variants, new_key
@@ -203,8 +204,8 @@ def in_use():
     snap = live_snapshot()
     for part in SLOT_MODELS:
         keys |= {v for item in snap.get(part, []) for k, v in item.items() if k.endswith("_key") and v}
-    # A share picture is pasted as a link, so look for the key inside the page text too.
-    text = json.dumps(snap.get("settings", {}))
+    # A share picture is a link, so look for the key inside the page text and the fixed settings too.
+    text = json.dumps([snap.get("settings", {}), FIXED])
     keys |= {k for (k,) in db.session.query(MediaFile.key) if k in text}
     return keys
 

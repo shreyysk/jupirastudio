@@ -9,16 +9,16 @@ from flask_wtf.csrf import generate_csrf
 from email_validator import EmailNotValidError, validate_email
 
 from ..accounts import touch_device
-from ..content import SETTINGS, SETTINGS_BY_KEY, lines, load_settings, save_setting, seed_starter_content
+from ..content import SETTINGS, SETTINGS_BY_KEY, Setting, lines, load_settings, save_setting
 from ..extensions import db
 from ..media import (ADVICE, KIND_MAX_MB, delete_media, finish_direct, in_use, max_mb, save_upload, start_direct,
                      storage_status, usage, usage_map)
 from ..models import CATEGORIES, MEDIA_SLOTS, BookingRequest, Client, MediaFile, ProcessStep, Review, Work
-from ..sample import sample_state
+from ..site import CONTENT_MODELS
 from ..storage import UploadError, get_storage
 from ..text import slugify
 from . import bp
-from .forms import (ClientForm, ConfirmForm, MediaEditForm, MediaUploadForm, ProcessStepForm, ReviewForm, WorkForm)
+from .forms import ConfirmForm, MediaEditForm, MediaUploadForm, ReviewForm, WorkForm
 
 
 @bp.before_request
@@ -45,49 +45,13 @@ def admin_required(view):
 def dashboard():
     counts = {
         "works": Work.query.count(),
-        "clients": Client.query.count(),
         "reviews": Review.query.count(),
-        "steps": ProcessStep.query.count(),
         "new_requests": BookingRequest.query.filter_by(status="new").count(),
-        "files": MediaFile.query.count(),
     }
     latest = BookingRequest.query.order_by(BookingRequest.created_at.desc()).limit(5).all()
-    from .. import analytics
     from .leads import follow_ups_due
 
-    week = analytics.report(7) if analytics.enabled() else None
-    return render_template("admin/dashboard.html", counts=counts, latest=latest, confirm=ConfirmForm(),
-                           week=week, follow_ups=follow_ups_due(), sample=sample_state(), storage=storage_status())
-
-
-@bp.post("/seed")
-@admin_required
-def seed():
-    if not ConfirmForm().validate_on_submit():
-        abort(400)
-    added = seed_starter_content()
-    if added:
-        from ..site import publish
-        publish("Starter content", user=current_user)
-    flash("Added sample " + ", ".join(added) + "." if added else "Nothing added: content already exists.", "ok")
-    return redirect(url_for("admin.dashboard"))
-
-
-@bp.post("/sample/<action>")
-@admin_required
-def sample(action):
-    """Labelled sample content for checking the design. It goes into the draft only."""
-    if action not in ("load", "remove") or not ConfirmForm().validate_on_submit():
-        abort(400)
-    from ..sample import load_samples, remove_samples
-    if action == "load":
-        flash("Sample content added to your draft. Open Preview to look at it; visitors see nothing until you publish."
-              if load_samples() else "The sample content is already there.", "ok")
-    else:
-        n, waiting = remove_samples()
-        flash(f"Removed {n} sample items from your draft." + (
-            " The live site still shows them: publish, then come back here to remove their files." if waiting else ""), "ok")
-    return redirect(url_for("admin.dashboard"))
+    return render_template("admin/dashboard.html", counts=counts, latest=latest, follow_ups=follow_ups_due())
 
 
 # ---------- generic list / add / edit / delete ----------
@@ -102,19 +66,13 @@ class Section:
 
 
 SECTIONS = {
-    "works": Section("works", Work, WorkForm, "Works", "work",
+    "works": Section("works", Work, WorkForm, "Work", "work",
                      [("title", "Title"), ("category", "Category"), ("client_name", "Client"), ("duration", "Length"),
                       ("is_published", "Shown")],
                      (Work.sort_order, Work.id), "is_published"),
-    "clients": Section("clients", Client, ClientForm, "Clients", "client",
-                       [("name", "Name"), ("is_visible", "Shown")],
-                       (Client.sort_order, Client.id), "is_visible"),
     "reviews": Section("reviews", Review, ReviewForm, "Reviews", "review",
                        [("author", "Name"), ("role", "Role"), ("quote", "Review"), ("is_visible", "Shown")],
                        (Review.sort_order, Review.id), "is_visible"),
-    "steps": Section("steps", ProcessStep, ProcessStepForm, "Process steps", "step",
-                     [("title", "Title"), ("icon", "Icon"), ("body", "Text")],
-                     (ProcessStep.sort_order, ProcessStep.id)),
 }
 
 
@@ -317,44 +275,105 @@ def _clean_obj(obj):
 
 # ---------- page text ----------
 
-@bp.route("/text", methods=["GET", "POST"])
+def _page_specs(page):
+    """What one of the two text pages edits: saved settings, plus the client names and process steps on Page text.
+    Returns (specs, values, rows), where rows maps a field to the (step, column) it belongs to."""
+    settings, rows = load_settings(), {}
+    specs = [s for s in SETTINGS if s.page == page]
+    values = {s.key: settings[s.key] for s in specs}
+    if page != "text":
+        return specs, values, rows
+
+    def after(section, extra):
+        at = max(i for i, s in enumerate(specs) if s.section == section) + 1
+        specs[at:at] = extra
+
+    steps = []
+    for n, st in enumerate(ProcessStep.query.order_by(ProcessStep.sort_order, ProcessStep.id), 1):
+        for col, label, kind in (("title", "name", "text"), ("body", "text", "textarea"),
+                                 ("more", "extra text (shown on hover)", "textarea")):
+            spec = Setting(f"step_{st.id}_{col}", f"Step {n}: {label}", "", kind=kind, section="Process", group="row")
+            steps.append(spec)
+            values[spec.key], rows[spec.key] = getattr(st, col), (st, col)
+    after("Process", steps)
+    names = Client.query.filter_by(is_visible=True).order_by(Client.sort_order, Client.id).all()
+    after("Clients", [Setting("client_names", "Client names (one per line)", "", kind="lines", section="Clients",
+                              group="row", help="Shown in the moving strip, in this order.")])
+    values["client_names"] = "\n".join(c.name for c in names)
+    return specs, values, rows
+
+
+def _save_client_names(names):
+    """Show exactly these clients, in this order. A name that is taken out is hidden, so its logo is not lost."""
+    left = Client.query.order_by(Client.is_visible.desc(), Client.sort_order, Client.id).all()
+    ordered = []
+    for name in names:
+        client = next((c for c in left if c.name == name), None)
+        if client:
+            left.remove(client)
+        else:
+            client = Client(name=name)
+            db.session.add(client)
+        client.is_visible = True
+        ordered.append(client)
+    for client in left:
+        client.is_visible = False
+    for n, client in enumerate(ordered + left):
+        client.sort_order = n
+
+
+def _field_error(spec, val, rows):
+    if len(val) > 5000:
+        return "Too long."
+    if spec.kind == "url" and val and not val.startswith("https://"):
+        return "Use an https:// link."
+    if spec.kind == "email" and val and not _valid_email(val):
+        return "That does not look like an email address."
+    if spec.key == "alert_emails":
+        bad = [e for e in lines(val) if not _valid_email(e)]
+        if bad:
+            return "Not an email: " + ", ".join(bad[:3])
+    if spec.key == "client_names" and any(len(n) > 120 for n in lines(val)):
+        return "A name can be up to 120 characters."
+    if spec.key in rows and rows[spec.key][1] == "title" and not 0 < len(val) <= 80:
+        return "A step needs a name of up to 80 characters."
+    return None
+
+
+@bp.route("/text", methods=["GET", "POST"], endpoint="page_text", defaults={"page": "text"})
+@bp.route("/contact", methods=["GET", "POST"], endpoint="contact", defaults={"page": "contact"})
 @admin_required
-def page_text():
+def text_page(page):
+    title = {"text": "Page text", "contact": "Contact details"}[page]
     form = ConfirmForm()
-    values = load_settings()
-    errors = {}
+    specs, values, rows = _page_specs(page)
+    before, errors = dict(values), {}
     if request.method == "POST":
         if not form.validate_on_submit():
             abort(400)
-        for spec in SETTINGS:
-            raw = request.form.get(spec.key, "")
-            val = raw.replace("\r\n", "\n").strip()
-            if len(val) > 5000:
-                errors[spec.key] = "Too long."
-            elif spec.kind == "url" and val and not val.startswith("https://"):
-                errors[spec.key] = "Use an https:// link."
-            elif spec.kind == "number" and val and not val.isdigit():
-                errors[spec.key] = "Whole number only."
-            elif spec.kind == "select" and val not in {v for v, _l in spec.options}:
-                val = spec.default
-            elif spec.key == "share_image" and val and not val.startswith(("https://", "/media/")):
-                errors[spec.key] = "Use an https:// link or a /media/… link from Files."
-            elif spec.key == "alert_emails" and val:
-                bad = [e for e in lines(val) if not _valid_email(e)]
-                if bad:
-                    errors[spec.key] = "Not an email: " + ", ".join(bad[:3])
+        for spec in specs:
+            # A field the form did not send keeps its text (a step added while the page was open).
+            val = request.form.get(spec.key, before[spec.key]).replace("\r\n", "\n").strip()
+            error = _field_error(spec, val, rows)
+            if error:
+                errors[spec.key] = error
             values[spec.key] = val
         if not errors:
-            for spec in SETTINGS:
-                save_setting(spec.key, values[spec.key])
+            for spec in specs:
+                if spec.group != "row":
+                    save_setting(spec.key, values[spec.key])
+            for key, (step, col) in rows.items():
+                setattr(step, col, values[key])
+            if page == "text" and lines(values["client_names"]) != lines(before["client_names"]):
+                _save_client_names(lines(values["client_names"]))
             db.session.commit()
-            flash("Page text saved.", "ok")
-            return redirect(url_for("admin.page_text"))
+            flash(f"{title} saved.", "ok")
+            return redirect(request.path)
         flash("Some fields need a fix.", "error")
     groups = {}
-    for spec in SETTINGS:
+    for spec in specs:
         groups.setdefault(spec.section, []).append(spec)
-    return render_template("admin/text.html", groups=groups, values=values, errors=errors, form=form)
+    return render_template("admin/text.html", title=title, page=page, groups=groups, values=values, errors=errors, form=form)
 
 
 @bp.post("/text/<key>/reset")
@@ -362,10 +381,11 @@ def page_text():
 def text_reset(key):
     if not ConfirmForm().validate_on_submit() or key not in SETTINGS_BY_KEY:
         abort(400)
-    save_setting(key, SETTINGS_BY_KEY[key].default)
+    spec = SETTINGS_BY_KEY[key]
+    save_setting(key, spec.default)
     db.session.commit()
     flash("Restored the original text.", "ok")
-    return redirect(url_for("admin.page_text") + f"#f-{key}")
+    return redirect(url_for("admin.contact" if spec.page == "contact" else "admin.page_text") + f"#f-{key}")
 
 
 def _valid_email(value):
@@ -548,8 +568,8 @@ def file_replace(file_id):
         return redirect(url_for("admin.file_view", file_id=mf.id))
     old_key = mf.key
     for section, item_id, _label in usage(old_key):
-        obj = db.session.get(SECTIONS[section].model, item_id)
-        for slot, _kind, _l in SECTIONS[section].media:
+        obj = db.session.get(CONTENT_MODELS[section], item_id)
+        for slot, _kind, _l in MEDIA_SLOTS[section]:
             if getattr(obj, f"{slot}_key") == old_key:
                 setattr(obj, f"{slot}_key", new.key)
     if old_key in _live_keys():
@@ -579,8 +599,8 @@ def file_delete(file_id):
               + ". Remove it there first, or use “Delete anyway”.", "error")
         return redirect(url_for("admin.file_view", file_id=mf.id))
     for section, item_id, _label in used:
-        obj = db.session.get(SECTIONS[section].model, item_id)
-        for slot, _kind, _l in SECTIONS[section].media:
+        obj = db.session.get(CONTENT_MODELS[section], item_id)
+        for slot, _kind, _l in MEDIA_SLOTS[section]:
             if getattr(obj, f"{slot}_key") == mf.key:
                 setattr(obj, f"{slot}_key", None)
     delete_media(mf)

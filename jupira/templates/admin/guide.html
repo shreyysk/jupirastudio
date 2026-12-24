@@ -11,7 +11,7 @@
   <h2>The short version</h2>
   <ol>
     <li><b>Compress the video</b> with the free app HandBrake, using our ready-made settings (<a href="#video">steps below</a>). Photos need nothing: they are made smaller for you.</li>
-    <li><b>Add it to a work.</b> Open <a href="{{ url_for('admin.item_list', section='works') }}">Works</a>, add or edit one, and choose the preview loop and the full video. For the cover picture, press <b>Pick a frame from the video</b> or upload your own. Each file is checked as soon as you pick it.</li>
+    <li><b>Add it to a work.</b> Open <a href="{{ url_for('admin.item_list', section='works') }}">Work</a>, add or edit one, and choose the preview loop and the full video. For the cover picture, press <b>Pick a frame from the video</b> or upload your own. Each file is checked as soon as you pick it.</li>
     <li><b>Save</b>, look at the <a href="{{ url_for('admin.preview') }}">Preview</a>, then press <b>Publish</b>.{% if config.PUBLIC_API_URL %} The public site picks up the change by itself, usually within the hour.{% endif %}</li>
   </ol>
   <p class="muted">Many files at once? Drop them all into <a href="{{ url_for('admin.files') }}">Files</a>, then pick them from the list inside each work.</p>
@@ -112,7 +112,7 @@
     <li><b>The video is black or has only sound.</b> It is probably HEVC. Convert it with the HandBrake preset and use <b>Replace with a new version</b>.</li>
     <li><b>I replaced a video but the site shows the old one.</b> Press <b>Publish</b>{% if config.PUBLIC_API_URL %}, then give the public site up to an hour{% endif %}.</li>
     <li><b>“Not enough free storage”.</b> See <a href="#free">Staying free</a>.</li>
-    <li><b>Backup “with files”</b> downloads every video through the free server. With a big library use “no files”, and keep your originals yourself.</li>
+    <li><b>Backup “with files”</b> (under your account) downloads every video through the free server. With a big library use “no files”, and keep your originals yourself.</li>
   </ul>
 </section>
 </div>

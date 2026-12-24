@@ -6,10 +6,9 @@ This is a beginner's guide. You don't need to know any code.
 
 - **Your website**: the Jupira Studio portfolio, with the same design, text and animations as the file you gave. Visitors can watch your work and send a booking request, and they never need to log in.
 - **A private admin panel**: a secret web address, opened with your username or email and a password. From there you can:
-  - add, change, reorder or hide videos, clients, reviews and process steps
-  - upload files
-  - edit any text on the site
-  - read booking requests and see visitor numbers
+  - add, change, reorder or hide videos and reviews
+  - edit any text on the site, and your contact details
+  - read booking requests
   - **Publish** your changes when they're ready
 
 You can run all of this on your own computer first. It needs **no accounts and no internet services**: it uses a file on your computer as its database and a folder for uploads.

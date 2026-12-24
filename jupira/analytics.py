@@ -12,14 +12,13 @@ case-study clicks come from a tiny beacon in site.js (POST /e).
 import hashlib
 import hmac
 import re
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 from urllib.parse import urlsplit
 
 from flask import current_app, request
-from sqlalchemy import func
 
 from .extensions import db
-from .models import BookingRequest, PageView, SiteEvent
+from .models import PageView, SiteEvent
 
 BOT_RE = re.compile(
     r"bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|whatsapp|telegram|discord|skype|"
@@ -144,52 +143,3 @@ def prune(keep_days=None):
     n += SiteEvent.query.filter(SiteEvent.day < cutoff).delete(synchronize_session=False)
     db.session.commit()
     return n
-
-
-# ---------- reports for the admin ----------
-
-def _top(column, start, model=PageView, extra=None, limit=10):
-    q = db.session.query(column, func.count()).filter(model.day >= start)
-    if extra is not None:
-        q = q.filter(extra)
-    return q.group_by(column).order_by(func.count().desc()).limit(limit).all()
-
-
-def report(days=30):
-    days = max(1, min(int(days), 400))
-    today = date.today()
-    start = today - timedelta(days=days - 1)
-    prev_start = start - timedelta(days=days)
-
-    views = PageView.query.filter(PageView.day >= start).count()
-    # A visitor hash changes daily, so "visitors" = visitor-days (like most cookie-free tools).
-    visitors = db.session.query(PageView.day, PageView.visitor).filter(PageView.day >= start).distinct().count()
-    prev_visitors = (db.session.query(PageView.day, PageView.visitor)
-                     .filter(PageView.day >= prev_start, PageView.day < start).distinct().count())
-    bookings = BookingRequest.query.filter(BookingRequest.created_at >= datetime.combine(start, datetime.min.time(),
-                                                                                        tzinfo=timezone.utc)).count()
-    plays = SiteEvent.query.filter(SiteEvent.day >= start, SiteEvent.kind == "play").count()
-
-    per_day = dict(db.session.query(PageView.day, func.count(func.distinct(PageView.visitor)))
-                   .filter(PageView.day >= start).group_by(PageView.day).all())
-    series = []
-    for i in range(days):
-        d = start + timedelta(days=i)
-        series.append((d, per_day.get(d, 0)))
-    peak = max([n for _d, n in series] + [1])
-
-    return dict(
-        days=days, start=start, views=views, visitors=visitors, prev_visitors=prev_visitors,
-        bookings=bookings, plays=plays,
-        conversion=(bookings / visitors * 100) if visitors else 0.0,
-        series=series, peak=peak,
-        pages=_top(PageView.path, start),
-        referrers=_top(PageView.referrer, start, extra=PageView.referrer.isnot(None)),
-        sources=_top(PageView.utm_source, start, extra=PageView.utm_source.isnot(None)),
-        devices=_top(PageView.device, start),
-        videos=_top(SiteEvent.label, start, model=SiteEvent, extra=(SiteEvent.kind == "play")),
-        cases=_top(SiteEvent.label, start, model=SiteEvent, extra=(SiteEvent.kind == "case")),
-        lead_sources=(db.session.query(BookingRequest.source, func.count())
-                      .filter(BookingRequest.created_at >= datetime.combine(start, datetime.min.time(), tzinfo=timezone.utc))
-                      .group_by(BookingRequest.source).order_by(func.count().desc()).limit(10).all()),
-    )

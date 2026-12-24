@@ -120,14 +120,10 @@ def test_robots_and_sitemap_hide_admin(app, client):
     assert PREFIX not in body
 
 
-def test_search_engines_off(app, client, logged_in):
-    from jupira.content import save_setting
-    from jupira.site import publish
-    with app.app_context():
-        save_setting("search_engines", "no")
-        save_setting("site_url", "https://jupira.example")
-        db.session.commit()
-        publish("hide")
+def test_search_engines_off(app, client, monkeypatch):
+    from jupira.content import FIXED
+    monkeypatch.setitem(FIXED, "search_engines", "no")
+    app.config["SITE_URL"] = "https://jupira.example"
     assert "Disallow: /" in client.get("/robots.txt").get_data(as_text=True)
     html = client.get("/").get_data(as_text=True)
     assert '<meta name="robots" content="noindex">' in html
@@ -164,16 +160,6 @@ def test_event_beacon_only_counts_real_works(app, client):
     assert ok.status_code == junk.status_code == bad.status_code == 204
     with app.app_context():
         assert [(e.kind, e.label) for e in SiteEvent.query.all()] == [("play", title)]
-
-
-def test_stats_page(app, client, logged_in):
-    client.get("/", headers=UA)
-    client.post("/book", json=_payload(), headers=UA)
-    html = logged_in.get(f"{PREFIX}/stats?days=7").get_data(as_text=True)
-    assert "Visitor stats" in html and "instagram" in html
-    assert logged_in.post(f"{PREFIX}/stats/clear").status_code == 302
-    with app.app_context():
-        assert PageView.query.count() == 0
 
 
 def test_prune_old_stats(app):

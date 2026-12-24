@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from jupira.content import save_setting
+from jupira.content import FIXED
 from jupira.extensions import db
 from jupira.models import Review, MediaFile, Work
 
@@ -63,11 +63,9 @@ def test_image_upload_makes_small_copies(app, logged_in):
     assert logged_in.get(f"/media/{key}.w999.webp").status_code == 404
 
 
-def test_theme_modes(app, client):
+def test_theme_modes(client, monkeypatch):
     assert 'data-theme="dark"' in client.get("/").get_data(as_text=True)
-    with app.app_context():
-        save_setting("theme_mode", "visitor")
-        db.session.commit()
+    monkeypatch.setitem(FIXED, "theme_mode", "visitor")
     html = client.get("/").get_data(as_text=True)
     assert 'data-theme-mode="visitor"' in html and 'id="themeBtn"' in html
 

@@ -2,7 +2,7 @@
 {% from "admin/_macros.html" import field, delete_button %}
 {% block title %}Request from {{ item.name }}{% endblock %}
 {% block content %}
-<p class="crumb"><a href="{{ url_for('admin.requests_list') }}">← Requests</a>
+<p class="crumb"><a href="{{ url_for('admin.requests_list') }}">← Bookings</a>
   {% if newer %} · <a href="{{ url_for('admin.request_view', item_id=newer.id) }}">Newer</a>{% endif %}
   {% if older %} · <a href="{{ url_for('admin.request_view', item_id=older.id) }}">Older</a>{% endif %}</p>
 <div class="row-head"><h1>{{ item.name }}</h1>

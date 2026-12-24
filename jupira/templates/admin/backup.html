@@ -1,6 +1,7 @@
 {% extends "admin/base.html" %}
 {% block title %}Backup{% endblock %}
 {% block content %}
+<p class="crumb"><a href="{{ url_for('admin.account') }}">← Your account</a></p>
 <h1>Backup and restore</h1>
 <div class="two-col">
 <section class="card">
@@ -21,10 +22,4 @@
   <button class="btn ghost">Restore</button>
 </form>
 </div>
-<section class="card">
-  <h2>Static copy for Netlify</h2>
-  <p class="muted">The live (published) site as plain files. Put them in the repo's <code>site/</code> folder and push to GitHub, or drag the zip onto Netlify. Bookings and stats from that copy come back to this server{% if config.PUBLIC_API_URL %} at <code>{{ config.PUBLIC_API_URL }}</code>{% endif %}.</p>
-  {% if not config.PUBLIC_API_URL %}<p class="flash error">PUBLIC_API_URL is not set on this server, so the booking form in the static copy would have nowhere to send. Set it first (see the README).</p>{% endif %}
-  <a class="btn ghost" href="{{ url_for('admin.static_site_download') }}">Download static site (.zip)</a>
-</section>
 {% endblock %}

@@ -17,18 +17,16 @@
   <nav aria-label="Admin">
     {% set ep = request.endpoint %}
     <a href="{{ url_for('admin.dashboard') }}" class="{{ 'on' if ep == 'admin.dashboard' }}">Overview</a>
-    {% for key, label in [('works','Works'),('clients','Clients'),('reviews','Reviews'),('steps','Process')] %}
-    <a href="{{ url_for('admin.item_list', section=key) }}" class="{{ 'on' if request.view_args and request.view_args.get('section') == key }}">{{ label }}</a>
+    {% for key, label in [('works','Work'),('reviews','Reviews')] %}
+    <a href="{{ url_for('admin.item_list', section=key) }}" class="{{ 'on' if request.view_args and request.view_args.get('section') == key or (key == 'works' and ep and ep.startswith('admin.file')) }}">{{ label }}</a>
     {% endfor %}
-    <a href="{{ url_for('admin.files') }}" class="{{ 'on' if ep and ep.startswith('admin.file') }}">Files</a>
     <a href="{{ url_for('admin.page_text') }}" class="{{ 'on' if ep == 'admin.page_text' }}">Page text</a>
-    <a href="{{ url_for('admin.layout') }}" class="{{ 'on' if ep == 'admin.layout' }}">Layout</a>
-    <a href="{{ url_for('admin.requests_list') }}" class="{{ 'on' if ep and ep.startswith('admin.request') }}">Requests{% if unread_requests %} <span class="badge" title="Not opened yet">{{ unread_requests }}</span>{% endif %}</a>
-    <a href="{{ url_for('admin.stats') }}" class="{{ 'on' if ep and ep.startswith('admin.stats') }}">Stats</a>
+    <a href="{{ url_for('admin.contact') }}" class="{{ 'on' if ep == 'admin.contact' }}">Contact</a>
+    <a href="{{ url_for('admin.requests_list') }}" class="{{ 'on' if ep and ep.startswith('admin.request') }}">Bookings{% if unread_requests %} <span class="badge" title="Not opened yet">{{ unread_requests }}</span>{% endif %}</a>
   </nav>
   <div class="me">
     <a href="{{ url_for('public.index') }}" target="_blank" rel="noopener">View site ↗</a>
-    <a href="{{ url_for('admin.account') }}">{{ current_user.username }}</a>
+    <a href="{{ url_for('admin.account') }}" title="Your account, history and backup">{{ current_user.username }}</a>
     <form method="post" action="{{ url_for('admin.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link">Sign out</button></form>
   </div>
 </header>
@@ -46,15 +44,7 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path }}">
     <button class="link dim">Discard changes</button>
   </form>
-  {% elif config.PUBLIC_API_URL %}
-  <form method="post" action="{{ url_for('admin.update_public_site') }}" class="inline">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path }}">
-    <button class="btn sm" title="Copies the live version to the public site again, for example after an update to the site itself">Update public site</button>
-  </form>
   {% endif %}
-  <span class="spacer"></span>
-  <a href="{{ url_for('admin.versions') }}" class="{{ 'on' if ep and ep.startswith('admin.version') }}">History</a>
-  <a href="{{ url_for('admin.backup') }}" class="{{ 'on' if ep and ep.startswith('admin.backup') }}">Backup</a>
 </div>
 {% endif %}
 <main class="{% block main_class %}page{% endblock %}">

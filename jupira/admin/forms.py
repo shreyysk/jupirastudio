@@ -1,8 +1,8 @@
 from flask_wtf import FlaskForm
 from wtforms import BooleanField, DateField, EmailField, IntegerField, PasswordField, SelectField, StringField, TextAreaField
-from wtforms.validators import URL, DataRequired, Email, EqualTo, Length, NumberRange, Optional, Regexp, ValidationError
+from wtforms.validators import DataRequired, Email, EqualTo, Length, NumberRange, Optional, Regexp, ValidationError
 
-from ..models import CATEGORIES, PROCESS_ICONS, BookingRequest
+from ..models import CATEGORIES, BookingRequest
 from ..security import MIN_PASSWORD_LENGTH
 
 
@@ -91,14 +91,6 @@ class WorkForm(FlaskForm):
     credits = TextAreaField("Credits", validators=[Optional(), Length(max=2000)], description="One per line, e.g. Director: Asha Rao")
 
 
-class ClientForm(FlaskForm):
-    name = StringField("Name", validators=[DataRequired(), Length(max=120)])
-    logo_url = StringField("…or paste a link", validators=[Optional(), Length(max=500), _media_url])
-    website_url = StringField("Website", validators=[Optional(), Length(max=500), URL(require_tld=True)])
-    sort_order = IntegerField("Order", default=0, validators=[Optional(), NumberRange(min=-10000, max=10000)])
-    is_visible = BooleanField("Show on the site", default=True)
-
-
 class ReviewForm(FlaskForm):
     quote = TextAreaField("Review", validators=[DataRequired(), Length(max=1000)])
     author = StringField("Name", validators=[DataRequired(), Length(max=120)])
@@ -106,14 +98,6 @@ class ReviewForm(FlaskForm):
     avatar_url = StringField("…or paste a link", validators=[Optional(), Length(max=500), _media_url])
     sort_order = IntegerField("Order", default=0, validators=[Optional(), NumberRange(min=-10000, max=10000)])
     is_visible = BooleanField("Show on the site", default=True)
-
-
-class ProcessStepForm(FlaskForm):
-    icon = SelectField("Icon", choices=list(PROCESS_ICONS))
-    title = StringField("Title", validators=[DataRequired(), Length(max=80)])
-    body = TextAreaField("Text", validators=[Optional(), Length(max=400)])
-    more = TextAreaField("Extra text (shown on hover)", validators=[Optional(), Length(max=300)])
-    sort_order = IntegerField("Order", default=0, validators=[Optional(), NumberRange(min=-10000, max=10000)])
 
 
 class RequestForm(FlaskForm):

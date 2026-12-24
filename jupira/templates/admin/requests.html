@@ -1,5 +1,5 @@
 {% extends "admin/base.html" %}
-{% block title %}Requests{% endblock %}
+{% block title %}Bookings{% endblock %}
 {% block content %}
 <div class="row-head"><h1>Booking requests</h1>
   <a class="btn ghost sm" href="{{ url_for('admin.requests_export', status=status, view=view, q=text or None) }}">Download as spreadsheet (CSV)</a></div>
