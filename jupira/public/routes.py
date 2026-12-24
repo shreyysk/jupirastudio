@@ -45,7 +45,8 @@ def site_context(snap, home="", preview=False):
     return dict(s=s, lines=lines, layout=layout, nav_labels=NAV_LABELS, book_href=book_href, home=home,
                 whatsapp_link=whatsapp_link, preview=preview, seo=seo_context(s, preview),
                 static_export=is_static_export(), api_base=api_base(),
-                work_links=[(CATEGORY_PAGE[c][0], url_for("public.reels", cat_slug=slugify(c)))
+                work_links=[(CATEGORY_PAGE[c][0], url_for("public.reels", cat_slug=slugify(c)),
+                             CATEGORY_PAGE[c][1].split(". ")[0].rstrip(".") + ".")
                             for c in used_categories(snap)])
 
 

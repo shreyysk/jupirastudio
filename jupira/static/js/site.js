@@ -9,6 +9,8 @@ const TOUCH = window.matchMedia && matchMedia('(pointer: coarse)').matches;   //
 const SAVE = !!(navigator.connection && navigator.connection.saveData);   // the visitor asked to use less data
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+if (!DATA.preview) try { localStorage.setItem('jupira-seen', '1'); } catch (e) {}   // knows us now: the other pages don't offer the homepage (js/pages.js)
+
 /* ---------- JUPITER: 3D sphere you can spin, lit by a moon you can move ---------- */
 (function(){
   if(!document.getElementById('jup'))return;

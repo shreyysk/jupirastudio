@@ -32,6 +32,7 @@
   {% endfor %}
   <section class="reel end"><div><h2>{{ s.footer_title|rich }}</h2>{% if about %}<p class="reel-about">{{ about }}</p>{% endif %}<a href="{{ book_href }}" class="btn">Book Now</a>{{ founder_links("Made in the orbit of two moons.") }}</div></section>
 </main>
+{% include "public/_home_card.html" %}
 <script src="{{ asset('js/pages.js') }}"></script>
 </body>
 </html>
