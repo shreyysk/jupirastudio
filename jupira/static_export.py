@@ -23,6 +23,10 @@ from .site import live_snapshot, published_version
 from .storage import IMAGE_WIDTHS, get_storage, variant_key
 from .text import slugify
 
+# Shows Bing and other IndexNow search engines that a message about new pages comes from this site
+# (scripts/tell_search_engines.py). Public by design.
+INDEXNOW_KEY = "0dce22e24848167adf1aef355313ea6c"
+
 ENVIRON = {"jupira.static_export": True}
 
 
@@ -178,6 +182,7 @@ def build(write, api=None, require_published=True):
                 write(f"media/{k}", fh.read())
             n_media += 1
 
+    write(f"{INDEXNOW_KEY}.txt", INDEXNOW_KEY.encode())
     write("netlify.toml", netlify_toml(api).encode())
     write("_headers", headers_file(api).encode())
     write("vercel.json", vercel_json(api).encode())

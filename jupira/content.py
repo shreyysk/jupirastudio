@@ -92,6 +92,11 @@ SETTINGS = [
                  "Case studies use their own poster."),
     Setting("search_engines", "Let search engines list the site", "yes", kind="select", section="Search & sharing",
             options=(("yes", "Yes"), ("no", "No (hide from Google while you get ready)"))),
+    Setting("google_code", "Google Search Console code", "", section="Search & sharing",
+            help="Proves to Google that the site is yours. In Search Console choose URL prefix, then HTML tag, and paste the "
+                 "whole tag here. Publish, wait a few minutes, then press Verify there. Keep it here afterwards."),
+    Setting("bing_code", "Bing Webmaster Tools code", "", section="Search & sharing",
+            help="The same for Bing: paste its whole HTML meta tag. Not needed if you import the site from Google Search Console."),
     Setting("alert_emails", "Send new-request emails to", "", kind="lines", section="Search & sharing",
             help="One email per line. Empty = the address set on the server (MAIL_ALERT_TO), or the contact email above."),
 ]
