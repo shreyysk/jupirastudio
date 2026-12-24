@@ -1,6 +1,6 @@
 """Labelled sample content with real pictures and moving videos, for checking how the site looks.
 
-Loaded and removed from the admin's Overview page, or with `flask sample-content [--remove]`.
+Loaded and removed with `flask sample-content [--remove]`.
 Only the draft changes; visitors see nothing until someone publishes. An item counts as sample
 content while its name starts with "Sample · ", so renaming one keeps it as your own.
 """

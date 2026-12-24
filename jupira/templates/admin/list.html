@@ -7,6 +7,7 @@
   <a class="btn" href="{{ url_for('admin.item_new', section=sec.name) }}">+ Add {{ sec.singular }}</a>
 </div>
 {% if sec.name == 'works' %}
+<p class="muted small"><a href="{{ url_for('admin.files') }}">All uploaded files</a> · <a href="{{ url_for('admin.file_guide') }}">How to prepare videos and photos</a></p>
 <div class="filters">
   <a href="{{ url_for('admin.item_list', section='works') }}" class="{{ 'on' if not category }}">All</a>
   {% for c in categories %}<a href="{{ url_for('admin.item_list', section='works', category=c) }}" class="{{ 'on' if category == c }}">{{ c }}</a>{% endfor %}

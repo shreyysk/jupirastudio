@@ -267,4 +267,4 @@ def test_cover_picker_plays_local_files_and_only_videos(app, logged_in):
     assert logged_in.get(f"{PREFIX}/files/1/play", headers={"Range": "bytes=0-9"}).data == MP4[:10]
     assert logged_in.get(f"{PREFIX}/files/2/play").status_code == 404
     assert "Pick a frame from the video" in logged_in.get(f"{PREFIX}/works/1/edit").get_data(as_text=True)
-    assert "Pick a frame" not in logged_in.get(f"{PREFIX}/clients/1/edit").get_data(as_text=True)
+    assert "Pick a frame" not in logged_in.get(f"{PREFIX}/reviews/1/edit").get_data(as_text=True)

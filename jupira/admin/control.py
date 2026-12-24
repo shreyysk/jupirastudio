@@ -1,4 +1,4 @@
-"""Control pack: section layout, live preview, draft/publish, version history, backup/restore."""
+"""Control pack: live preview, draft/publish, version history, backup/restore."""
 import io
 import json
 import zipfile
@@ -13,8 +13,8 @@ from ..media import check_room
 from ..models import BookingAttachment, BookingRequest, MediaFile, SiteVersion
 from ..public.routes import home_context
 from ..security import CSP
-from ..site import (SECTIONS, build_snapshot, has_unpublished_changes, load_layout, publish, publish_existing,
-                    published_version, restore_into_draft, save_layout, validate_snapshot)
+from ..site import (build_snapshot, has_unpublished_changes, publish, publish_existing, published_version,
+                    restore_into_draft, validate_snapshot)
 from ..storage import UploadError, get_storage, make_variants
 from . import bp
 from .forms import ConfirmForm
@@ -43,20 +43,6 @@ def _frameable(resp):
     resp.headers["Content-Security-Policy"] = CSP.replace("frame-ancestors 'none'", "frame-ancestors 'self'")
     resp.headers["X-Frame-Options"] = "SAMEORIGIN"
     return resp
-
-
-# ---------- layout ----------
-
-@bp.route("/layout", methods=["GET", "POST"])
-@admin_required
-def layout():
-    if request.method == "POST":
-        _check_csrf()
-        save_layout(request.form.getlist("order"), request.form.getlist("hidden"))
-        db.session.commit()
-        flash("Section order saved. Publish to put it live.", "ok")
-        return redirect(url_for("admin.layout"))
-    return render_template("admin/layout.html", layout=load_layout(), sections=dict(SECTIONS))
 
 
 # ---------- preview ----------
@@ -110,7 +96,7 @@ def update_public_site():
     _check_csrf()
     started, told = start_site_update()
     flash(told, "ok" if started else "error")
-    return redirect(_safe_next(url_for("admin.dashboard")))
+    return redirect(url_for("admin.versions"))
 
 
 @bp.get("/versions")
@@ -326,19 +312,3 @@ def backup_restore():
         done.append(f"{added} requests")
     flash("Restored: " + ", ".join(done) + ". Check the preview, then publish.", "ok")
     return redirect(url_for("admin.backup"))
-
-
-
-# ---------- static copy for Netlify ----------
-
-@bp.get("/backup/static-site")
-@admin_required
-def static_site_download():
-    from ..static_export import ExportError, export_zip
-    try:
-        buf, _summary = export_zip()
-    except ExportError as e:
-        flash(str(e), "error")
-        return redirect(url_for("admin.backup"))
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M")
-    return send_file(buf, mimetype="application/zip", as_attachment=True, download_name=f"jupira-static-site-{stamp}.zip")

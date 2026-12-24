@@ -17,7 +17,7 @@ Visitors ──> Cloudflare Pages: jupirastudio.in (plain files from site/ on Gi
 2. Publish starts the "Publish site" workflow on GitHub. It copies the published pages to `site/`, and Cloudflare Pages puts them online, usually within a few minutes. This needs [the GitHub key](#the-github-key).
 3. If the admin says the site was not told to update: GitHub › **Actions** › **Publish site** › **Run workflow**. A schedule also runs it as a backup, but GitHub can start that hours late.
 
-Don't export or edit `site/` by hand; the next publish would overwrite it. For video formats and sizes, open **Files** › **How to prepare videos and photos** in the admin.
+Don't export or edit `site/` by hand; the next publish would overwrite it. For video formats and sizes, open **Work** › **How to prepare videos and photos** in the admin.
 
 ## The GitHub key
 
@@ -34,7 +34,7 @@ Never put the key in a file, a chat or this repository. It lasts a year; when it
 
 ## Updating the code
 
-Merging to `main` updates the server by itself: Render's Auto-Deploy is on, through its GitHub app. Changes to only `site/`, `docs/` or `tests/` don't restart it. If a deploy didn't start: Render › `jupira-api` › **Manual Deploy** › **Deploy latest commit**. The public pages then follow by themselves, usually within about 10 minutes; unpublished drafts stay private. If that fails, GitHub › **Actions** › **Publish site** shows why, and **Update public site** in the admin starts it again. Database updates run by themselves when it starts. Don't merge or deploy during a video upload, because the restart cuts it off.
+Merging to `main` updates the server by itself: Render's Auto-Deploy is on, through its GitHub app. Changes to only `site/`, `docs/` or `tests/` don't restart it. If a deploy didn't start: Render › `jupira-api` › **Manual Deploy** › **Deploy latest commit**. The public pages then follow by themselves, usually within about 10 minutes; unpublished drafts stay private. If that fails, GitHub › **Actions** › **Publish site** shows why, and **Update public site** in the admin (your account › **History**) starts it again. Database updates run by themselves when it starts. Don't merge or deploy during a video upload, because the restart cuts it off.
 
 ## Email
 
@@ -46,9 +46,9 @@ Merging to `main` updates the server by itself: Render's Auto-Deploy is on, thro
 ## Google and Bing
 
 1. [Google Search Console](https://search.google.com/search-console): add `https://jupirastudio.in` as a **URL prefix**, open **HTML tag** and copy the tag.
-2. In the admin, **Page text** › **Search & sharing**, paste it into **Google Search Console code**, then **Publish**. After a few minutes press **Verify** in Search Console. Leave the code in the admin, or Google drops the ownership.
+2. Put the tag in `google_code` under `FIXED` in `jupira/content.py` and merge it (or ask Claude to). Once the public site has updated, press **Verify** in Search Console. Leave the code there, or Google drops the ownership.
 3. In Search Console, open **Sitemaps** and submit `sitemap.xml`. For a new page, paste its address into the search bar at the top and press **Request indexing**.
-4. [Bing Webmaster Tools](https://www.bing.com/webmasters): sign in and choose **Import from Google Search Console**. The **Bing Webmaster Tools code** field is only for adding the site by hand.
+4. [Bing Webmaster Tools](https://www.bing.com/webmasters): sign in and choose **Import from Google Search Console**. `bing_code`, next to `google_code`, is only for adding the site by hand.
 
 After every publish, the "Publish site" workflow also tells Bing which pages changed (IndexNow). Google doesn't take part in that; it reads the sitemap. Being listed can still take days or weeks, and neither promises it.
 

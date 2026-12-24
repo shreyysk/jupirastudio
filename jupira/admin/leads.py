@@ -1,4 +1,4 @@
-"""Booking requests inbox, visitor stats and the email test button."""
+"""Booking requests inbox and the email test button."""
 import csv
 import io
 from datetime import date
@@ -8,7 +8,6 @@ from flask import Response, abort, current_app, flash, redirect, render_template
 from flask_login import current_user
 from sqlalchemy import or_
 
-from .. import analytics
 from ..content import load_settings
 from ..extensions import db
 from ..mailer import alert_recipients, mail_configured, send_mail
@@ -194,7 +193,7 @@ def email_test():
     if not mail_configured():
         flash("Email is not set up on the server yet (MAIL_FROM, and RESEND_API_KEY or MAIL_SERVER). See the README.", "error")
     elif not to:
-        flash("No one to send to. Add an email under Page text > Search & sharing.", "error")
+        flash("No one to send to. Add an email under Contact.", "error")
     else:
         try:
             send_mail(to, "Test email from your Jupira Studio website",
@@ -204,32 +203,6 @@ def email_test():
             current_app.logger.exception("Test email failed")
             flash(f"Could not send: {type(e).__name__}: {str(e)[:200]}", "error")
     return redirect(url_for("admin.account"))
-
-
-# ---------- visitor stats ----------
-
-@bp.get("/stats")
-@admin_required
-def stats():
-    days = request.args.get("days", 30, type=int)
-    if days not in (7, 30, 90, 365):
-        days = 30
-    return render_template("admin/stats.html", r=analytics.report(days), enabled=analytics.enabled(),
-                           keep_days=current_app.config["ANALYTICS_KEEP_DAYS"])
-
-
-@bp.post("/stats/clear")
-@admin_required
-def stats_clear():
-    if not ConfirmForm().validate_on_submit():
-        abort(400)
-    from ..models import PageView, SiteEvent
-
-    PageView.query.delete()
-    SiteEvent.query.delete()
-    db.session.commit()
-    flash("Visitor stats cleared.", "ok")
-    return redirect(url_for("admin.stats"))
 
 
 def follow_ups_due():

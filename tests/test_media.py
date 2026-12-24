@@ -1,7 +1,7 @@
 import io
 
 from jupira.extensions import db
-from jupira.models import Client, MediaFile, Work
+from jupira.models import MediaFile, Review, Work
 
 from .conftest import PREFIX
 
@@ -52,11 +52,11 @@ def test_work_upload_and_pick(app, logged_in):
         "video_file": (io.BytesIO(PNG), "nope.png")}, content_type="multipart/form-data")
     assert resp.status_code == 200
     # Picking an existing file from Files.
-    resp = logged_in.post(f"{PREFIX}/clients/1/edit", data={"name": "Surili Didi", "sort_order": "0", "is_visible": "y",
-                                                         "logo_pick": str(poster_id)})
+    resp = logged_in.post(f"{PREFIX}/reviews/1/edit", data={"quote": "Lovely", "author": "Asha", "sort_order": "0", "is_visible": "y",
+                                                         "avatar_pick": str(poster_id)})
     assert resp.status_code == 302
     with app.app_context():
-        assert db.session.get(Client, 1).logo_key.startswith("image/")
+        assert db.session.get(Review, 1).avatar_key.startswith("image/")
 
 
 def test_delete_file_in_use_needs_force(app, logged_in):

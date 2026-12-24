@@ -1,18 +1,13 @@
 {% extends "admin/base.html" %}
-{% from "admin/_macros.html" import meter %}
 {% block title %}Overview{% endblock %}
 {% block content %}
 <h1>Overview</h1>
 {% if not current_user.email %}<div class="flashes"><div class="flash">Your account has no email yet, so a forgotten password can't be reset. <a href="{{ url_for('admin.account') }}#your-email">Add one →</a></div></div>{% endif %}
 <div class="stats">
-  <a class="stat" href="{{ url_for('admin.requests_list', status='new') }}"><b>{{ counts.new_requests }}</b>new requests</a>
+  <a class="stat" href="{{ url_for('admin.requests_list', status='new') }}"><b>{{ counts.new_requests }}</b>new bookings</a>
   <a class="stat" href="{{ url_for('admin.item_list', section='works') }}"><b>{{ counts.works }}</b>works</a>
-  <a class="stat" href="{{ url_for('admin.item_list', section='clients') }}"><b>{{ counts.clients }}</b>clients</a>
   <a class="stat" href="{{ url_for('admin.item_list', section='reviews') }}"><b>{{ counts.reviews }}</b>reviews</a>
-  <a class="stat" href="{{ url_for('admin.item_list', section='steps') }}"><b>{{ counts.steps }}</b>process steps</a>
-  <a class="stat" href="{{ url_for('admin.files') }}"><b>{{ counts.files }}</b>files</a>
 </div>
-{% if storage.limit %}{{ meter(storage) }}{% endif %}
 <p class="muted small"><a href="{{ url_for('admin.file_guide') }}">How to prepare and upload videos and photos →</a></p>
 {% if follow_ups %}
 <section class="card">
@@ -20,45 +15,14 @@
   <ul class="plain">{% for r in follow_ups %}<li><a href="{{ url_for('admin.request_view', item_id=r.id) }}">{{ r.name }}</a> <span class="muted">· {{ r.video_type }} · due {{ r.follow_up_on.strftime('%d %b') }}</span></li>{% endfor %}</ul>
 </section>
 {% endif %}
-{% if week %}
 <section class="card">
-  <div class="row-head"><h2>Last 7 days</h2><a href="{{ url_for('admin.stats') }}">Visitor stats →</a></div>
-  <div class="stats compact">
-    <span class="stat"><b>{{ week.visitors }}</b>visitors</span>
-    <span class="stat"><b>{{ week.views }}</b>page views</span>
-    <span class="stat"><b>{{ week.plays }}</b>video plays</span>
-    <span class="stat"><b>{{ week.bookings }}</b>requests</span>
-  </div>
-</section>
-{% endif %}
-<section class="card">
-  <div class="row-head"><h2>Latest requests</h2><a href="{{ url_for('admin.requests_list') }}">All requests →</a></div>
+  <div class="row-head"><h2>Latest bookings</h2><a href="{{ url_for('admin.requests_list') }}">All bookings →</a></div>
   {% if latest %}
   <table class="stack"><thead><tr><th>When</th><th>Name</th><th>Type</th><th>Budget</th><th>Status</th></tr></thead><tbody>
   {% for r in latest %}
   <tr><td data-label="When">{{ r.created_at.strftime('%d %b %Y, %H:%M') }}</td><td class="main"><a href="{{ url_for('admin.request_view', item_id=r.id) }}">{{ r.name }}</a></td><td data-label="Type">{{ r.video_type }}</td><td data-label="Budget">{{ r.budget }}</td><td data-label="Status"><span class="tag s-{{ r.status|replace(' ','-') }}">{{ r.status }}</span></td></tr>
   {% endfor %}
   </tbody></table>
-  {% else %}<p class="muted">No requests yet. They show up here when someone sends the booking form.</p>{% endif %}
-</section>
-{% if not counts.works and not counts.clients and not counts.steps %}
-<section class="card">
-  <h2>Start with the sample content</h2>
-  <p class="muted">Loads the works, clients, reviews and process steps from the original design. You can edit or delete them after.</p>
-  <form method="post" action="{{ url_for('admin.seed') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn">Load sample content</button></form>
-</section>
-{% endif %}
-<section class="card">
-  <h2>Sample content for checking the design</h2>
-  <p class="muted">{% if sample.loaded %}Your draft has sample works, case studies, clients and reviews (their names start with “Sample ·”). Rename one to keep it as your own, or remove them all here.{% elif sample.files %}The sample items are gone, but some of their files are left.{% else %}Adds 8 works with moving videos, 6 case studies, 3 clients and 3 reviews, all marked “Sample”, to your draft. Nothing goes live until you publish, and one click removes them again.{% endif %}</p>
-  <div class="btns">
-    {% if sample.loaded %}<a class="btn" href="{{ url_for('admin.preview') }}">Open preview</a>{% endif %}
-    {% if sample.loaded or sample.files %}
-    <form method="post" action="{{ url_for('admin.sample', action='remove') }}" data-confirm="Remove all sample content from the draft?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost">Remove sample {{ 'content' if sample.loaded else 'files' }}</button></form>
-    {% endif %}
-    {% if not sample.loaded %}
-    <form method="post" action="{{ url_for('admin.sample', action='load') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn{{ ' ghost' if sample.files }}">Add sample content</button></form>
-    {% endif %}
-  </div>
+  {% else %}<p class="muted">No bookings yet. They show up here when someone sends the booking form.</p>{% endif %}
 </section>
 {% endblock %}

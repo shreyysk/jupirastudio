@@ -1,6 +1,10 @@
+import re
+from html import unescape
+
 from jupira.config import normalize_prefix
-from jupira.extensions import limiter
-from jupira.models import Work
+from jupira.content import FIXED
+from jupira.extensions import db, limiter
+from jupira.models import Client, Work
 
 from .conftest import PREFIX, login, make_app
 
@@ -55,14 +59,61 @@ def test_work_rejects_unsafe_links(logged_in):
     assert "https://" in resp.get_data(as_text=True)
 
 
-def test_edit_page_text(logged_in):
-    data = {}
-    from jupira.content import SETTINGS
-    for s in SETTINGS:
-        data[s.key] = s.default
+def _fields(client, page):
+    """What the browser would send back for a text page: every field with its current text."""
+    html = client.get(f"{PREFIX}/{page}").get_data(as_text=True)
+    out = {m[0]: unescape(m[1]) for m in re.findall(r'<textarea[^>]* name="([^"]+)"[^>]*>(.*?)</textarea>', html, re.S)}
+    out |= {m[0]: unescape(m[1]) for m in re.findall(r'<input id="[^"]*" name="([^"]+)" value="([^"]*)"', html)}
+    return out
+
+
+def test_menu_only_has_the_essentials(app, logged_in):
+    home = logged_in.get(f"{PREFIX}/").get_data(as_text=True)
+    nav = home[home.index("<nav"):home.index("</nav>")]
+    assert re.findall(r">([A-Z][a-z ]+)</a>", nav) == ["Overview", "Work", "Reviews", "Page text", "Contact", "Bookings"]
+    for page in ("works/", "works/new", "works/1/edit", "reviews/", "text", "contact", "requests/", "files/", "account",
+                 "versions", "backup", "preview"):
+        assert logged_in.get(f"{PREFIX}/{page}").status_code == 200, page
+    for page in ("layout", "stats", "clients/", "steps/", "clients/new", "steps/1/edit"):
+        assert logged_in.get(f"{PREFIX}/{page}", follow_redirects=True).status_code == 404, page
+
+
+def test_edit_page_text(app, logged_in):
+    data = _fields(logged_in, "text")
+    assert not set(data) & set(FIXED) and "contact_email" not in data
     data["hero_sub"] = "Freshly edited line"
+    data["step_1_title"] = "Tell us"
     assert logged_in.post(f"{PREFIX}/text", data=data).status_code == 302
-    assert "Freshly edited line" in logged_in.get("/").get_data(as_text=True)
+    html = logged_in.get("/").get_data(as_text=True)
+    assert "Freshly edited line" in html and "<h4>Tell us</h4>" in html
+    assert "needs a name" in logged_in.post(f"{PREFIX}/text", data={**data, "step_1_title": ""}).get_data(as_text=True)
+
+
+def test_client_names_are_page_text(app, logged_in):
+    with app.app_context():
+        Client.query.filter_by(name="Dremkin").one().logo_url = "https://cdn.example.com/d.png"
+        db.session.commit()
+    data = _fields(logged_in, "text")
+    assert data["client_names"].split("\n") == ["Surili Didi", "Star Systems", "Dremkin"]
+    logged_in.post(f"{PREFIX}/text", data={**data, "client_names": "New Studio\nStar Systems"})
+    html = logged_in.get("/").get_data(as_text=True)
+    assert html.index("New Studio") < html.index("<span>Star Systems") and "Surili Didi" not in html
+    # A name that was taken out comes back with its logo.
+    logged_in.post(f"{PREFIX}/text", data={**data, "client_names": "Dremkin"})
+    assert "https://cdn.example.com/d.png" in logged_in.get("/").get_data(as_text=True)
+    with app.app_context():
+        assert Client.query.count() == 4
+
+
+def test_contact_page(logged_in):
+    data = _fields(logged_in, "contact")
+    assert set(data) == {"contact_email", "whatsapp_number", "youtube_url", "instagram_url", "linkedin_url", "alert_emails"}
+    data["whatsapp_number"] = "919876543210"
+    assert logged_in.post(f"{PREFIX}/contact", data=data).status_code == 302
+    html = logged_in.get("/").get_data(as_text=True)
+    assert "https://wa.me/919876543210" in html and "If you can dream it," in html  # page text is untouched
+    for bad in ({"contact_email": "nope"}, {"youtube_url": "http://x"}, {"alert_emails": "a@example.com\nnope"}):
+        assert "Some fields need a fix" in logged_in.post(f"{PREFIX}/contact", data={**data, **bad}).get_data(as_text=True)
 
 
 def test_logout(logged_in):

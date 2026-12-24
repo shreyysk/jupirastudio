@@ -15,7 +15,7 @@
     <dt>Link</dt><dd><input class="copy" readonly value="{{ url }}"> <button type="button" class="link" data-copy>Copy</button></dd>
   </dl>
   <h2>Used by</h2>
-  {% if used %}<ul>{% for section, item_id, label in used %}<li><a href="{{ url_for('admin.item_edit', section=section, item_id=item_id) }}">{{ label }}</a></li>{% endfor %}</ul>
+  {% if used %}<ul>{% for section, item_id, label in used %}<li>{% if section == 'clients' %}{{ label }}{% else %}<a href="{{ url_for('admin.item_edit', section=section, item_id=item_id) }}">{{ label }}</a>{% endif %}</li>{% endfor %}</ul>
   {% else %}<p class="muted">{{ 'Not used in your draft, but the live site still shows it until you publish.' if live else 'Not used anywhere on the site.' }}</p>{% endif %}
 </section>
 <div>
