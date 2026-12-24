@@ -119,6 +119,27 @@ CATEGORY_SEO = {
 REELS_SEO = ("Our Work: AI Films, Ads, 3D & Songs",
              "Watch songs, micro dramas, ads, 3D and AI films made by Jupira Studio in Bangalore, India.")
 
+# What a category page says on the page itself: its heading, and the words above its "Book Now" button.
+CATEGORY_PAGE = {
+    "Songs": ("Songs & music videos",
+              "We make songs and music videos for artists and creators. Send us your song, story or idea, "
+              "and we plan every scene with you before we make it."),
+    "Micro Dramas": ("Micro dramas",
+                     "We make short, story-led micro dramas for channels and brands. Send us your story, "
+                     "and we turn it into a storyboard, a first draft and a finished video."),
+    "Ads": ("Video ads",
+            "We make video ads for brands and founders. Tell us what you sell and who it is for, "
+            "and pick a budget in rupees or dollars."),
+    "3D": ("3D animation",
+           "We make 3D videos and animation for brands and creators. Send us your idea with any references, "
+           "and we show you a storyboard before the work starts."),
+    "AI Films": ("AI films",
+                 "We make AI films and AI videos, from a single idea to the final cut. Send us your story or concept, "
+                 "and you check the storyboard before we make it."),
+    "Others": ("Trailers, intros & more",
+               "We also make trailers, channel intros and other videos. Tell us what you need."),
+}
+
 
 def load_settings():
     """All settings as a dict, falling back to defaults for anything not saved."""
