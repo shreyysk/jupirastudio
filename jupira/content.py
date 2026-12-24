@@ -70,7 +70,7 @@ SETTINGS = [
     Setting("budget_usd", "Budget options in $ (one per line)", "$150 – 300\n$300 – 600\n$600 – 1,200\n$1,200+",
             kind="lines", section="Book"),
     # Footer
-    Setting("footer_title", "Big footer line", "If you can dream it,\n*we can show it.*", kind="textarea", section="Footer"),
+    Setting("footer_title", "Big footer line", "What’s your *idea?*", kind="textarea", section="Footer"),
     Setting("footer_note", "Footer note", "© 2026 Jupira Studio · From Earth to Jupiter", section="Footer"),
     # Contact details (their own page in the admin)
     Setting("contact_email", "Email", "hello@jupirastudio.com", kind="email", section="On the site", page="contact"),

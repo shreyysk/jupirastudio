@@ -111,7 +111,7 @@ def test_contact_page(logged_in):
     data["whatsapp_number"] = "919876543210"
     assert logged_in.post(f"{PREFIX}/contact", data=data).status_code == 302
     html = logged_in.get("/").get_data(as_text=True)
-    assert "https://wa.me/919876543210" in html and "If you can dream it," in html  # page text is untouched
+    assert "https://wa.me/919876543210" in html and "What’s your" in html  # page text is untouched
     for bad in ({"contact_email": "nope"}, {"youtube_url": "http://x"}, {"alert_emails": "a@example.com\nnope"}):
         assert "Some fields need a fix" in logged_in.post(f"{PREFIX}/contact", data={**data, **bad}).get_data(as_text=True)
 
