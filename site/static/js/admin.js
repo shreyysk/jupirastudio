@@ -135,12 +135,6 @@
     xhr.send(new FormData(form));
   }));
 
-  // ---------- layout: show / hide switches ----------
-  document.querySelectorAll('.show-toggle').forEach(cb => cb.addEventListener('change', () => {
-    const hidden = cb.closest('td').querySelector('input[name=hidden]');
-    hidden.disabled = cb.checked;
-  }));
-
   // ---------- preview: screen sizes and refresh ----------
   const frame = document.getElementById('previewFrame');
   if (frame) {
