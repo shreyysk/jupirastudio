@@ -243,9 +243,12 @@ footer{padding:110px 0 40px;border-top:1px solid var(--line)}
 .fbot .logo img{height:160px}
 .fbot .l{display:flex;gap:28px;flex-wrap:wrap}
 .fbot .l a:hover,.fwork a:hover{color:var(--sand)}
-.fwork{display:flex;justify-content:space-between;gap:16px 40px;flex-wrap:wrap;margin-top:60px;font-size:14px;color:var(--muted)}
-.fwork p{font-size:14px}
-.fwork .l{display:flex;gap:14px 28px;flex-wrap:wrap}
+.fwork{margin-top:60px;font-size:14px;color:var(--muted)}
+.fwork p{font-size:14px;line-height:1.55}
+.fwork a{color:var(--text)}
+.fwork>p a{border-bottom:1px solid var(--line)}
+.fwork ul{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px 34px}
+.fwork li p{margin-top:6px;font-size:13.5px}
 .fwork+.fbot{margin-top:34px}
 /* the end of the page: Jupiter turns, the partners' moons can be placed on it (js/jupiter.js) */
 footer.has-jup{padding-bottom:0;overflow:hidden}
@@ -377,8 +380,8 @@ nav.open .menu-btn i:last-child{transform:rotate(-45deg)}
   .logo,.chip,.btn.sm,.fbot a,.fwork a,.back,.case-link,.theme-btn,.skip{position:relative}
   .skip{position:fixed}
   .case-link{position:absolute}
-  .logo:after,.chip:after,.btn.sm:after,.fbot .l a:after,.fwork .l a:after,.back:after,.case-link:after,.theme-btn:after,.skip:after,.tile .x:after{content:"";position:absolute;inset:-4px}
-  .fbot .l a:after,.fwork .l a:after,.back:after,.case-link:after,.skip:after{inset:-13px -8px}
+  .logo:after,.chip:after,.btn.sm:after,.fbot .l a:after,.fwork a:after,.back:after,.case-link:after,.theme-btn:after,.skip:after,.tile .x:after{content:"";position:absolute;inset:-4px}
+  .fbot .l a:after,.fwork a:after,.back:after,.case-link:after,.skip:after{inset:-13px -8px}
   .logo:after{inset:-8px}
   nav .links a:not(.btn){position:relative}
   nav .links a:not(.btn):after{content:"";position:absolute;inset:-14px -12px}

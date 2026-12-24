@@ -16,6 +16,21 @@
   // right-click offers "save video": not on our films
   document.addEventListener('contextmenu', e => { if (e.target.tagName === 'VIDEO') e.preventDefault(); });
 
+  // a first visit that begins here, from Google or a link: offer the homepage, once
+  const card = document.getElementById('homeCard');
+  if (card) {
+    let seen = true;  // storage is blocked: don't ask on every page
+    try { seen = !!localStorage.getItem('jupira-seen'); localStorage.setItem('jupira-seen', '1'); } catch (e) {}
+    if (!seen && !document.referrer.startsWith(location.origin + '/')) {
+      const show = () => setTimeout(() => { card.hidden = false; }, 1200);
+      if (document.body.classList.contains('ready')) show();
+      else new MutationObserver((_, mo) => { if (document.body.classList.contains('ready')) { mo.disconnect(); show(); } })
+        .observe(document.body, { attributes: true, attributeFilter: ['class'] });  // after the opening
+      card.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { card.hidden = true; }));
+      addEventListener('keydown', e => { if (e.key === 'Escape') card.hidden = true; });
+    }
+  }
+
   // all-work filter
   const filter = document.getElementById('workFilter');
   if (filter) filter.addEventListener('click', e => {
