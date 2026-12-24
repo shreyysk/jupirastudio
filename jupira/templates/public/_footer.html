@@ -2,25 +2,28 @@
 <!-- FOOTER -->
 <footer class="has-jup">
   <div class="wrap">
-    <div class="fbig rv-up">
+    <div class="fend rv-up">
+      <p class="eyebrow">Contact Jupira</p>
       <h2>{{ s.footer_title|rich }}</h2>
-      <div style="display:flex;gap:14px;flex-wrap:wrap"><a href="{{ book_href }}" class="btn">Book Now</a>{% if whatsapp_link %}<a href="{{ whatsapp_link }}" class="btn ghost" target="_blank" rel="noopener">WhatsApp us</a>{% endif %}</div>
+      <p>A few lines are enough to start a conversation.</p>
+      <div class="fgo"><a href="{{ book_href }}" class="btn">Start a project <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+      {%- if s.contact_email %}<a href="mailto:{{ s.contact_email }}" class="fmail">{{ s.contact_email }}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>{% endif %}
+      {%- if whatsapp_link %}<a href="{{ whatsapp_link }}" class="fmail" target="_blank" rel="noopener">WhatsApp us<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>{% endif %}</div>
     </div>
-    {%- if work_links %}
-    <div class="fwork">
-      <p>A video studio in Bangalore, India, working with clients worldwide. <a href="{{ url_for('public.reels') }}">See all our work</a></p>
-      <ul>{% for label, url, about in work_links %}<li><a href="{{ url }}">{{ label }}</a><p>{{ about }}</p></li>{% endfor %}</ul>
-    </div>
-    {%- endif %}
     <div class="fbot">
       <a href="{{ home }}#top" class="logo"><img class="on-dark" src="{{ asset('img/logo-dark.svg') }}" width="307" height="195" alt="Jupira Studio"><img class="on-light" src="{{ asset('img/logo-light.svg') }}" width="307" height="195" alt="Jupira Studio"></a>
       <div class="l">
-        {%- if s.contact_email %}<a href="mailto:{{ s.contact_email }}">{{ s.contact_email }}</a>{% endif %}
-        {%- for label, url in [("YouTube", s.youtube_url), ("Instagram", s.instagram_url), ("LinkedIn", s.linkedin_url)] if url %}
-        <a href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>
-        {%- endfor %}
+        <p>{{ s.footer_note }}</p>
+        {%- if s.youtube_url or s.instagram_url or s.linkedin_url %}
+        <p class="fsoc">
+          {%- for label, url in [("YouTube", s.youtube_url), ("Instagram", s.instagram_url), ("LinkedIn", s.linkedin_url)] if url %}<a href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>{% endfor -%}
+        </p>
+        {%- endif %}
+        {%- if work_links %}
+        <p class="fwork">A video studio in Bangalore, India. <a href="{{ url_for('public.reels') }}">All our work</a>{% for label, url, about in work_links %}, <a href="{{ url }}">{{ label }}</a>{% endfor %}</p>
+        {%- endif %}
       </div>
-      <span style="color:var(--dim);font-size:13px">{{ s.footer_note }}</span>
+      <a href="#" class="ftop">Back to top <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg></a>
     </div>
   </div>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">

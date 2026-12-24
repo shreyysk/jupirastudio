@@ -316,10 +316,13 @@ function openFilm(id,tile){
   holdWall(VIDEOS[id].cat);
   playFilm(VIDEOS[id],tile,tile.querySelector('video.loop'),freeWall);
 }
-function playFilm(v,el,loop,done){
-  if(window.jtrack) jtrack('play', v.title);
-  jplayer.open({src:v.src,title:v.title,cat:[v.cat,v.client].filter(Boolean).join(' · '),poster:loop?loop.poster:'',page:v.page,pageLabel:DATA.caseLabel,
-    tall:!!loop&&loop.videoHeight>loop.videoWidth},el,done);
+function playFilm(v,el,loop,done,list){
+  const films=list||VIDEOS.filter(o=>o.src);          // "Next film" goes round these
+  const card=(v,poster,tall)=>({src:v.src,title:v.title,cat:v.cat,client:v.client,poster,page:v.page,pageLabel:DATA.caseLabel,tall,
+    start:()=>{ if(window.jtrack) jtrack('play', v.title); },
+    next:()=>{ const n=films[(films.indexOf(v)+1)%films.length]; return n&&n!==v?card(n,n.poster):null; }});
+  const first=card(v,loop?loop.poster:v.poster,!!loop&&loop.videoHeight>loop.videoWidth);
+  first.start(); jplayer.open(first,el,done);
 }
 function holdWall(cat){ mode='play'; filmOpen=true; setActiveIcon(cat); grid.querySelectorAll('video.loop').forEach(l=>l.pause()); }
 function freeWall(){
@@ -391,7 +394,7 @@ document.querySelectorAll('#dock .ic').forEach(b=>b.addEventListener('click',()=
   const films=list.map(i=>VIDEOS[i]).filter(v=>v.src);
   if(films.length>1){                       // many films of this type: show them all as planets (space.js)
     stopPlay(true); holdWall(cat);
-    jspace.open({cat,items:films,pick:(i,el,done)=>playFilm(films[i],el,el,done)},b,freeWall);
+    jspace.open({cat,items:films,pick:(i,el,done)=>playFilm(films[i],el,el,done,films)},b,freeWall);
     return;
   }
   catIdx[cat]=catIdx[cat]===undefined?0:(catIdx[cat]+1)%list.length;

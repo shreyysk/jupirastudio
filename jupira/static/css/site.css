@@ -5,7 +5,7 @@
   --tileW:340px; --tileH:200px; --gap:16px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth;overflow-x:hidden;overflow-x:clip;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html{background:var(--bg);scroll-behavior:smooth;overflow-x:hidden;overflow-x:clip;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:var(--bg);color:var(--text);font-family:"DM Sans",system-ui,sans-serif;overflow-x:hidden;overflow-x:clip;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
@@ -251,25 +251,34 @@ a.moon:not(.lit){background:radial-gradient(circle at 35% 35%,#e9dfcd,#cbbfa9 45
 .chip.on{border-color:var(--sand);color:var(--sand);background:rgba(200,169,126,.09)}
 
 /* footer */
-footer{padding:110px 0 40px;border-top:1px solid var(--line)}
-.fbig{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap}
-.fbig h2{font-size:clamp(40px,5.4vw,72px)}
-.fbot{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin-top:90px;padding-top:30px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
-.fbot .logo img{height:160px}
-.fbot .l{display:flex;gap:28px;flex-wrap:wrap}
-.fbot .l a:hover,.fwork a:hover{color:var(--sand)}
-.fwork{margin-top:60px;font-size:14px;color:var(--muted)}
-.fwork p{font-size:14px;line-height:1.55}
-.fwork a{color:var(--text)}
-.fwork>p a{border-bottom:1px solid var(--line)}
-.fwork ul{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px 34px}
-.fwork li p{margin-top:6px;font-size:13.5px}
-.fwork+.fbot{margin-top:34px}
+footer{--glow:#33241d;border-top:1px solid var(--line);background:radial-gradient(75% 62% at 50% 100%,var(--glow),transparent)}
+html[data-theme=light] footer{--glow:#E6D3B8}
+.fend{text-align:center;padding:108px 0 58px}
+.fend h2{font-size:clamp(42px,6vw,88px);letter-spacing:-.045em;line-height:1.04;margin-top:20px}
+.fend h2 .hl{color:var(--sand)}
+.fend>p:not(.eyebrow){font-size:clamp(17px,1.7vw,22px);margin-top:20px}
+.fgo{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:18px 34px;margin-top:32px}
+.fgo svg,.ftop svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:translate .25s}
+.fgo .btn{font-size:17px;padding:18px 26px 18px 28px;gap:14px}
+.fgo .btn:hover svg{translate:5px}
+.fmail{display:inline-flex;align-items:center;gap:6px;font-size:18px;font-weight:600;color:var(--sand);padding:10px 0;overflow-wrap:anywhere}
+.fmail:hover svg{translate:3px -3px}
+.fbot{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px 34px;padding:18px 0 0;border-top:1px solid var(--line);font-size:15px;color:var(--muted)}
+.fbot .logo img{height:112px}
+.fbot .l{text-align:center}
+.fbot .l p{font-size:15px}
+.fbot .l a:hover{color:var(--sand)}
+.fbot .fsoc a{margin:0 11px}
+.fbot .l .fwork{font-size:13.5px;margin-top:6px;max-width:760px}
+.fbot .fwork a{white-space:nowrap}
+.ftop{justify-self:end;white-space:nowrap;display:inline-flex;align-items:center;gap:14px;font-size:16px;font-weight:600;color:var(--text);padding:10px 0}
+.ftop svg{color:var(--sand)}
+.ftop:hover svg{translate:0 -5px}
 /* the end of the page: Jupiter turns, the partners' moons can be placed on it (js/jupiter.js) */
 footer.has-jup{padding-bottom:0;overflow:hidden}
-.jup{position:relative;height:380px;margin-top:10px;overflow:hidden;user-select:none;-webkit-user-select:none}
+.jup{position:relative;height:316px;overflow:hidden;user-select:none;-webkit-user-select:none}
 .jup canvas{position:absolute;inset:0;width:100%;height:100%}
-.jhint{position:absolute;left:0;right:0;top:26px;padding:0 20px;text-align:center;font-size:14px;color:var(--muted)}
+.jhint{position:absolute;left:0;right:0;top:14px;padding:0 20px;text-align:center;font-size:14px;color:var(--muted)}
 .jmoon{position:absolute;left:0;top:0;width:0;height:0;cursor:grab;touch-action:none;-webkit-touch-callout:none;outline:0}
 .jmoon:before{content:"";position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%}
 .jmoon svg{position:absolute;left:-15px;top:-15px;width:30px;height:30px;transform:rotate(var(--turn,0));transition:scale .25s;pointer-events:none}
@@ -277,7 +286,7 @@ footer.has-jup{padding-bottom:0;overflow:hidden}
 .jmoon:focus-visible svg{outline:2px solid var(--sand);outline-offset:3px;border-radius:50%}
 .jmoon span{position:absolute;left:0;bottom:21px;transform:translateX(-50%)}
 .jmoon.on span{background:rgba(20,20,19,.72);color:#ECE6DA}
-.jup:not(.live) .jmoon{left:calc(50% - 95px);top:124px}   /* before the script runs */
+.jup:not(.live) .jmoon{left:calc(50% - 95px);top:108px}   /* before the script runs */
 .jup:not(.live) .jmoon+.jmoon{left:calc(50% + 95px)}
 .wa{position:fixed;right:28px;bottom:28px;width:60px;height:60px;border-radius:50%;background:var(--sand);display:flex;align-items:center;justify-content:center;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:transform .3s}
 .wa:hover{transform:scale(1.08)}
@@ -300,7 +309,8 @@ footer.has-jup{padding-bottom:0;overflow:hidden}
   .about{grid-template-columns:1fr;gap:50px}
   .planet-box{--orbit:340px}.planet{width:260px;height:260px}
   .hints{top:calc(100% + 36px)}.about .txt{font-size:18px}
-  .fbot{margin-top:70px}.fbot .logo{width:100%}.fbot .logo img{height:130px}
+  .fend{padding:96px 0 64px}
+  .fbot{grid-template-columns:1fr auto}.fbot .l{grid-column:1/-1;grid-row:2;text-align:left}.fbot .fsoc a{margin:0 22px 0 0}
   .tl-line{left:27px;right:auto;top:28px;bottom:28px;width:3px;height:auto}
   .tl-fill{width:100%;height:calc(var(--p)*100%)}
   .tl-line{left:35px!important;top:36px;bottom:60px}
@@ -357,7 +367,6 @@ nav.open .menu-btn i:last-child{transform:rotate(-45deg)}
   .step p{max-width:420px}
 }
 @media (max-width:480px){
-  .fbig h2{font-size:min(40px,9.6vw)}
 }
 @media (max-width:380px){
   .wrap{padding:0 16px}
@@ -447,47 +456,81 @@ html[data-theme=light] .star{background:var(--sand)}
 /* The animations are the studio's showpiece: they always play, also when a device is set to
    reduce motion (the owner's choice, 2026-12-23). So there is no prefers-reduced-motion rule here. */
 
-/* ---------- popup player (js/player.js) ---------- */
+/* ---------- film player (js/player.js) ---------- */
 html.jp-lock{overflow:hidden;scrollbar-gutter:stable}
 html.jp-lock:has(:fullscreen){scrollbar-gutter:auto}
-.jp{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:none;color:#ECE6DA;overflow:hidden}
+.jp{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;color:#ECE6DA;overflow:hidden;opacity:0;transition:opacity .25s;
+  background:radial-gradient(70% 75% at 50% 45%,#2a231d,transparent 75%),#141413}
+.jp.on{opacity:1}
 .jp::backdrop{background:none}
+.jp-sky{position:absolute;inset:0;width:100%;height:100%}
 .jp svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
-.jp :focus-visible{outline:2px solid #C8A97E;outline-offset:2px}
-.jp-veil{position:absolute;inset:0;background:rgba(14,13,12,.5);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);opacity:0;transition:opacity .3s}
-.jp.on .jp-veil{opacity:1}
-.jp-box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000;border-radius:18px;overflow:hidden;box-shadow:0 40px 120px rgba(0,0,0,.65);opacity:0;transition:opacity .22s}
-.jp.on .jp-box{opacity:1}
-.jp-box video{width:100%;height:100%;display:block;object-fit:contain;cursor:pointer}
-.jp-box:fullscreen{width:100%!important;height:100%!important;border-radius:0}
-.jp-box.fs{inset:0;width:100%!important;height:100%!important;transform:none;border-radius:0}
-.jp-x{position:absolute;right:12px;top:12px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(20,20,19,.65)}
-.jp-x:hover{background:#C8A97E;color:#1a1814}
-.jp-name{position:absolute;left:0;right:0;top:0;padding:18px 76px 50px 22px;background:linear-gradient(rgba(10,9,8,.7),transparent);pointer-events:none}
-.jp-name b{display:block;font:700 19px/1.25 Inter,sans-serif;letter-spacing:-.01em}
-.jp-name span{font-size:14px;color:#ddd5c5}
-.jp-name a{display:table;margin-top:6px;font-size:14px;color:#C8A97E;pointer-events:auto}
-.jp-name a[hidden]{display:none}
-.jp-ctl{position:absolute;left:0;right:0;bottom:0;padding:44px 12px 8px;display:flex;flex-wrap:wrap;align-items:center;gap:2px;background:linear-gradient(transparent,rgba(10,9,8,.82))}
-.jp-ctl button{width:46px;height:46px;border-radius:50%;display:grid;place-items:center}
-.jp-ctl button:hover{color:#C8A97E}
-.jp-ctl .jp-full{width:auto;border-radius:40px;padding:0 14px;display:flex;gap:8px;font-size:14px;font-weight:500}
-.jp-time{font-size:14px;font-variant-numeric:tabular-nums;padding:0 8px;margin-right:auto;white-space:nowrap}
-.jp-ctl input{flex:0 0 calc(100% - 20px);margin:0 10px;height:24px;-webkit-appearance:none;appearance:none;background:none;cursor:pointer}
-.jp-ctl input::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(90deg,#C8A97E var(--p,0%),rgba(236,230,218,.3) var(--p,0%))}
-.jp-ctl input::-moz-range-track{height:5px;border-radius:5px;background:linear-gradient(90deg,#C8A97E var(--p,0%),rgba(236,230,218,.3) var(--p,0%))}
-.jp-ctl input::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:#C8A97E;margin-top:-5px}
-.jp-ctl input::-moz-range-thumb{width:15px;height:15px;border:0;border-radius:50%;background:#C8A97E}
-.jp-name,.jp-ctl,.jp-x{transition:opacity .3s,background .25s,color .2s}
-.jp.idle .jp-name,.jp.idle .jp-ctl,.jp.idle .jp-x{opacity:0}
-.jp.idle .jp-name a{pointer-events:none}
+.jp :focus-visible{outline:2px solid #C8A97E;outline-offset:3px}
+.jp [hidden]{display:none!important}
+.jp-box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.jp-head{display:flex;align-items:center;gap:6px 24px;padding-bottom:18px}
+.jp-head b{font:600 clamp(20px,2.3vw,34px)/1.15 Inter,sans-serif;letter-spacing:-.025em}
+.jp-head span{font-size:16px;color:#C9C1B2;white-space:nowrap}
+.jp-head span i{font-style:normal;margin:0 12px;opacity:.7}
+.jp-head a{font-size:15px;color:#DDBB8A}.jp-head a:hover{text-decoration:underline;text-underline-offset:4px}
+.jp-x{margin-left:auto;flex:none;display:flex;align-items:center;gap:9px;min-height:46px;padding:0 24px;border:1px solid #A98C62;border-radius:50px;font-size:15px;font-weight:600;transition:background .25s,color .25s}
+.jp-x svg{width:13px;height:13px;stroke-width:3}
+.jp-x:hover{background:#DDBB8A;color:#1a1814}
+.jp-film{position:relative;margin:0 auto;background:#000;border-radius:16px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.45)}
+.jp-film video{width:100%;height:100%;display:block;object-fit:contain;cursor:pointer}
+.jp-film input{position:absolute;left:24px;right:24px;bottom:18px;width:calc(100% - 48px);height:28px;margin:0;-webkit-appearance:none;appearance:none;background:none;cursor:pointer;transition:opacity .3s}
+.jp-film:after{content:"";position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(transparent,rgba(10,9,8,.5));pointer-events:none;transition:opacity .3s}
+.jp-film input{z-index:1}
+.jp-film input::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(90deg,#DDBB8A var(--p,0%),rgba(236,230,218,.32) var(--p,0%))}
+.jp-film input::-moz-range-track{height:5px;border-radius:5px;background:linear-gradient(90deg,#DDBB8A var(--p,0%),rgba(236,230,218,.32) var(--p,0%))}
+.jp-film input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#FBF6EC;margin-top:-5.5px}
+.jp-film input::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#FBF6EC}
+.jp-ctl{display:flex;align-items:center;gap:8px;padding-top:20px;font-size:16px}
+.jp-ctl button{min-height:46px}
+.jp-pp{width:62px;height:62px;flex:none;border-radius:50%;display:grid;place-items:center;border:1px solid #57503F;background:rgba(236,230,218,.07);transition:background .25s,color .25s}
+.jp-pp svg{width:26px;height:26px}
+.jp-pp:hover{background:#DDBB8A;color:#1a1814}
+.jp-time{font-variant-numeric:tabular-nums;font-size:18px;white-space:pre;padding-left:12px;margin-right:auto}
+.jp-mu,.jp-full{padding:0 16px;color:#C9C1B2;white-space:nowrap;transition:color .2s}
+.jp-mu{min-width:104px}.jp-full{min-width:106px}
+.jp-mu:hover,.jp-full:hover{color:#DDBB8A}
+.jp-next{display:flex;align-items:center;gap:16px;margin-left:auto;text-align:left;min-width:0;border-radius:10px}
+.jp-next img{width:96px;height:58px;object-fit:cover;border-radius:8px;flex:none}
+.jp-next span{min-width:0}
+.jp-next small{display:block;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#DDBB8A;margin-bottom:5px}
+.jp-next b{display:block;font-weight:600;font-size:17px;line-height:1.25;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jp-next svg{flex:none;color:#DDBB8A;margin-left:8px;transition:translate .25s}
+.jp-next:hover svg{translate:6px}
+/* while the film plays and nothing moves, the line on the film steps aside */
+.jp.idle .jp-film input,.jp.idle .jp-film:after{opacity:0}
 .jp.idle video{cursor:none}
 .jp-wait{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;border:3px solid rgba(236,230,218,.25);border-top-color:#C8A97E;animation:rot .9s linear infinite;opacity:0;pointer-events:none}
 .jp.load .jp-wait{opacity:1}
 .jp-err{position:absolute;left:20px;right:20px;top:50%;transform:translateY(-50%);text-align:center;color:#ECE6DA;pointer-events:none}
+/* full screen: only the film, with the title and the buttons over it */
+.jp-box:is(:fullscreen,.fs){left:0;top:0;transform:none;width:100%!important;height:100%!important;background:#000}
+.jp-box:is(:fullscreen,.fs) .jp-film{width:100%!important;height:100%!important;border-radius:0}
+.jp-box:is(:fullscreen,.fs) :is(.jp-head,.jp-ctl){position:absolute;z-index:2;left:0;right:0;padding:22px 28px;transition:opacity .3s}
+.jp-box:is(:fullscreen,.fs) .jp-head{top:0;background:linear-gradient(rgba(10,9,8,.7),transparent)}
+.jp-box:is(:fullscreen,.fs) .jp-ctl{bottom:0}
+.jp-box:is(:fullscreen,.fs) .jp-film input{bottom:104px;left:28px;width:calc(100% - 56px)}
+.jp-box:is(:fullscreen,.fs) .jp-film:after{height:210px;background:linear-gradient(transparent,rgba(10,9,8,.85))}
+.jp.idle .jp-box:is(:fullscreen,.fs) :is(.jp-head,.jp-ctl){opacity:0;pointer-events:none}
 @media (max-width:800px){
-  .jp-ctl .jp-full{width:46px;padding:0;justify-content:center}.jp-full span{display:none}
-  .jp-name b{font-size:16px}
+  .jp-head{flex-wrap:wrap;position:relative;padding-right:112px;min-height:46px;align-content:center;padding-bottom:16px}
+  .jp-head b{flex:1 0 100%}.jp-head span{font-size:15px}.jp-head span i{margin:0 8px}
+  .jp-x{position:absolute;right:0;top:0;padding:0 18px}
+  .jp-box:is(:fullscreen,.fs) .jp-x{right:20px;top:20px}
+  .jp-film{border-radius:12px}.jp-film input{left:14px;width:calc(100% - 28px);bottom:8px}
+  .jp-ctl{flex-wrap:wrap;gap:6px;padding-top:14px;font-size:15px}
+  .jp-pp{width:52px;height:52px}.jp-time{font-size:16px;padding-left:8px}.jp-mu,.jp-full{padding:0 8px;min-width:0}
+  .jp-next{flex:1 0 100%;margin-top:12px;padding-top:16px;border-top:1px solid #38332b;border-radius:0}.jp-next svg{margin-left:auto}
+  .jp-box:is(:fullscreen,.fs) .jp-next{display:none}
+}
+@media (max-height:520px){      /* a phone held sideways */
+  .jp-head{padding-bottom:8px;min-height:0}.jp-head b{font-size:18px;flex:0 1 auto}.jp-x{min-height:40px}
+  .jp-ctl{padding-top:8px;flex-wrap:nowrap}.jp-pp{width:44px;height:44px}.jp-time{font-size:15px}.jp-ctl button{min-height:44px}
+  .jp-next{flex:0 1 auto;margin:0 0 0 auto;padding:0;border:0}.jp-next img{width:64px;height:40px}.jp-next b{font-size:15px;max-width:150px}
 }
 
 /* ---------- video planets (js/space.js) ---------- */
