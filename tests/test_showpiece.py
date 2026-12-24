@@ -88,6 +88,27 @@ def test_opening_and_new_logo(client):
         assert client.get(f"/static/{name}").status_code == 200
 
 
+def test_every_page_starts_with_the_opening(app, client):
+    from jupira.models import Work
+    from jupira.site import publish
+    with app.app_context():
+        w = Work.query.filter_by(category="Songs").first()
+        w.has_case_study, w.slug = True, "a-story"
+        db.session.commit()
+        publish("story")
+    for url in ("/reels", "/reels/songs", "/work/", "/work/a-story"):
+        page = client.get(url).get_data(as_text=True)
+        body = page[page.index("<body"):].split(">", 1)[0]
+        assert "intro" in body and "ready" not in body and "data-skip" not in page, url
+        assert page.index('id="intro"') < page.index("</nav>") < page.index("js/intro.js"), url
+
+
+def test_logo_for_google_has_a_fixed_address(client):
+    html = client.get("/").get_data(as_text=True)
+    assert html.index('href="/favicon.ico"') < html.index('href="/favicon.png"') < html.index("img/icon.svg")
+    assert client.get("/favicon.ico").data[:4] == b"\0\0\1\0" and client.get("/favicon.png").data[:4] == b"\x89PNG"
+
+
 def test_opening_is_skipped_in_the_admin_preview(logged_in):
     assert "data-skip" in logged_in.get(f"{PREFIX}/preview/site").get_data(as_text=True)
 

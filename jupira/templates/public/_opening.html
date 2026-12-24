@@ -1,0 +1,5 @@
+{#- The opening (js/intro.js). It starts here, not at the end, so it plays before the page below it is read. #}
+<div id="intro" aria-hidden="true"{% if preview %} data-skip{% endif %}><canvas class="sky"></canvas></div>
+<div class="skip" id="skip">Click to skip</div>
+{% include "public/_nav.html" %}
+<script src="{{ asset('js/intro.js') }}"></script>

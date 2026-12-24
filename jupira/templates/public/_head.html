@@ -37,8 +37,10 @@
 <script type="application/ld+json">{{ jsonld|tojson }}</script>
 {%- endif %}
 {%- endif %}
+{#- Google shows this beside our results: it wants PNG or ICO, at an address that never changes. #}
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.png" sizes="192x192" type="image/png">
 <link rel="icon" href="{{ asset('img/icon.svg') }}" type="image/svg+xml">
-<link rel="icon" href="{{ asset('img/icon-192.png') }}" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="{{ asset('img/icon-192.png') }}">
 <meta name="color-scheme" content="{{ 'light' if s.theme_mode == 'light' else 'dark light' if s.theme_mode == 'visitor' else 'dark' }}">
 <script src="{{ asset('js/theme.js') }}"></script>

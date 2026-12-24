@@ -289,7 +289,7 @@ def test_export_static_site(tmp_path):
                    SITE_URL="https://jupira.example")
     with app.app_context():
         from jupira.site import publish
-        from jupira.static_export import INDEXNOW_KEY, ExportError, export_to_folder
+        from jupira.static_export import FAVICONS, INDEXNOW_KEY, ExportError, export_to_folder
         try:
             export_to_folder(str(tmp_path / "x"))
             raise AssertionError("should need a published version")
@@ -314,6 +314,8 @@ def test_export_static_site(tmp_path):
     assert "connect-src 'self' https://api.jupira.example;" in everywhere["Content-Security-Policy"]
     assert "https://jupira.example/sitemap.xml" in (out / "robots.txt").read_text()
     assert (out / f"{INDEXNOW_KEY}.txt").read_text() == INDEXNOW_KEY
+    for name, source in FAVICONS.items():
+        assert (out / name).read_bytes() == (out / "static" / source).read_bytes()
     for f in out.rglob("*"):
         if f.is_file() and f.suffix in {".html", ".txt", ".xml", ".toml"}:
             assert PREFIX not in f.read_text(), f

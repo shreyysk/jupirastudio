@@ -6,9 +6,6 @@
 {#- the planet of each video type: its colour, its bands, its glow #}
 {%- set cat_planets = {"Songs":["#D08A66","#8A4A33"],"Micro Dramas":["#DDBE92","#94714A"],"Ads":["#F1EADC","#A79A84"],
   "3D":["#A9B89A","#5E6E54"],"AI Films":["#C9A3A0","#77504F"],"Others":["#C2B7A3","#716653"]} %}
-<div id="intro" aria-hidden="true"{% if page_data.preview %} data-skip{% endif %}><canvas class="sky"></canvas></div>
-<div class="skip" id="skip">Click to skip</div>
-
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
  <symbol id="i-song" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
  <symbol id="i-drama" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M8 5l-2 4M13 5l-2 4M18 5l-2 4"/></symbol>
@@ -23,9 +20,7 @@
  </defs>
 </svg>
 
-{% include "public/_nav.html" %}
-{#- Runs here, not at the end, so the opening starts before the page below it is read. #}
-<script src="{{ asset('js/intro.js') }}"></script>
+{% include "public/_opening.html" %}
 {% from "public/_founders.html" import founders, founder_links with context %}
 <!-- HERO -->
 <header class="hero" id="top">
