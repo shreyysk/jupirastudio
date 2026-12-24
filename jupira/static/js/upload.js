@@ -84,27 +84,30 @@
       if (s.was) bits.push(`made smaller for you: ${size(s.was)} → ${size(s.file.size)}`);
       if (s.w && tip.min_side && Math.max(s.w, s.h) < tip.min_side) r.warnings.push(`Small picture: it may look blurry. Use at least ${tip.min_side} pixels on the long side.`);
     }
+    const auto = r.auto = kind === 'video' && !!R.convert;  // the site makes it light afterwards, whatever it is
     if (kind === 'video') {
       const boxes = ext(file.name) === '.webm' ? { known: false } : await mp4Info(file), v = await videoInfo(file);
       const codec = boxes.codec || '';
-      if (/^(hvc1|hev1|dvh)/.test(codec)) r.warnings.push('This is HEVC (H.265) video, the iPhone default. Many computers and phones show only a black box. Convert it to H.264 first.');
+      if (auto) { /* any format and size will do */ }
+      else if (/^(hvc1|hev1|dvh)/.test(codec)) r.warnings.push('This is HEVC (H.265) video, the iPhone default. Many computers and phones show only a black box. Convert it to H.264 first.');
       else if (/^ap/.test(codec)) r.warnings.push('This is ProRes, an editing format. It will not play on the site. Export it as H.264 MP4 first.');
       else if (v && v.broken) r.warnings.push('Your browser cannot play this video, so visitors may not be able to either. Convert it to H.264 MP4 first.');
       if (v && v.w) {
         r.seconds = v.seconds;
         const mbps = v.seconds ? file.size * 8 / v.seconds / 1e6 : 0, side = Math.max(v.w, v.h);
         bits.push(`${v.w}×${v.h}`); if (v.seconds) bits.push(clock(v.seconds)); if (mbps) bits.push(`${mbps.toFixed(1)} Mbps`);
-        if (tip.side && side > tip.side) r.warnings.push(`Bigger than the site shows (${tip.side} pixels on the long side is plenty). Compressing makes it load faster and saves space.`);
+        if (auto) { /* made smaller afterwards */ }
+        else if (tip.side && side > tip.side) r.warnings.push(`Bigger than the site shows (${tip.side} pixels on the long side is plenty). Compressing makes it load faster and saves space.`);
         else if (tip.mbps && mbps > tip.mbps) r.warnings.push(`Heavy for its length: ${mbps.toFixed(0)} Mbps. 4 to 8 looks the same on the site and loads much faster.`);
-        if (tip.seconds && v.seconds > tip.seconds + .5) r.warnings.push(`Long for a preview loop. Keep it to 6–10 seconds; it plays again and again.`);
+        if (!auto && tip.seconds && v.seconds > tip.seconds + .5) r.warnings.push(`Long for a preview loop. Keep it to 6–10 seconds; it plays again and again.`);
       }
-      if (tip.silent && boxes.sound) r.warnings.push('It has sound, but the preview loop is always silent. Removing the sound makes it smaller.');
-      if (boxes.known && !boxes.quickStart) r.warnings.push('It must download fully before it can start. Turn on “Web Optimized” when you export.');
+      if (!auto && tip.silent && boxes.sound) r.warnings.push('It has sound, but the preview loop is always silent. Removing the sound makes it smaller.');
+      if (!auto && boxes.known && !boxes.quickStart) r.warnings.push('It must download fully before it can start. Turn on “Web Optimized” when you export.');
     }
-    const top = R.max[kind] * MB;
-    if (r.file.size > top) r.errors.push(`Too big: ${size(r.file.size)}. The most for ${an(kind)} is ${R.max[kind]} MB.`);
+    const most = auto ? R.convert : R.max[kind], top = most * MB;
+    if (r.file.size > top) r.errors.push(`Too big: ${size(r.file.size)}. The most for ${an(kind)} is ${most} MB.`);
     else if (R.left !== null && r.file.size > R.left) r.errors.push(`Not enough free storage: only ${size(R.left)} left. Delete files you no longer use first.`);
-    else if (tip.mb && r.file.size > tip.mb * MB && !r.warnings.length) r.warnings.push(`Larger than it needs to be. Aim for under ${tip.mb} MB here.`);
+    else if (!auto && tip.mb && r.file.size > tip.mb * MB && !r.warnings.length) r.warnings.push(`Larger than it needs to be. Aim for under ${tip.mb} MB here.`);
     bits.unshift(size(r.file.size));
     r.info = bits.join(' · ');
     return r;
@@ -149,7 +152,7 @@
   }
 
   // Resolves with { id, label, kind }.
-  async function send(file, { kind, title, job }) {
+  async function send(file, { kind, title, place, job }) {
     const first = await post(R.start, { name: file.name, size: file.size, kind });
     if (job.stop) throw Object.assign(new Error('Cancelled.'), { cancelled: true });
     const d = first.direct;
@@ -161,15 +164,16 @@
       if (r && r.status >= 200 && r.status < 300) {
         job.progress(1);
         for (let i = 0; ; i++) {
-          try { return await post(R.finish, { ticket: d.ticket, title }); } catch (e) { if (e.message !== LOST || i === 3) throw e; }
+          try { return await post(R.finish, { ticket: d.ticket, title, place }); } catch (e) { if (e.message !== LOST || i === 3) throw e; }
           await new Promise(s => setTimeout(s, 2000 * (i + 1)));
         }
       }
+      if (file.size > R.max[kindOf(file.name)] * MB) throw new Error('This big film can only go straight to Cloudflare, and that did not work. Check your internet, or the one-time setting under “Faster uploads” in the guide.');
       const note = document.getElementById('slowNote');
       if (note) note.hidden = false;
     }
     const body = new FormData();
-    body.append('file', file, file.name); body.append('kind', kind || ''); body.append('title', title || '');
+    body.append('file', file, file.name); body.append('kind', kind || ''); body.append('title', title || ''); body.append('place', place || '');
     const r = await xhr('POST', R.send, { 'X-CSRFToken': csrf }, body, job);
     return answer(r.status, r.text);
   }
@@ -206,7 +210,7 @@
       notes.replaceChildren(...c.errors.map(t => el('p', 'bad', '✕ ' + t)), ...c.warnings.map(t => el('p', 'warn', '⚠ ' + t)));
       if (c.warnings.length || c.errors.length) {
         const a = el('a', '', 'How to fix it'); a.href = R.guide; a.target = '_blank'; notes.append(a);
-      } else if (kindOf(c.file.name)) notes.append(el('p', 'good', '✓ Ready to upload'));
+      } else if (kindOf(c.file.name)) notes.append(el('p', 'good', c.auto ? '✓ Ready to upload. The site makes the light version by itself afterwards.' : '✓ Ready to upload'));
       if (kindOf(c.file.name) === 'image' && !c.errors.length) {
         const pic = el('img', 'up-thumb'); pic.alt = '';
         pic.onload = pic.onerror = () => URL.revokeObjectURL(pic.src);
@@ -220,12 +224,12 @@
         label.textContent = n >= 100 ? 'Saving…' : `${n}%` + (left ? ' · ' + wait(left) : '');
       }
     };
-    item.upload = async (kind, title) => {
+    item.upload = async (kind, title, place) => {
       item.state = 'sending'; item.job.stop = false; btn.textContent = 'Cancel'; bar.hidden = false; li.classList.remove('failed');
       notes.replaceChildren(); fill.style.width = '0'; label.textContent = 'Starting…';
       working(true);
       try {
-        const done = await send(item.file, { kind, title, job: item.job });
+        const done = await send(item.file, { kind, title, place, job: item.job });
         item.state = 'done'; li.classList.add('done'); fill.style.width = '100%'; label.textContent = 'Uploaded ✓'; btn.hidden = true;
         if (R.left !== null) R.left = Math.max(0, R.left - item.file.size);
         return done;
@@ -319,7 +323,7 @@
       for (const [input, it] of all) {
         if (it.state === 'done') continue;
         it.li.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        const got = await it.upload(input.dataset.kind, '');
+        const got = await it.upload(input.dataset.kind, '', input.dataset.place);
         if (!got) { fine = false; break; }
         const pick = form.querySelector(`select[name="${input.name.replace(/_file$/, '_pick')}"]`);
         if (pick) pick.add(new Option(got.label, got.id, true, true));

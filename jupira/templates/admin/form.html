@@ -1,5 +1,5 @@
 {% extends "admin/base.html" %}
-{% from "admin/_macros.html" import field, delete_button, upload_box %}
+{% from "admin/_macros.html" import field, delete_button, light_note, upload_box %}
 {% block title %}{{ 'Edit' if obj else 'Add' }} {{ sec.singular }}{% endblock %}
 {% block content %}
 <p class="crumb"><a href="{{ url_for('admin.item_list', section=sec.name) }}">← {{ sec.title }}</a></p>
@@ -24,7 +24,8 @@
     {% if cur and cur.url %}
     <div class="current">
       {% if kind == 'video' %}<video src="{{ cur.url }}" muted controls preload="metadata"></video>{% else %}<img src="{{ cur.url }}" alt="">{% endif %}
-      <div><small class="muted">Now using</small><br>{% if cur.file %}<a href="{{ url_for('admin.file_view', file_id=cur.file.id) }}">{{ cur.file.label }}</a>{% else %}<span class="break">{{ cur.url }}</span>{% endif %}</div>
+      <div><small class="muted">Now using</small><br>{% if cur.file %}<a href="{{ url_for('admin.file_view', file_id=cur.file.id) }}">{{ cur.file.label }}</a>{% else %}<span class="break">{{ cur.url }}</span>{% endif %}
+        {% if cur.file and cur.file.key in making %}{{ light_note(cur.file.id, *making[cur.file.key]) }}{% endif %}</div>
     </div>
     {% endif %}
     {% if slot == 'poster' %}
@@ -44,7 +45,7 @@
     {% endif %}
     <div class="fld"><label for="{{ slot }}_file">{{ "…or upload your own picture" if slot == "poster" else "Upload an image" if kind == "image" else "Upload a video" }}</label>
       <input type="file" id="{{ slot }}_file" name="{{ slot }}_file" accept="{{ 'video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v' if kind == 'video' else 'image/jpeg,image/png,image/webp,image/gif,image/avif' }}" data-kind="{{ kind }}" data-place="{{ slot }}">
-      <small>{{ {'preview': '6 to 10 seconds, no sound, MP4, under 6 MB.', 'video': 'MP4 (H.264), 1080p, about 40 MB per minute.', 'poster': '1920×1080 JPG or WebP. Big photos are made smaller for you.', 'logo': 'Square, at least 400×400, PNG or JPG.', 'avatar': 'Square, at least 400×400, JPG.'}[slot] }} <a href="{{ url_for('admin.file_guide') }}" target="_blank">How to prepare it</a></small></div>
+      <small>{% if rules.convert and slot in ('video', 'preview', 'poster') %}{{ {'preview': 'Leave it empty: an 8-second loop is made from the full video. Or upload your own.', 'video': 'Upload the full-quality film, MP4 or MOV, up to 4 GB. The light version, the loop and the cover are made for you.', 'poster': 'Leave it empty: a cover is taken from the full video. Or use your own, 1920×1080 JPG or WebP.'}[slot] }}{% else %}{{ {'preview': '6 to 10 seconds, no sound, MP4, under 6 MB.', 'video': 'MP4 (H.264), 1080p, about 40 MB per minute.', 'poster': '1920×1080 JPG or WebP. Big photos are made smaller for you.', 'logo': 'Square, at least 400×400, PNG or JPG.', 'avatar': 'Square, at least 400×400, JPG.'}[slot] }}{% endif %} <a href="{{ url_for('admin.file_guide') }}" target="_blank">How to prepare it</a></small></div>
     <div class="fld"><label for="{{ slot }}_pick">…or choose from Files</label>
       <select id="{{ slot }}_pick" name="{{ slot }}_pick">
         <option value="">{{ 'Keep as it is' if cur and cur.url else 'Nothing chosen' }}</option>

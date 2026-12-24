@@ -7,6 +7,7 @@ from datetime import date, datetime, timezone
 from flask import abort, current_app, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user
 
+from .. import optimize
 from ..deploy import start_site_update
 from ..extensions import db
 from ..media import check_room
@@ -84,6 +85,11 @@ def _flash_live(text, here=""):
 @admin_required
 def publish_now():
     _check_csrf()
+    busy = optimize.not_ready()
+    if busy:
+        flash(f"Not published yet: the light version of “{busy[0]}”{f' and {len(busy) - 1} more' if len(busy) > 1 else ''} is still "
+              "being made. Publish again in a few minutes, or hide that work to publish the rest now.", "error")
+        return redirect(_safe_next(url_for("admin.item_list", section="works")))
     v = publish(request.form.get("note", ""), user=current_user)
     _flash_live(f"Published version {v.id}.", " It is now live.")
     return redirect(_safe_next(url_for("admin.versions")))

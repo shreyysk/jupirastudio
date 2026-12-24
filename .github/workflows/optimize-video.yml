@@ -1,0 +1,33 @@
+# Makes a film uploaded in the admin light for the web: full version, preview loop and cover picture.
+# The admin starts it (jupira/optimize.py). Free: GitHub does not charge for this on a public repository.
+# The log of a run is public, so the script prints no names and no links.
+name: Optimize video
+
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Number of the job in the admin
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write  # lets the script prove to the admin server that it is this workflow
+
+concurrency:
+  group: optimize-video-${{ inputs.job }}
+  cancel-in-progress: true
+
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install ffmpeg
+        run: command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null)
+      - name: Make the light versions
+        env:
+          JOB: ${{ inputs.job }}
+        run: python3 scripts/optimize_video.py https://api.jupirastudio.in "$JOB"

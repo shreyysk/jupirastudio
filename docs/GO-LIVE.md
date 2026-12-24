@@ -21,6 +21,8 @@ Don't export or edit `site/` by hand; the next publish would overwrite it. For v
 
 ## The GitHub key
 
+Publish and the light versions of uploaded films both use this key. When it expires, both stop until there is a new one.
+
 It lets the Publish button start the workflow. It is free and can only control Actions in this one repository; it can't change code.
 
 1. Signed in to GitHub as `shreyysk`, open [this filled-in form](https://github.com/settings/personal-access-tokens/new?name=Jupira+publish+button&description=Lets+the+admin+start+the+site+update&target_name=shreyysk&expires_in=366&actions=write).

@@ -7,7 +7,7 @@ from sqlalchemy import func, or_
 
 from .content import FIXED
 from .extensions import db
-from .models import BookingAttachment, Client, MediaFile, Review, Work
+from .models import BookingAttachment, Client, MediaFile, Review, VideoJob, Work
 from .storage import UploadError, classify, delete_variants, get_storage, make_variants, new_key
 
 SLOT_MODELS = {"works": Work, "clients": Client, "reviews": Review}
@@ -68,15 +68,16 @@ def check_room(size, name="This file"):
                           "Delete files you no longer use (Files › Not used), or compress this one first.")
 
 
-def check_upload(name, size, expect_kind=None):
-    """Every rule that needs only the name and size. Returns (clean name, kind, ext, content type)."""
+def check_upload(name, size, expect_kind=None, video_mb=None):
+    """Every rule that needs only the name and size. Returns (clean name, kind, ext, content type).
+    video_mb: a higher limit for films that are made light afterwards."""
     name = (name or "").replace("\\", "/").split("/")[-1][:255]
     kind, ext, ctype = classify(name)
     if expect_kind and kind != expect_kind:
         raise UploadError(f"“{name}” is a {kind}, but a {expect_kind} is needed here.")
     if size <= 0:
         raise UploadError(f"“{name}” is empty.")
-    top = max_mb(kind)
+    top = video_mb if video_mb and kind == "video" else max_mb(kind)
     if size > top * MB:
         raise UploadError(f"“{name}” is {_size(size)}. The most for {'an' if kind == 'image' else 'a'} {kind} is {top} MB. "
                           "Compress it first; the upload guide shows how.")
@@ -111,7 +112,8 @@ def _tickets():
 
 def start_direct(name, size, expect_kind=None):
     """Check a file before it is sent. Returns {url, headers, ticket}, or None to send it through this app."""
-    name, kind, ext, ctype = check_upload(name, size, expect_kind)
+    from .optimize import enabled
+    name, kind, ext, ctype = check_upload(name, size, expect_kind, current_app.config["MAX_ORIGINAL_MB"] if enabled() else None)
     store = get_storage()
     # Images come through the app because it makes their small copies.
     if kind == "image" or not store.upload_origin():
@@ -215,4 +217,5 @@ def delete_media(mf):
     get_storage().delete(mf.key)
     if mf.kind == "image":
         delete_variants(mf.key)
+    VideoJob.query.filter_by(media_id=mf.id).delete()
     db.session.delete(mf)

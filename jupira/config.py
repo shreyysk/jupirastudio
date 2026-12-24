@@ -86,6 +86,9 @@ class Config:
     WTF_CSRF_TIME_LIMIT = 60 * 60
     # Biggest admin upload (videos). Public requests get a much smaller limit.
     MAX_UPLOAD_MB = int(os.environ.get("MAX_UPLOAD_MB", "500"))
+    # Biggest full-quality film when light versions are made by themselves (see optimize.py). It goes straight to the
+    # bucket and is removed afterwards. One upload to R2 can't pass 5 GB, and GitHub's machine needs room for it.
+    MAX_ORIGINAL_MB = int(os.environ.get("MAX_ORIGINAL_MB", "4000"))
     MAX_CONTENT_LENGTH = MAX_UPLOAD_MB * 1024 * 1024
     PUBLIC_MAX_CONTENT_LENGTH = 64 * 1024
 
@@ -144,6 +147,7 @@ class Config:
     # PUBLIC_API_URL is this Flask server's public address; the static booking form posts there.
     PUBLIC_API_URL = os.environ.get("PUBLIC_API_URL", "").strip().rstrip("/")
     # Lets the admin's Publish button start the "Publish site" workflow, which updates the static copy.
+    # It also starts "Optimize video", which makes light versions of uploaded films (see optimize.py).
     # A fine-grained GitHub key for this repository only, with the Actions permission (read and write).
     GITHUB_PUBLISH_KEY = os.environ.get("GITHUB_PUBLISH_KEY", "").strip()
     GIT_COMMIT = os.environ.get("RENDER_GIT_COMMIT", "").strip()  # set by Render: what this server was built from

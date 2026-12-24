@@ -10,8 +10,9 @@
 <section class="card" id="short">
   <h2>The short version</h2>
   <ol>
-    <li><b>Compress the video</b> with the free app HandBrake, using our ready-made settings (<a href="#video">steps below</a>). Photos need nothing: they are made smaller for you.</li>
-    <li><b>Add it to a work.</b> Open <a href="{{ url_for('admin.item_list', section='works') }}">Work</a>, add or edit one, and choose the preview loop and the full video. For the cover picture, press <b>Pick a frame from the video</b> or upload your own. Each file is checked as soon as you pick it.</li>
+    {% if convert %}<li><b>Export the film once, in full quality</b> (MP4 or MOV, up to {{ (original_mb / 1000)|round(1)|int }} GB). There is nothing to compress, and photos are made smaller for you too.</li>
+    {% else %}<li><b>Compress the video</b> with the free app HandBrake, using our ready-made settings (<a href="#video">steps below</a>). Photos need nothing: they are made smaller for you.</li>{% endif %}
+    <li><b>Add it to a work.</b> Open <a href="{{ url_for('admin.item_list', section='works') }}">Work</a>, add or edit one, {% if convert %}and choose the film as the full video. After you save, the site makes the light version, an 8-second loop and a cover by itself. This takes a few minutes for a short film, longer for a long one, and the Work page shows how far it is. To use your own loop or cover, add it in its place. For another cover, press{% else %}and choose the preview loop and the full video. For the cover picture, press{% endif %} <b>Pick a frame from the video</b> or upload your own. Each file is checked as soon as you pick it.</li>
     <li><b>Save</b>, look at the <a href="{{ url_for('admin.preview') }}">Preview</a>, then press <b>Publish</b>.{% if config.PUBLIC_API_URL %} The public site picks up the change by itself, usually within the hour.{% endif %}</li>
   </ol>
   <p class="muted">Many files at once? Drop them all into <a href="{{ url_for('admin.files') }}">Files</a>, then pick them from the list inside each work.</p>
@@ -29,11 +30,12 @@
       <tr><td class="main"><b>Documents</b></td><td data-label="Format">PDF, Word, text, ZIP</td><td data-label="Pixels">–</td><td data-label="Quality">–</td><td data-label="Aim for">under 10 MB</td></tr>
     </tbody>
   </table>
-  <div class="pad"><p class="muted small">The most the site accepts: {{ max_mb }} MB for a video, {{ kind_max.image }} MB for an image, {{ kind_max.document }} MB for a document. Not accepted: SVG, MKV, AVI, HEIC. Convert those first.</p></div>
+  <div class="pad"><p class="muted small">The most the site accepts: {{ original_mb if convert else max_mb }} MB for a video, {{ kind_max.image }} MB for an image, {{ kind_max.document }} MB for a document. Not accepted: SVG, MKV, AVI, HEIC. Convert those first.</p></div>
 </section>
 
 <section class="card" id="video">
   <h2>Compress a video for free</h2>
+  {% if convert %}<p><b>You don't need this any more:</b> the site does it after every upload. Use it only if your internet is too slow for the full-quality file, or if a light version could not be made.</p>{% endif %}
   <p class="muted">HandBrake is a free app for Windows, Mac and Linux. It has no watermark and no account.</p>
   <h3>Set it up (once)</h3>
   <ol>
@@ -78,7 +80,7 @@
     <li>Past 10 GB Cloudflare starts charging without stopping you. {% if storage.limit %}So this admin stops uploads at {{ storage.stop|filesizeformat }}, just before that.{% endif %}</li>
     <li>At the recommended size, 10 GB holds roughly three to four hours of full videos.</li>
     <li>To make room, open <a href="{{ url_for('admin.files', kind='unused') }}">Files › Not used</a>, or sort by <a href="{{ url_for('admin.files', sort='size') }}">Biggest first</a> and use <b>Replace with a new version</b> on a heavy video.</li>
-    <li>Keep your original films on your own drive. The site only needs the compressed copy.</li>
+    <li>Keep your original films on your own drive. {% if convert %}Once the light version is made, the full-quality file is removed from the site's storage.{% else %}The site only needs the compressed copy.{% endif %}</li>
     <li>Very long films can stay on YouTube or Vimeo: link to them from the case-study text.</li>
   </ul>
 </section>
@@ -107,6 +109,8 @@
 <section class="card" id="help">
   <h2>If something goes wrong</h2>
   <ul>
+    {% if convert %}<li><b>“The light version was not made”.</b> Open the file from the work and press <b>Try again</b>. If it says the GitHub key is wrong or has expired, make a new one: the steps are in docs/GO-LIVE.md.</li>
+    <li><b>“Not published yet”.</b> A film is still being made light. Wait a few minutes and publish again.</li>{% endif %}
     <li><b>The first page takes a minute to open.</b> The free server sleeps when nobody uses it. Wait once; it is quick after that.</li>
     <li><b>The upload stops halfway.</b> Press <b>Try again</b>. Files that already arrived are kept.</li>
     <li><b>The video is black or has only sound.</b> It is probably HEVC. Convert it with the HandBrake preset and use <b>Replace with a new version</b>.</li>
