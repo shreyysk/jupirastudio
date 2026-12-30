@@ -53,8 +53,12 @@ def patiently(work, tries=6, wait=10):
 
 
 def ask(server, job, step, body=None):
+    return ask_path(server, f"video-jobs/{job}/{step}", body)
+
+
+def ask_path(server, path, body=None):
     def call():
-        req = urllib.request.Request(f"{server}/video-jobs/{job}/{step}", data=json.dumps(body or {}).encode(), method="POST",
+        req = urllib.request.Request(f"{server}/{path}", data=json.dumps(body or {}).encode(), method="POST",
                                      headers={**AGENT, "Content-Type": "application/json",
                                               "Authorization": "Bearer " + github_token(server)})
         with urllib.request.urlopen(req, timeout=120) as r:
