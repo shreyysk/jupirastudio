@@ -37,7 +37,6 @@ def test_new_and_updated_works_go_live_and_other_drafts_do_not(site, monkeypatch
         db.session.get(Work, 2).title = "Half-finished edit"
         db.session.commit()
         old, count = db.session.get(Work, 1).title, Work.query.count()
-        category = db.session.get(Work, 1).category
     body = send(site)
     new = call(site, "finish", body).get_json()["id"]
     assert call(site, "finish", body).get_json()["id"] == new  # a repeated answer changes nothing
@@ -47,7 +46,7 @@ def test_new_and_updated_works_go_live_and_other_drafts_do_not(site, monkeypatch
         w, first = db.session.get(Work, new), db.session.get(Work, 1)
         assert (w.title, w.category, w.duration, w.slug, w.is_published) == ("Yellow Eyes", "AI Films", "1:23", "yellow-eyes", True)
         assert f"{w.poster_key}.w480.webp" in keys(site)
-        assert (first.title, first.category) == (old, category) and first.video_key and not first.video_url
+        assert (first.title, first.category) == (old, "Others") and first.video_key and not first.video_url
         assert all(w["title"] != "Yellow Eyes" for w in live_snapshot()["works"])  # still a draft
         gone = db.session.get(Work, 3).title
     assert call(site, "publish", {"ids": [new, 1], "hide": ["No such work"]}).status_code == 400
