@@ -1,0 +1,34 @@
+# Puts films from Google Drive on the site, with a trailer and a cover, and publishes them. Started by hand when nobody can
+# sign in to the admin; only people who can change this repository can start it. scripts/import_films.py explains the list.
+# The log of a run is public, so the script prints no names and no links.
+name: Import films
+
+on:
+  workflow_dispatch:
+    inputs:
+      films:
+        description: The films, as a JSON list
+        required: true
+        type: string
+      hide:
+        description: Titles of works to take off the site, as a JSON list
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  id-token: write  # lets the script prove to the admin server that it is this workflow
+
+concurrency:
+  group: import-films
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install ffmpeg
+        run: command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null)
+      - name: Make and send the films
+        run: python3 scripts/import_films.py https://api.jupirastudio.in

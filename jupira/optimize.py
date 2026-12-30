@@ -112,7 +112,7 @@ def fill(work, mf):
 _keys = None
 
 
-def from_worker(token):
+def from_worker(token, workflow=WORKFLOW):
     """Is this token GitHub's word that our own workflow, as it is on main, is asking?"""
     global _keys
     import jwt
@@ -126,7 +126,7 @@ def from_worker(token):
         current_app.logger.warning("Refused a video worker: %s", type(e).__name__)
         return False
     return (str(claims.get("repository", "")).lower() == repo.lower()
-            and str(claims.get("workflow_ref", "")).lower() == f"{repo}/.github/workflows/{WORKFLOW}@refs/heads/main".lower()
+            and str(claims.get("workflow_ref", "")).lower() == f"{repo}/.github/workflows/{workflow}@refs/heads/main".lower()
             and claims.get("event_name") == "workflow_dispatch")
 
 
