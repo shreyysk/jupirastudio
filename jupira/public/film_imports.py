@@ -24,7 +24,7 @@ def film_import(step):
         if step == "finish":
             return jsonify(ok=True, id=film_imports.finish(data.get("ticket"), data.get("title"), data.get("category"),
                                                            data.get("seconds")))
-        film_imports.publish_works(data.get("ids"))
+        film_imports.publish_works(data.get("ids"), data.get("hide"))
         started, _why = start_site_update()
         return jsonify(ok=True, site_update=started)
     except (optimize.JobError, UploadError) as e:

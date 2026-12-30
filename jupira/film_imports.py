@@ -2,7 +2,8 @@
 
 The "Import films" workflow on GitHub (scripts/import_films.py) makes the light film, trailer and cover, and calls this.
 It proves who it is with a token signed by GitHub, exactly like "Optimize video", and can only be started by someone who
-may already change the site's code. It can add a work or give an existing one new files; it can't read or delete anything.
+may already change the site's code. It can add a work, give an existing one
+new files, or hide one; it can't read or delete anything.
 """
 import copy
 
@@ -81,9 +82,12 @@ def _free_slug(title):
     return slug
 
 
-def publish_works(ids):
-    """Put only these works live. Other unpublished edits in the admin stay drafts."""
-    if not isinstance(ids, list) or not ids or not all(type(i) is int for i in ids):
+def publish_works(ids, hide=None):
+    """Put only these works live, and take the works with the titles in hide off the site (they stay in the admin).
+    Other unpublished edits in the admin stay drafts."""
+    hide = hide or []
+    if not isinstance(ids, list) or not ids or not all(type(i) is int for i in ids) \
+            or not isinstance(hide, list) or not all(isinstance(t, str) for t in hide):
         raise JobError("Bad request")
     if published_version() is None:
         raise JobError("Nothing is published yet, so publish in the admin first.")
@@ -92,6 +96,14 @@ def publish_works(ids):
         raise JobError("A work was deleted in the meantime.")
     data = copy.deepcopy(live_snapshot())
     works = {w["id"]: w for w in data["works"]}
+    for title in hide:
+        found = [i for i, w in works.items() if w["title"].lower() == title.strip().lower() and i not in ids]
+        if not found:
+            raise JobError("A work to hide is not on the site.")
+        for i in found:
+            works[i]["is_published"] = False
+            if i in draft:
+                db.session.get(Work, i).is_published = False
     works.update({i: draft[i] for i in ids})
     data["works"] = sorted(works.values(), key=lambda w: (w["sort_order"], w["id"]))
     return publish(f"Added {len(ids)} film{'s' if len(ids) != 1 else ''} from GitHub", data=data)

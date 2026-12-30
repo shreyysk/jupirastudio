@@ -49,11 +49,14 @@ def test_new_and_updated_works_go_live_and_other_drafts_do_not(site, monkeypatch
         assert f"{w.poster_key}.w480.webp" in keys(site)
         assert (first.title, first.category) == (old, category) and first.video_key and not first.video_url
         assert all(w["title"] != "Yellow Eyes" for w in live_snapshot()["works"])  # still a draft
-    assert call(site, "publish", {"ids": [new, 1]}).get_json() == {"ok": True, "site_update": True}
+        gone = db.session.get(Work, 3).title
+    assert call(site, "publish", {"ids": [new, 1], "hide": ["No such work"]}).status_code == 400
+    assert call(site, "publish", {"ids": [new, 1], "hide": [gone]}).get_json() == {"ok": True, "site_update": True}
     with site.app.app_context():
         live = {w["id"]: w for w in live_snapshot()["works"]}
         assert live[new]["video_key"] and live[1]["video_key"] and live[2]["title"] != "Half-finished edit"
         assert live_snapshot()["works"][-1]["id"] == new
+        assert live[3]["is_published"] is False and db.session.get(Work, 3).is_published is False
         assert db.session.get(Work, 2).title == "Half-finished edit" and has_unpublished_changes()
 
 

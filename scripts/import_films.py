@@ -8,7 +8,8 @@ The list of films is the workflow's "films" input, a JSON list. Each film:
      "trailer": [3.8, 12.8],   where the pieces of the silent trailer start; [] = the whole film (short ones only)
      "crop": "978:550:150:86"  optional, ffmpeg's width:height:x:y, to cut a border off}
 The Drive files must be shared with "anyone with the link". A work that already has the title gets the new files; otherwise
-a work is added. When all are in, only these works go live. The log is public: it prints no names and no links.
+a work is added. When all are in, only these works go live. The "hide" input is a JSON list of titles to take
+off the site. The log is public: it prints no names and no links.
 """
 import json
 import os
@@ -23,14 +24,15 @@ from optimize_video import H264, MP4, Stop, ask_path, download, look, make_cover
 PIECE = 2.2  # seconds of each piece of a trailer
 
 
-def read_films():
+def read_inputs():
     # Straight from the event file: an input used in the workflow's env or run would be printed in the log.
-    films = json.loads(json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())["inputs"]["films"])
+    inputs = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())["inputs"]
+    films, hide = json.loads(inputs["films"]), json.loads(inputs.get("hide") or "[]")
     for f in films:
         if not re.fullmatch(r"[\w-]{20,80}", f["drive"]) or not re.fullmatch(r"\d+(:\d+){3}|", f.get("crop", "")):
             raise Stop("The list of films is not right.")
         f["size"], f["cover"], f["trailer"] = int(f["size"]), float(f["cover"]), [float(t) for t in f["trailer"]]
-    return films
+    return films, hide
 
 
 def make_trailer(src, info, starts, out):
@@ -63,7 +65,7 @@ def make(film, folder):
 
 def main(server):
     server, ids = server.rstrip("/"), []
-    films = read_films()
+    films, hide = read_inputs()
     for n, film in enumerate(films, 1):
         with tempfile.TemporaryDirectory() as tmp:
             files, seconds = make(film, Path(tmp))
@@ -75,7 +77,7 @@ def main(server):
                 upload(link, files[name])
             ids.append(ask_path(server, "film-imports/finish", {"ticket": answer["ticket"], "title": film["title"],
                                                                 "category": film["category"], "seconds": seconds})["id"])
-    done = ask_path(server, "film-imports/publish", {"ids": ids})
+    done = ask_path(server, "film-imports/publish", {"ids": ids, "hide": hide})
     print("Published." if done["site_update"] else "Published on the server. Now run the Publish site workflow by hand.")
 
 
