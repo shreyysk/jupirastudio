@@ -7,7 +7,7 @@ The list of films is the workflow's "films" input, a JSON list. Each film:
      "cover": 12.5,            second of the film to use as its cover
      "trailer": [3.8, 12.8],   where the pieces of the silent trailer start; [] = the whole film (short ones only)
      "crop": "978:550:150:86"  optional, ffmpeg's width:height:x:y, to cut a border off}
-The Drive files must be shared with "anyone with the link". A work that already has the title gets the new files; otherwise
+The Drive files must be shared with "anyone with the link". A work that already has the title gets the new files and category; otherwise
 a work is added. When all are in, only these works go live. The "hide" input is a JSON list of titles to take
 off the site. The log is public: it prints no names and no links.
 """

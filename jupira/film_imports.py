@@ -68,6 +68,7 @@ def finish(ticket, title, category, seconds):
                                  title=title if name == "main" else f"{title} · {name}"))
         setattr(work, f"{slot}_key", keys[name])
         setattr(work, f"{slot}_url", None)
+    work.category = category
     work.duration = f"{seconds // 60}:{seconds % 60:02d}"
     make_variants(keys["cover"])
     db.session.commit()
